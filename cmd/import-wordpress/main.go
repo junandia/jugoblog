@@ -116,7 +116,7 @@ func main() {
 	rows, err = wp.QueryContext(ctx, fmt.Sprintf(
 		`SELECT t.term_id, t.name, t.slug, tt.taxonomy, tt.description
 		 FROM %sterms t JOIN %sterm_taxonomy tt ON tt.term_id=t.term_id
-		 WHERE tt.taxonomy IN ('category','post_tag') ORDER BY tr.object_id, tt.taxonomy, tt.term_id`, prefix, prefix))
+		 WHERE tt.taxonomy IN ('category','post_tag') ORDER BY tt.taxonomy, tt.term_id`, prefix, prefix))
 	if err != nil {
 		log.Fatal(err)
 	}
