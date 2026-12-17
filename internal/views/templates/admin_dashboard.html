@@ -1,16 +1,45 @@
 {{define "content"}}
-<h1>Dashboard JuGoBlog</h1>
-<nav class="admin-nav">
-  <a href="/admin/">Dashboard</a> · <a href="/admin/posts">Artikel</a> ·
-  <a href="/admin/posts/new">Artikel baru</a> · <a href="/admin/taxonomy">Kategori/Tag/Author</a> ·
-  <span>{{.User.DisplayName}} ({{.User.Role}})</span>
-  <form method="post" action="/admin/logout" class="inline">
-    <input type="hidden" name="csrf" value="{{.CSRF}}">
-    <button type="submit">Logout</button>
-  </form>
-</nav>
+<div class="content-header px-0 pt-0">
+  <div class="row align-items-center">
+    <div class="col-sm-6"><h1 class="m-0">Dashboard</h1></div>
+    <div class="col-sm-6 text-sm-right mt-2 mt-sm-0">
+      <a href="/admin/posts/new" class="btn btn-junandia"><i class="fas fa-plus mr-1"></i>Tulis Artikel Baru</a>
+    </div>
+  </div>
+</div>
 
-<p>Total artikel/halaman: {{.TotalPosts}} · Terbit tampil: {{.PublishedCount}} ·
-Kategori: {{.CategoryCount}} · Tag: {{.TagCount}} · Author: {{.UserCount}}</p>
-<p><a href="/admin/posts/new">+ Tulis artikel baru</a></p>
+<div class="row">
+  <div class="col-lg-3 col-6"><div class="small-box bg-info"><div class="inner"><h3>{{.TotalPosts}}</h3><p>Total Artikel &amp; Halaman</p></div><div class="icon"><i class="fas fa-newspaper"></i></div><a href="/admin/posts" class="small-box-footer">Lihat semua <i class="fas fa-arrow-circle-right"></i></a></div></div>
+  <div class="col-lg-3 col-6"><div class="small-box bg-success"><div class="inner"><h3>{{.PublishedCount}}</h3><p>Terbit &amp; Tampil</p></div><div class="icon"><i class="fas fa-check-circle"></i></div><a href="/" class="small-box-footer" target="_blank" rel="noopener">Lihat situs <i class="fas fa-arrow-circle-right"></i></a></div></div>
+  <div class="col-lg-3 col-6"><div class="small-box bg-warning"><div class="inner"><h3>{{.DraftCount}}</h3><p>Draft</p></div><div class="icon"><i class="fas fa-file-alt"></i></div><a href="/admin/posts" class="small-box-footer">Kelola draft <i class="fas fa-arrow-circle-right"></i></a></div></div>
+  <div class="col-lg-3 col-6"><div class="small-box bg-primary"><div class="inner"><h3>{{.ScheduledCount}}</h3><p>Terjadwal</p></div><div class="icon"><i class="fas fa-clock"></i></div><a href="/admin/posts" class="small-box-footer">Lihat jadwal <i class="fas fa-arrow-circle-right"></i></a></div></div>
+</div>
+<div class="row">
+  <div class="col-lg-4 col-6"><div class="info-box"><span class="info-box-icon bg-teal-junandia"><i class="fas fa-folder-open"></i></span><div class="info-box-content"><span class="info-box-text">Kategori</span><span class="info-box-number">{{.CategoryCount}}</span></div></div></div>
+  <div class="col-lg-4 col-6"><div class="info-box"><span class="info-box-icon bg-teal-junandia"><i class="fas fa-tags"></i></span><div class="info-box-content"><span class="info-box-text">Tag</span><span class="info-box-number">{{.TagCount}}</span></div></div></div>
+  <div class="col-lg-4 col-12"><div class="info-box"><span class="info-box-icon bg-teal-junandia"><i class="fas fa-users"></i></span><div class="info-box-content"><span class="info-box-text">Author</span><span class="info-box-number">{{.UserCount}}</span></div></div></div>
+</div>
+
+<div class="card card-outline card-junandia">
+  <div class="card-header">
+    <h3 class="card-title"><i class="fas fa-history mr-1"></i>Artikel Terbaru Diperbarui</h3>
+    <div class="card-tools"><a href="/admin/posts" class="btn btn-sm btn-outline-secondary">Semua artikel</a></div>
+  </div>
+  <div class="card-body table-responsive p-0">
+    <table class="table table-hover text-nowrap mb-0">
+      <thead><tr><th>Judul</th><th>Status</th><th>Author</th><th>Kategori</th><th>Terbit</th><th class="text-right">Aksi</th></tr></thead>
+      <tbody>
+      {{range .RecentPosts}}
+      <tr>
+        <td><a href="/admin/posts/{{.ID}}/edit">{{.Title}}</a><br><small class="text-muted">/{{.Slug}}/</small></td>
+        <td><span class="badge {{statusClass .Status}}">{{statusLabel .Status}}</span></td>
+        <td>{{.AuthorName}}</td><td>{{.CategoryName}}</td>
+        <td>{{tanggalWaktu .PublishedAt}}</td>
+        <td class="text-right"><a class="btn btn-sm btn-outline-primary" href="/admin/posts/{{.ID}}/edit"><i class="fas fa-pen"></i> Edit</a></td>
+      </tr>
+      {{else}}<tr><td colspan="6" class="text-center text-muted py-4">Belum ada artikel. <a href="/admin/posts/new">Tulis yang pertama</a>.</td></tr>{{end}}
+      </tbody>
+    </table>
+  </div>
+</div>
 {{end}}

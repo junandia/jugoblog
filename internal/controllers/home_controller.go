@@ -49,6 +49,7 @@ type Page struct {
 	NoIndex         bool
 	Flash           string
 	Error           string
+	Active          string // menu admin aktif: dashboard, posts, taxonomy
 	CSRF            string
 	User            *models.User
 }

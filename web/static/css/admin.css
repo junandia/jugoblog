@@ -1,0 +1,42 @@
+/* JuGoBlog admin — override brand navy-teal di atas AdminLTE 3.2.0.
+   Aset AdminLTE di-vendor di /static/adminlte/ (lihat README di sana),
+   tanpa CDN. File ini hanya penyesuaian kecil. */
+:root { --junandia-navy: #0b2239; --junandia-teal: #0f766e; }
+
+.sidebar-dark-navy { background-color: var(--junandia-navy); }
+.sidebar-dark-navy .brand-link { border-bottom: 1px solid rgba(255,255,255,.12); color: #fff; }
+.sidebar-dark-navy .nav-sidebar > .nav-item > .nav-link { color: #cbd5e1; }
+.sidebar-dark-navy .nav-sidebar > .nav-item > .nav-link:hover { background: rgba(255,255,255,.08); color: #fff; }
+.sidebar-dark-navy .nav-sidebar > .nav-item > .nav-link.active { background: var(--junandia-teal); color: #fff; }
+.sidebar-dark-navy .nav-header { color: #7dd3d8; }
+.sidebar-dark-navy .user-panel { border-bottom: 1px solid rgba(255,255,255,.12); }
+.sidebar-dark-navy .user-panel .info a { color: #fff; }
+
+.brand-badge {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 33px; height: 33px; margin-left: .5rem; margin-right: .4rem;
+  border-radius: 8px; background: linear-gradient(135deg, #0f766e, #14b8a6);
+  color: #fff; font-weight: 800; font-size: 1.1rem; vertical-align: middle;
+}
+.user-initial {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 34px; height: 34px; border-radius: 50%;
+  background: linear-gradient(135deg, #0f766e, #14b8a6);
+  color: #fff; font-weight: 700;
+}
+.user-initial-sm { width: 26px; height: 26px; font-size: .8rem; vertical-align: middle; }
+
+.btn-junandia { background: var(--junandia-teal); border-color: var(--junandia-teal); color: #fff; }
+.btn-junandia:hover, .btn-junandia:focus { background: #115e59; border-color: #115e59; color: #fff; }
+.card-junandia { border-top: 3px solid var(--junandia-teal); }
+.bg-teal-junandia { background: var(--junandia-teal); color: #fff; }
+
+.admin-login-bg { background: linear-gradient(150deg, #0b2239 0%, #0f3a4a 55%, #0f766e 130%); }
+.admin-login-bg .login-logo a { color: #fff; }
+.admin-login-bg .login-sub { color: #a5f3fc; font-size: 1rem; font-weight: 400; }
+
+.editor { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; line-height: 1.55; font-size: .92rem; }
+.admin-thumb { width: 48px; height: 32px; object-fit: cover; border-radius: 4px; display: inline-flex; }
+.admin-thumb-empty { align-items: center; justify-content: center; background: #e2e8f0; color: #94a3b8; }
+.tag-checks { max-height: 220px; overflow-y: auto; }
+.table td, .table th { vertical-align: middle; }

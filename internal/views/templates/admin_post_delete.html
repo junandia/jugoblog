@@ -1,19 +1,21 @@
 {{define "content"}}
-<h1>Hapus Artikel</h1>
-<nav class="admin-nav">
-  <a href="/admin/">Dashboard</a> · <a href="/admin/posts">Artikel</a> ·
-  <a href="/admin/posts/new">Artikel baru</a> · <a href="/admin/taxonomy">Kategori/Tag/Author</a> ·
-  <span>{{.User.DisplayName}} ({{.User.Role}})</span>
-  <form method="post" action="/admin/logout" class="inline">
-    <input type="hidden" name="csrf" value="{{.CSRF}}">
-    <button type="submit">Logout</button>
-  </form>
-</nav>
-
-<p>Yakin hapus <strong>{{.Post.Title}}</strong> (/{{.Post.Slug}}/)? Tindakan ini tidak bisa dibatalkan.</p>
-<form method="post" action="/admin/posts/{{.Post.ID}}/delete" class="form">
-  <input type="hidden" name="csrf" value="{{.CSRF}}">
-  <button type="submit" class="danger">Ya, hapus</button>
-  <a href="/admin/posts">Batal</a>
-</form>
+<div class="content-header px-0 pt-0"><h1 class="m-0">Hapus Artikel</h1></div>
+<div class="row justify-content-center">
+  <div class="col-md-7 col-lg-6">
+    <div class="card card-danger card-outline">
+      <div class="card-header"><h3 class="card-title"><i class="fas fa-exclamation-triangle mr-1"></i>Konfirmasi Hapus</h3></div>
+      <div class="card-body">
+        <p>Yakin hapus <strong>{{.Post.Title}}</strong> (<code>/{{.Post.Slug}}/</code>)?</p>
+        <p class="text-muted mb-0">Status saat ini: <span class="badge {{statusClass .Post.Status}}">{{statusLabel .Post.Status}}</span>. Tindakan ini tidak bisa dibatalkan.</p>
+      </div>
+      <div class="card-footer d-flex justify-content-between">
+        <a href="/admin/posts" class="btn btn-outline-secondary">Batal</a>
+        <form method="post" action="/admin/posts/{{.Post.ID}}/delete" class="d-inline">
+          <input type="hidden" name="csrf" value="{{.CSRF}}">
+          <button type="submit" class="btn btn-danger"><i class="fas fa-trash mr-1"></i>Ya, Hapus</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
 {{end}}

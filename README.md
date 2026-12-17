@@ -44,10 +44,15 @@ Sudah ada di kode:
 - **Halaman publik dari database** — homepage, artikel, arsip kategori,
   tag, dan author, semua dengan bentuk URL WordPress. Draft dan artikel
   terjadwal yang belum waktunya tidak tampil (404).
-- **Admin** — login bcrypt + session, CRUD artikel (draft / published /
-  scheduled, slug unik, konfirmasi hapus), editor HTML dengan toolbar dan
-  hitung kata, upload featured image tervalidasi tipe/ukuran + alt text,
-  CRUD kategori dan tag, pilihan author per artikel.
+- **Admin AdminLTE** — panel admin memakai AdminLTE 3.2.0 (aset di-vendor
+  ke `web/static/adminlte/`, ter-embed ke binary, tanpa CDN; lihat
+  `web/static/adminlte/README.md` untuk versi & lisensi): login, dashboard
+  statistik + artikel terbaru, daftar artikel badge status, form artikel
+  (editor, SEO, featured image + alt, kategori/tag/author, jadwal),
+  CRUD kategori/tag, sidebar + topbar responsif. Login bcrypt + session,
+  CRUD artikel (draft / published / scheduled, slug unik, konfirmasi
+  hapus), editor HTML dengan toolbar dan hitung kata, upload featured
+  image tervalidasi tipe/ukuran + alt text, pilihan author per artikel.
 - **SEO per artikel** — meta title, meta description, frasa kunci, OG
   image, canonical; ter-render di `<head>`.
 - **Sitemap, robots, ads, RSS** — `/sitemap.xml` dari artikel published,

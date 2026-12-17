@@ -1,24 +1,44 @@
 {{define "content"}}
-<h1>Artikel &amp; Halaman</h1>
-<nav class="admin-nav">
-  <a href="/admin/">Dashboard</a> · <a href="/admin/posts">Artikel</a> ·
-  <a href="/admin/posts/new">Artikel baru</a> · <a href="/admin/taxonomy">Kategori/Tag/Author</a> ·
-  <span>{{.User.DisplayName}} ({{.User.Role}})</span>
-  <form method="post" action="/admin/logout" class="inline">
-    <input type="hidden" name="csrf" value="{{.CSRF}}">
-    <button type="submit">Logout</button>
-  </form>
-</nav>
+<div class="content-header px-0 pt-0">
+  <div class="row align-items-center">
+    <div class="col-sm-6"><h1 class="m-0">Artikel &amp; Halaman</h1></div>
+    <div class="col-sm-6 text-sm-right mt-2 mt-sm-0">
+      <a href="/admin/posts/new" class="btn btn-junandia"><i class="fas fa-plus mr-1"></i>Artikel Baru</a>
+    </div>
+  </div>
+</div>
 
-<table class="table">
-<tr><th>Judul</th><th>Tipe</th><th>Status</th><th>Author</th><th>Kategori</th><th>Terbit</th><th>Aksi</th></tr>
-{{range .Posts}}
-<tr>
-  <td><a href="/admin/posts/{{.ID}}/edit">{{.Title}}</a><br><small>/{{.Slug}}/</small></td>
-  <td>{{.Type}}</td><td>{{.Status}}</td><td>{{.AuthorName}}</td><td>{{.CategoryName}}</td>
-  <td>{{if not .PublishedAt.IsZero}}{{.PublishedAt.Format "2 Jan 2006 15:04"}}{{end}}</td>
-  <td><a href="/admin/posts/{{.ID}}/edit">Edit</a> · <a href="/admin/posts/{{.ID}}/delete">Hapus</a></td>
-</tr>
-{{else}}<tr><td colspan="7">Belum ada artikel.</td></tr>{{end}}
-</table>
+<div class="card card-outline card-junandia">
+  <div class="card-header">
+    <h3 class="card-title">{{len .Posts}} artikel/halaman</h3>
+    <div class="card-tools">
+      <div class="input-group input-group-sm" style="width:220px">
+        <input type="search" id="filter-posts" class="form-control float-right" placeholder="Cari judul/status/author…">
+        <div class="input-group-append"><span class="input-group-text"><i class="fas fa-search"></i></span></div>
+      </div>
+    </div>
+  </div>
+  <div class="card-body table-responsive p-0">
+    <table class="table table-hover align-middle mb-0" id="table-posts">
+      <thead><tr><th style="width:56px"></th><th>Judul</th><th>Tipe</th><th>Status</th><th>Author</th><th>Kategori</th><th>Terbit</th><th class="text-right">Aksi</th></tr></thead>
+      <tbody>
+      {{range .Posts}}
+      <tr>
+        <td>{{if .FeaturedImageURL}}<img src="{{.FeaturedImageURL}}" alt="{{.FeaturedImageAlt}}" class="admin-thumb" loading="lazy">{{else}}<span class="admin-thumb admin-thumb-empty"><i class="fas fa-image"></i></span>{{end}}</td>
+        <td><a href="/admin/posts/{{.ID}}/edit"><strong>{{.Title}}</strong></a><br><small class="text-muted">/{{.Slug}}/</small></td>
+        <td><span class="badge badge-light">{{if eq .Type "page"}}Halaman{{else}}Artikel{{end}}</span></td>
+        <td><span class="badge {{statusClass .Status}}">{{statusLabel .Status}}</span></td>
+        <td>{{.AuthorName}}</td><td>{{.CategoryName}}</td>
+        <td class="text-nowrap">{{tanggalWaktu .PublishedAt}}</td>
+        <td class="text-right text-nowrap">
+          <a class="btn btn-sm btn-outline-primary" href="/admin/posts/{{.ID}}/edit" title="Edit"><i class="fas fa-pen"></i></a>
+          {{if eq .Status "published"}}<a class="btn btn-sm btn-outline-secondary" href="/{{.Slug}}/" target="_blank" rel="noopener" title="Lihat di situs"><i class="fas fa-eye"></i></a>{{end}}
+          <a class="btn btn-sm btn-outline-danger" href="/admin/posts/{{.ID}}/delete" title="Hapus"><i class="fas fa-trash"></i></a>
+        </td>
+      </tr>
+      {{else}}<tr><td colspan="8" class="text-center text-muted py-4">Belum ada artikel. <a href="/admin/posts/new">Tulis yang pertama</a>.</td></tr>{{end}}
+      </tbody>
+    </table>
+  </div>
+</div>
 {{end}}

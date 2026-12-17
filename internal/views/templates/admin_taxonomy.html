@@ -1,37 +1,74 @@
 {{define "content"}}
-<h1>Kategori, Tag &amp; Author</h1>
-<nav class="admin-nav">
-  <a href="/admin/">Dashboard</a> · <a href="/admin/posts">Artikel</a> ·
-  <a href="/admin/posts/new">Artikel baru</a> · <a href="/admin/taxonomy">Kategori/Tag/Author</a> ·
-  <span>{{.User.DisplayName}} ({{.User.Role}})</span>
-  <form method="post" action="/admin/logout" class="inline">
-    <input type="hidden" name="csrf" value="{{.CSRF}}">
-    <button type="submit">Logout</button>
-  </form>
-</nav>
+<div class="content-header px-0 pt-0"><h1 class="m-0">Kategori, Tag &amp; Author</h1></div>
+<div class="row">
+  <div class="col-lg-4">
+    <div class="card card-outline card-junandia">
+      <div class="card-header"><h3 class="card-title"><i class="fas fa-folder-open mr-1"></i>Kategori ({{len .Categories}})</h3></div>
+      <ul class="list-group list-group-flush">
+        {{range .Categories}}
+        <li class="list-group-item d-flex justify-content-between align-items-center">
+          <span><strong>{{.Name}}</strong><br><small class="text-muted">/kategori/{{.Slug}}/{{if .Description}} · {{.Description}}{{end}}</small></span>
+          <form method="post" action="/admin/categories/{{.ID}}/delete" data-confirm="Hapus kategori {{.Name}}? Artikel di dalamnya jadi tanpa kategori.">
+            <input type="hidden" name="csrf" value="{{$.CSRF}}">
+            <button type="submit" class="btn btn-sm btn-outline-danger" title="Hapus kategori"><i class="fas fa-trash"></i></button>
+          </form>
+        </li>
+        {{else}}<li class="list-group-item text-muted">Belum ada kategori.</li>{{end}}
+      </ul>
+      <div class="card-body border-top">
+        <form method="post" action="/admin/categories">
+          <input type="hidden" name="csrf" value="{{.CSRF}}">
+          <div class="form-group"><label>Nama kategori</label><input name="name" class="form-control" required></div>
+          <div class="form-group"><label>Slug</label><input name="slug" class="form-control" placeholder="kosong = dari nama"></div>
+          <div class="form-group"><label>Deskripsi</label><input name="description" class="form-control"></div>
+          <button type="submit" class="btn btn-junandia btn-block"><i class="fas fa-plus mr-1"></i>Tambah Kategori</button>
+        </form>
+      </div>
+    </div>
+  </div>
 
-<h2>Kategori</h2>
-<ul>{{range .Categories}}<li>{{.Name}} <small>/kategori/{{.Slug}}/</small>
-  <form method="post" action="/admin/categories/{{.ID}}/delete" class="inline">
-  <input type="hidden" name="csrf" value="{{$.CSRF}}"><button type="submit">Hapus</button></form></li>{{end}}</ul>
-<form method="post" action="/admin/categories" class="form">
-  <input type="hidden" name="csrf" value="{{.CSRF}}">
-  <label>Nama kategori <input name="name" required></label>
-  <label>Slug <input name="slug" placeholder="kosong = dari nama"></label>
-  <label>Deskripsi <input name="description"></label>
-  <button type="submit">Tambah kategori</button>
-</form>
-<h2>Tag</h2>
-<ul>{{range .Tags}}<li>{{.Name}} <small>/tag/{{.Slug}}/</small>
-  <form method="post" action="/admin/tags/{{.ID}}/delete" class="inline">
-  <input type="hidden" name="csrf" value="{{$.CSRF}}"><button type="submit">Hapus</button></form></li>{{end}}</ul>
-<form method="post" action="/admin/tags" class="form">
-  <input type="hidden" name="csrf" value="{{.CSRF}}">
-  <label>Nama tag <input name="name" required></label>
-  <label>Slug <input name="slug" placeholder="kosong = dari nama"></label>
-  <button type="submit">Tambah tag</button>
-</form>
-<h2>Author</h2>
-<ul>{{range .Users}}<li>{{.DisplayName}} <small>/author/{{.Slug}}/ · {{.Role}} · {{.Username}}</small></li>{{end}}</ul>
-<p><small>Author dipilih per artikel di form artikel. Tambah author baru lewat seed/importer agar password-nya ter-hash aman.</small></p>
+  <div class="col-lg-4">
+    <div class="card card-outline card-junandia">
+      <div class="card-header"><h3 class="card-title"><i class="fas fa-tags mr-1"></i>Tag ({{len .Tags}})</h3></div>
+      <ul class="list-group list-group-flush">
+        {{range .Tags}}
+        <li class="list-group-item d-flex justify-content-between align-items-center">
+          <span><strong>{{.Name}}</strong><br><small class="text-muted">/tag/{{.Slug}}/</small></span>
+          <form method="post" action="/admin/tags/{{.ID}}/delete" data-confirm="Hapus tag {{.Name}}?">
+            <input type="hidden" name="csrf" value="{{$.CSRF}}">
+            <button type="submit" class="btn btn-sm btn-outline-danger" title="Hapus tag"><i class="fas fa-trash"></i></button>
+          </form>
+        </li>
+        {{else}}<li class="list-group-item text-muted">Belum ada tag.</li>{{end}}
+      </ul>
+      <div class="card-body border-top">
+        <form method="post" action="/admin/tags">
+          <input type="hidden" name="csrf" value="{{.CSRF}}">
+          <div class="form-group"><label>Nama tag</label><input name="name" class="form-control" required></div>
+          <div class="form-group"><label>Slug</label><input name="slug" class="form-control" placeholder="kosong = dari nama"></div>
+          <button type="submit" class="btn btn-junandia btn-block"><i class="fas fa-plus mr-1"></i>Tambah Tag</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card card-outline card-junandia">
+      <div class="card-header"><h3 class="card-title"><i class="fas fa-users mr-1"></i>Author ({{len .Users}})</h3></div>
+      <ul class="list-group list-group-flush">
+        {{range .Users}}
+        <li class="list-group-item">
+          <span class="user-initial user-initial-sm mr-2">{{inisial .DisplayName}}</span>
+          <strong>{{.DisplayName}}</strong>
+          <span class="badge {{if eq .Role "admin"}}badge-primary{{else}}badge-light{{end}}">{{.Role}}</span>
+          <br><small class="text-muted">/author/{{.Slug}}/ · username: {{.Username}}</small>
+        </li>
+        {{else}}<li class="list-group-item text-muted">Belum ada author.</li>{{end}}
+      </ul>
+      <div class="card-body border-top">
+        <p class="text-muted mb-0"><small>Author dipilih per artikel di form artikel. Tambah author baru lewat seed/importer agar password-nya ter-hash aman.</small></p>
+      </div>
+    </div>
+  </div>
+</div>
 {{end}}

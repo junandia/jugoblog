@@ -1,88 +1,163 @@
 {{define "content"}}
-<h1>{{if .Post.ID}}Edit{{else}}Artikel Baru{{end}}</h1>
-<nav class="admin-nav">
-  <a href="/admin/">Dashboard</a> · <a href="/admin/posts">Artikel</a> ·
-  <a href="/admin/posts/new">Artikel baru</a> · <a href="/admin/taxonomy">Kategori/Tag/Author</a> ·
-  <span>{{.User.DisplayName}} ({{.User.Role}})</span>
-  <form method="post" action="/admin/logout" class="inline">
-    <input type="hidden" name="csrf" value="{{.CSRF}}">
-    <button type="submit">Logout</button>
-  </form>
-</nav>
+<div class="content-header px-0 pt-0">
+  <div class="row align-items-center">
+    <div class="col-sm-8"><h1 class="m-0">{{if .Post.ID}}Edit Artikel{{else}}Artikel Baru{{end}}</h1></div>
+    <div class="col-sm-4 text-sm-right mt-2 mt-sm-0">
+      {{if and .Post.ID (eq .Post.Status "published")}}<a class="btn btn-outline-secondary" href="/{{.Post.Slug}}/" target="_blank" rel="noopener"><i class="fas fa-eye mr-1"></i>Lihat</a>{{end}}
+      <a href="/admin/posts" class="btn btn-outline-secondary">Daftar Artikel</a>
+    </div>
+  </div>
+</div>
 
-<form method="post" action="{{if .Post.ID}}/admin/posts/{{.Post.ID}}/edit{{else}}/admin/posts/new{{end}}"
-      enctype="multipart/form-data" class="form wide">
+<form method="post" action="{{if .Post.ID}}/admin/posts/{{.Post.ID}}/edit{{else}}/admin/posts/new{{end}}" enctype="multipart/form-data">
   <input type="hidden" name="csrf" value="{{.CSRF}}">
-  <label>Judul <input name="title" value="{{.Post.Title}}" required></label>
-  <label>Slug <input name="slug" value="{{.Post.Slug}}" placeholder="kosong = dari judul"></label>
-  <label>Excerpt <textarea name="excerpt" rows="2">{{.Post.Excerpt}}</textarea></label>
-  <div class="toolbar">
-    <button type="button" data-wrap="strong">Bold</button>
-    <button type="button" data-wrap="em">Italic</button>
-    <button type="button" data-wrap="h2">H2</button>
-    <button type="button" data-wrap="h3">H3</button>
-    <button type="button" id="btn-link">Link</button>
-    <button type="button" id="btn-ul">List</button>
-    <span id="wordcount"></span>
+  <div class="row">
+    <div class="col-lg-8">
+      <div class="card card-outline card-junandia">
+        <div class="card-header"><h3 class="card-title"><i class="fas fa-pen mr-1"></i>Isi Artikel</h3></div>
+        <div class="card-body">
+          <div class="form-group">
+            <label for="title">Judul</label>
+            <input id="title" name="title" class="form-control form-control-lg" value="{{.Post.Title}}" required placeholder="Judul artikel">
+          </div>
+          <div class="form-group">
+            <label for="slug">Slug / URL</label>
+            <div class="input-group">
+              <div class="input-group-prepend"><span class="input-group-text">junandia.my.id/</span></div>
+              <input id="slug" name="slug" class="form-control" value="{{.Post.Slug}}" placeholder="kosong = dibuat dari judul">
+              <div class="input-group-append"><span class="input-group-text">/</span></div>
+            </div>
+            <small class="form-text text-muted">Jangan ubah slug artikel yang sudah terindeks — URL lama akan 404 kecuali ada redirect.</small>
+          </div>
+          <div class="form-group">
+            <label for="excerpt">Excerpt / Ringkasan</label>
+            <textarea id="excerpt" name="excerpt" class="form-control" rows="2" placeholder="Ringkasan singkat untuk kartu artikel &amp; meta description cadangan">{{.Post.Excerpt}}</textarea>
+          </div>
+          <div class="form-group mb-1">
+            <label for="content">Isi Artikel (HTML)</label>
+            <div class="btn-toolbar mb-2" role="toolbar" aria-label="Toolbar editor">
+              <div class="btn-group btn-group-sm mr-2">
+                <button type="button" class="btn btn-outline-secondary" data-wrap="strong" title="Tebal"><i class="fas fa-bold"></i></button>
+                <button type="button" class="btn btn-outline-secondary" data-wrap="em" title="Miring"><i class="fas fa-italic"></i></button>
+                <button type="button" class="btn btn-outline-secondary" data-wrap="h2">H2</button>
+                <button type="button" class="btn btn-outline-secondary" data-wrap="h3">H3</button>
+                <button type="button" class="btn btn-outline-secondary" data-wrap="blockquote" title="Kutipan"><i class="fas fa-quote-left"></i></button>
+              </div>
+              <div class="btn-group btn-group-sm">
+                <button type="button" class="btn btn-outline-secondary" id="btn-link" title="Sisipkan link"><i class="fas fa-link"></i></button>
+                <button type="button" class="btn btn-outline-secondary" id="btn-ul" title="Daftar"><i class="fas fa-list-ul"></i></button>
+                <button type="button" class="btn btn-outline-secondary" id="btn-p" title="Paragraf baru">¶</button>
+              </div>
+              <span id="wordcount" class="badge badge-light ml-auto align-self-center">0 kata</span>
+            </div>
+            <textarea id="content" name="content" class="form-control editor" rows="24" spellcheck="false">{{.Post.ContentHTML}}</textarea>
+            <small class="form-text text-muted">HTML bersih: &lt;p&gt;, &lt;h2&gt;, &lt;ul&gt;, &lt;a&gt;, &lt;img&gt;. Blok teks lalu klik toolbar untuk membungkus tag.</small>
+          </div>
+        </div>
+      </div>
+
+      <div class="card card-outline card-junandia">
+        <div class="card-header"><h3 class="card-title"><i class="fas fa-search mr-1"></i>SEO</h3></div>
+        <div class="card-body">
+          <div class="form-group">
+            <label for="meta_title">Meta Title <span class="badge badge-light" data-counter-for="meta_title"></span></label>
+            <input id="meta_title" name="meta_title" class="form-control" value="{{.Post.MetaTitle}}" placeholder="kosong = judul artikel">
+          </div>
+          <div class="form-group">
+            <label for="meta_description">Meta Description <span class="badge badge-light" data-counter-for="meta_description"></span></label>
+            <textarea id="meta_description" name="meta_description" class="form-control" rows="2" placeholder="±150 karakter, mengandung frasa kunci">{{.Post.MetaDescription}}</textarea>
+          </div>
+          <div class="row">
+            <div class="col-md-6"><div class="form-group">
+              <label for="focus_keyword">Frasa Kunci</label>
+              <input id="focus_keyword" name="focus_keyword" class="form-control" value="{{.Post.FocusKeyword}}">
+            </div></div>
+            <div class="col-md-6"><div class="form-group">
+              <label for="canonical_url">Canonical URL</label>
+              <input id="canonical_url" name="canonical_url" class="form-control" value="{{.Post.CanonicalURL}}" placeholder="kosong = URL artikel ini">
+            </div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-4">
+      <div class="card card-outline card-junandia">
+        <div class="card-header"><h3 class="card-title"><i class="fas fa-paper-plane mr-1"></i>Publikasi</h3></div>
+        <div class="card-body">
+          <div class="form-group">
+            <label for="status">Status</label>
+            <select id="status" name="status" class="form-control">
+              <option value="draft" {{if eq .Post.Status "draft"}}selected{{end}}>Draft</option>
+              <option value="scheduled" {{if eq .Post.Status "scheduled"}}selected{{end}}>Terjadwal</option>
+              <option value="published" {{if eq .Post.Status "published"}}selected{{end}}>Terbit</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="published_at">Tanggal/jam Terbit (WIB)</label>
+            <input id="published_at" name="published_at" type="datetime-local" class="form-control" value="{{.PublishedAtInput}}">
+            <small class="form-text text-muted">Wajib untuk status Terjadwal. Artikel tampil sendiri saat waktunya tiba.</small>
+          </div>
+          <div class="form-group">
+            <label for="type">Tipe</label>
+            <select id="type" name="type" class="form-control">
+              <option value="post" {{if eq .Post.Type "post"}}selected{{end}}>Artikel</option>
+              <option value="page" {{if eq .Post.Type "page"}}selected{{end}}>Halaman</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="author_id">Author</label>
+            <select id="author_id" name="author_id" class="form-control">
+              {{range .Users}}<option value="{{.ID}}" {{if eq .ID $.Post.AuthorID}}selected{{end}}>{{.DisplayName}}</option>{{end}}
+            </select>
+          </div>
+          <div class="form-group mb-0">
+            <label for="category_id">Kategori</label>
+            <select id="category_id" name="category_id" class="form-control">
+              <option value="0">— tanpa kategori —</option>
+              {{range .Categories}}<option value="{{.ID}}" {{if eq .ID $.Post.CategoryID}}selected{{end}}>{{.Name}}</option>{{end}}
+            </select>
+          </div>
+        </div>
+        <div class="card-footer d-flex justify-content-between">
+          <a href="/admin/posts" class="btn btn-outline-secondary">Batal</a>
+          <button type="submit" class="btn btn-junandia"><i class="fas fa-save mr-1"></i>Simpan</button>
+        </div>
+      </div>
+
+      <div class="card card-outline card-junandia">
+        <div class="card-header"><h3 class="card-title"><i class="fas fa-image mr-1"></i>Featured Image</h3></div>
+        <div class="card-body">
+          {{if .Post.FeaturedImageURL}}<img id="featured-preview" class="img-fluid rounded mb-2" src="{{.Post.FeaturedImageURL}}" alt="{{.Post.FeaturedImageAlt}}">{{else}}<img id="featured-preview" class="img-fluid rounded mb-2 d-none" src="" alt="">{{end}}
+          <div class="form-group">
+            <label for="featured_image">Upload gambar (jpg/png/webp/gif, maks 5 MB)</label>
+            <input id="featured_image" type="file" name="featured_image" class="form-control-file" accept="image/jpeg,image/png,image/webp,image/gif">
+          </div>
+          <div class="form-group mb-0">
+            <label for="featured_alt">Alt Text</label>
+            <input id="featured_alt" name="featured_alt" class="form-control" value="{{.Post.FeaturedImageAlt}}" placeholder="Deskripsi gambar untuk SEO &amp; aksesibilitas">
+          </div>
+        </div>
+      </div>
+
+      <div class="card card-outline card-junandia">
+        <div class="card-header"><h3 class="card-title"><i class="fas fa-tags mr-1"></i>Tag</h3></div>
+        <div class="card-body">
+          <div class="tag-checks">
+          {{range .Tags}}
+            <div class="custom-control custom-checkbox">
+              <input type="checkbox" class="custom-control-input" id="tag-{{.ID}}" name="tag_ids" value="{{.ID}}" {{if index $.SelectedTags .ID}}checked{{end}}>
+              <label class="custom-control-label" for="tag-{{.ID}}">{{.Name}}</label>
+            </div>
+          {{else}}<p class="text-muted mb-2">Belum ada tag.</p>{{end}}
+          </div>
+          <div class="form-group mt-3 mb-0">
+            <label for="new_tags">Tag baru (pisah koma)</label>
+            <input id="new_tags" name="new_tags" class="form-control" placeholder="mis. android, tips">
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
-  <label>Isi artikel (HTML)
-    <textarea id="content" name="content" rows="24" class="editor">{{.Post.ContentHTML}}</textarea>
-  </label>
-  <div class="grid">
-    <label>Tipe
-      <select name="type">
-        <option value="post" {{if eq .Post.Type "post"}}selected{{end}}>Artikel</option>
-        <option value="page" {{if eq .Post.Type "page"}}selected{{end}}>Halaman</option>
-      </select></label>
-    <label>Status
-      <select name="status">
-        <option value="draft" {{if eq .Post.Status "draft"}}selected{{end}}>Draft</option>
-        <option value="scheduled" {{if eq .Post.Status "scheduled"}}selected{{end}}>Terjadwal</option>
-        <option value="published" {{if eq .Post.Status "published"}}selected{{end}}>Terbit</option>
-      </select></label>
-    <label>Tanggal/jam terbit (WIB)
-      <input name="published_at" type="datetime-local" value="{{.PublishedAtInput}}"></label>
-    <label>Author
-      <select name="author_id">
-      {{range .Users}}<option value="{{.ID}}" {{if eq .ID $.Post.AuthorID}}selected{{end}}>{{.DisplayName}}</option>{{end}}
-      </select></label>
-    <label>Kategori
-      <select name="category_id">
-        <option value="0">— tanpa kategori —</option>
-      {{range .Categories}}<option value="{{.ID}}" {{if eq .ID $.Post.CategoryID}}selected{{end}}>{{.Name}}</option>{{end}}
-      </select></label>
-  </div>
-  <fieldset><legend>Tag</legend>
-  {{range .Tags}}<label class="check"><input type="checkbox" name="tag_ids" value="{{.ID}}"
-    {{if index $.SelectedTags .ID}}checked{{end}}> {{.Name}}</label>{{end}}
-  <label>Tag baru (pisah koma) <input name="new_tags" placeholder="mis. android, tips"></label>
-  </fieldset>
-  <fieldset><legend>Featured image</legend>
-  {{if .Post.FeaturedImageURL}}<img class="thumb" src="{{.Post.FeaturedImageURL}}" alt="{{.Post.FeaturedImageAlt}}">{{end}}
-  <label>Upload gambar (jpg/png/webp/gif, maks 5 MB)
-    <input type="file" name="featured_image" accept="image/jpeg,image/png,image/webp,image/gif"></label>
-  <label>Alt text <input name="featured_alt" value="{{.Post.FeaturedImageAlt}}"></label>
-  </fieldset>
-  <fieldset><legend>SEO</legend>
-  <label>Meta title <input name="meta_title" value="{{.Post.MetaTitle}}"></label>
-  <label>Meta description <textarea name="meta_description" rows="2">{{.Post.MetaDescription}}</textarea></label>
-  <label>Frasa kunci <input name="focus_keyword" value="{{.Post.FocusKeyword}}"></label>
-  <label>Canonical URL <input name="canonical_url" value="{{.Post.CanonicalURL}}" placeholder="kosong = URL artikel ini"></label>
-  </fieldset>
-  <button type="submit">Simpan</button>
 </form>
-<script>
-const ta=document.getElementById('content'),wc=document.getElementById('wordcount');
-function count(){const t=ta.value.replace(/<[^>]*>/g,' ').trim();wc.textContent=(t?t.split(/\s+/).length:0)+' kata';}
-ta.addEventListener('input',count);count();
-document.querySelectorAll('[data-wrap]').forEach(b=>b.onclick=()=>{
-  const tag=b.dataset.wrap,s=ta.selectionStart,e=ta.selectionEnd,sel=ta.value.slice(s,e)||'teks';
-  ta.setRangeText('<'+tag+'>'+sel+'</'+tag+'>',s,e,'end');ta.focus();count();});
-document.getElementById('btn-link').onclick=()=>{
-  const url=prompt('URL link:','https://');if(!url)return;
-  const s=ta.selectionStart,e=ta.selectionEnd,sel=ta.value.slice(s,e)||'link';
-  ta.setRangeText('<a href="'+url+'">'+sel+'</a>',s,e,'end');ta.focus();};
-document.getElementById('btn-ul').onclick=()=>{
-  const s=ta.selectionStart;ta.setRangeText('\n<ul>\n<li>item</li>\n</ul>\n',s,s,'end');ta.focus();};
-</script>
 {{end}}

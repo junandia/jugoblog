@@ -73,7 +73,9 @@ func (a *App) Logout(w http.ResponseWriter, r *http.Request) {
 
 type dashboardData struct {
 	Page
-	TotalPosts, PublishedCount, CategoryCount, TagCount, UserCount int
+	TotalPosts, PublishedCount, DraftCount, ScheduledCount int
+	CategoryCount, TagCount, UserCount                     int
+	RecentPosts                                            []models.Post
 }
 
 func (a *App) Dashboard(w http.ResponseWriter, r *http.Request) {
@@ -85,17 +87,33 @@ func (a *App) Dashboard(w http.ResponseWriter, r *http.Request) {
 	cats, _ := a.Store.Categories(r.Context())
 	tags, _ := a.Store.Tags(r.Context())
 	users, _ := a.Store.Users(r.Context())
-	published := 0
+	published, draft, scheduled := 0, 0, 0
 	now := time.Now().In(models.Jakarta)
 	for _, p := range posts {
 		if p.VisibleAt(now) {
 			published++
 		}
+		switch p.Status {
+		case "draft":
+			draft++
+		case "scheduled":
+			if !p.VisibleAt(now) {
+				scheduled++
+			}
+		}
 	}
+	recent := posts
+	if len(recent) > 8 {
+		recent = recent[:8]
+	}
+	page := a.page(w, r, "Dashboard — JuGoBlog")
+	page.Active = "dashboard"
 	a.render(w, "admin_dashboard", dashboardData{
-		Page:       a.page(w, r, "Dashboard — JuGoBlog"),
+		Page:       page,
 		TotalPosts: len(posts), PublishedCount: published,
+		DraftCount: draft, ScheduledCount: scheduled,
 		CategoryCount: len(cats), TagCount: len(tags), UserCount: len(users),
+		RecentPosts: recent,
 	}, http.StatusOK)
 }
 
@@ -110,8 +128,10 @@ func (a *App) AdminPosts(w http.ResponseWriter, r *http.Request) {
 		a.serverError(w, "daftar artikel", err)
 		return
 	}
+	page := a.page(w, r, "Artikel — JuGoBlog")
+	page.Active = "posts"
 	a.render(w, "admin_posts", adminPostsData{
-		Page: a.page(w, r, "Artikel — JuGoBlog"), Posts: posts,
+		Page: page, Posts: posts,
 	}, http.StatusOK)
 }
 
@@ -134,6 +154,7 @@ func (a *App) renderPostForm(w http.ResponseWriter, r *http.Request, post models
 		selected[t.ID] = true
 	}
 	p := a.page(w, r, "Artikel — JuGoBlog")
+	p.Active = "posts"
 	p.Error = errMsg
 	input := ""
 	if !post.PublishedAt.IsZero() {
@@ -312,8 +333,10 @@ func (a *App) DeletePostForm(w http.ResponseWriter, r *http.Request) {
 		a.NotFound(w, r)
 		return
 	}
+	page := a.page(w, r, "Hapus Artikel — JuGoBlog")
+	page.Active = "posts"
 	a.render(w, "admin_post_delete", deleteData{
-		Page: a.page(w, r, "Hapus Artikel — JuGoBlog"), Post: post,
+		Page: page, Post: post,
 	}, http.StatusOK)
 }
 
@@ -337,8 +360,10 @@ func (a *App) Taxonomy(w http.ResponseWriter, r *http.Request) {
 	cats, _ := a.Store.Categories(r.Context())
 	tags, _ := a.Store.Tags(r.Context())
 	users, _ := a.Store.Users(r.Context())
+	page := a.page(w, r, "Kategori/Tag/Author — JuGoBlog")
+	page.Active = "taxonomy"
 	a.render(w, "admin_taxonomy", taxonomyData{
-		Page:       a.page(w, r, "Kategori/Tag/Author — JuGoBlog"),
+		Page:       page,
 		Categories: cats, Tags: tags, Users: users,
 	}, http.StatusOK)
 }

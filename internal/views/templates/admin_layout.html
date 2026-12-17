@@ -1,0 +1,84 @@
+{{define "layout"}}<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{.Title}}</title>
+{{if .NoIndex}}<meta name="robots" content="noindex, nofollow">{{end}}
+<link rel="stylesheet" href="/static/adminlte/css/fontawesome.min.css">
+<link rel="stylesheet" href="/static/adminlte/css/solid.min.css">
+<link rel="stylesheet" href="/static/adminlte/css/regular.min.css">
+<link rel="stylesheet" href="/static/adminlte/css/adminlte.min.css">
+<link rel="stylesheet" href="/static/css/admin.css">
+</head>
+<body class="hold-transition sidebar-mini layout-fixed">
+<div class="wrapper">
+  <nav class="main-header navbar navbar-expand navbar-white navbar-light">
+    <ul class="navbar-nav">
+      <li class="nav-item"><a class="nav-link" data-widget="pushmenu" href="#" role="button" aria-label="Buka/tutup menu"><i class="fas fa-bars"></i></a></li>
+      <li class="nav-item d-none d-sm-inline-block"><a href="/admin/" class="nav-link">Dashboard</a></li>
+      <li class="nav-item d-none d-sm-inline-block"><a href="/" class="nav-link" target="_blank" rel="noopener"><i class="fas fa-globe mr-1"></i>Lihat Situs</a></li>
+    </ul>
+    <ul class="navbar-nav ml-auto">
+      {{if .User}}<li class="nav-item d-none d-md-inline-block"><span class="nav-link text-muted">{{.User.DisplayName}} ({{.User.Role}})</span></li>{{end}}
+      <li class="nav-item">
+        <form method="post" action="/admin/logout" class="form-inline">
+          <input type="hidden" name="csrf" value="{{.CSRF}}">
+          <button type="submit" class="btn btn-outline-danger btn-sm ml-2"><i class="fas fa-sign-out-alt mr-1"></i>Logout</button>
+        </form>
+      </li>
+    </ul>
+  </nav>
+
+  <aside class="main-sidebar sidebar-dark-navy elevation-4">
+    <a href="/admin/" class="brand-link">
+      <span class="brand-badge">J</span>
+      <span class="brand-text font-weight-light">JuGo<b>Blog</b></span>
+    </a>
+    <div class="sidebar">
+      {{if .User}}
+      <div class="user-panel mt-3 pb-3 mb-3 d-flex">
+        <div class="image"><span class="user-initial">{{inisial .User.DisplayName}}</span></div>
+        <div class="info">
+          <a href="/author/{{.User.Slug}}/" class="d-block">{{.User.DisplayName}}</a>
+          <small class="text-light">{{.User.Role}}</small>
+        </div>
+      </div>
+      {{end}}
+      <nav class="mt-2">
+        <ul class="nav nav-pills nav-sidebar flex-column" data-widget="treeview" role="menu">
+          <li class="nav-header">MENU ADMIN</li>
+          <li class="nav-item"><a href="/admin/" class="nav-link{{if eq .Active "dashboard"}} active{{end}}"><i class="nav-icon fas fa-tachometer-alt"></i><p>Dashboard</p></a></li>
+          <li class="nav-item"><a href="/admin/posts" class="nav-link{{if eq .Active "posts"}} active{{end}}"><i class="nav-icon fas fa-newspaper"></i><p>Artikel &amp; Halaman</p></a></li>
+          <li class="nav-item"><a href="/admin/posts/new" class="nav-link"><i class="nav-icon fas fa-pen"></i><p>Artikel Baru</p></a></li>
+          <li class="nav-item"><a href="/admin/taxonomy" class="nav-link{{if eq .Active "taxonomy"}} active{{end}}"><i class="nav-icon fas fa-folder-open"></i><p>Kategori / Tag / Author</p></a></li>
+          <li class="nav-header">SITUS</li>
+          <li class="nav-item"><a href="/" class="nav-link" target="_blank" rel="noopener"><i class="nav-icon fas fa-globe"></i><p>junandia.my.id</p></a></li>
+          <li class="nav-item"><a href="/feed/" class="nav-link" target="_blank" rel="noopener"><i class="nav-icon fas fa-rss"></i><p>RSS Feed</p></a></li>
+        </ul>
+      </nav>
+    </div>
+  </aside>
+
+  <div class="content-wrapper">
+    <section class="content pt-3">
+      <div class="container-fluid">
+        {{if .Flash}}<div class="alert alert-success alert-dismissible fade show" role="alert"><i class="fas fa-check-circle mr-1"></i>{{.Flash}}<button type="button" class="close" data-dismiss="alert" aria-label="Tutup"><span aria-hidden="true">&times;</span></button></div>{{end}}
+        {{if .Error}}<div class="alert alert-danger alert-dismissible fade show" role="alert"><i class="fas fa-exclamation-triangle mr-1"></i>{{.Error}}<button type="button" class="close" data-dismiss="alert" aria-label="Tutup"><span aria-hidden="true">&times;</span></button></div>{{end}}
+        {{template "content" .}}
+      </div>
+    </section>
+  </div>
+
+  <footer class="main-footer">
+    <strong>JuGoBlog</strong> — CMS blog Golang untuk junandia.my.id
+    <div class="float-right d-none d-sm-inline-block">AdminLTE 3.2.0</div>
+  </footer>
+</div>
+<script src="/static/adminlte/js/jquery.min.js"></script>
+<script src="/static/adminlte/js/bootstrap.bundle.min.js"></script>
+<script src="/static/adminlte/js/adminlte.min.js"></script>
+<script src="/static/js/admin.js"></script>
+</body>
+</html>
+{{end}}
