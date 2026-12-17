@@ -1,0 +1,58 @@
+# JuGoBlog .gitignore
+
+# Kredensial dan konfigurasi lokal — JANGAN pernah commit
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+id_ed25519
+id_ed25519.pub
+
+# Binary hasil build Go
+/jugoblog
+/jugoblog.exe
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+/bin/
+/dist/
+/tmp/
+
+# Test dan coverage
+coverage.out
+coverage.html
+*.coverprofile
+
+# Upload media dan data lokal
+/uploads/
+/media/
+/storage/
+*.log
+/logs/
+
+# Database lokal / dump
+*.sql.gz
+*.dump
+backup/
+backups/
+
+# Editor dan IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Live reload (air) dan tooling lokal
+.air.toml
+tmp/
