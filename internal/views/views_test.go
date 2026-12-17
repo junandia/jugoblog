@@ -1,0 +1,86 @@
+package views_test
+
+import (
+	"net/http/httptest"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/junandia/jugoblog/internal/models"
+	"github.com/junandia/jugoblog/internal/views"
+)
+
+type base struct {
+	Title, MetaDescription, FocusKeyword, Canonical, OGImage, OGType string
+	NoIndex                                                          bool
+	Flash, Error, Active, CSRF, Today                                string
+	Year                                                             int
+	User                                                             *models.User
+	Categories                                                       []models.Category
+}
+
+func TestRenderSemuaTemplateAdmin(t *testing.T) {
+	v, err := views.New()
+	if err != nil {
+		t.Fatalf("views.New(): %v", err)
+	}
+	user := &models.User{ID: 1, DisplayName: "Admin Junandia", Slug: "admin", Role: "admin", Username: "admin"}
+	b := base{Title: "Tes", CSRF: "token", User: user, Active: "dashboard",
+		Today: "Kamis, 17 Desember 2026", Year: 2026,
+		Categories: []models.Category{{ID: 1, Slug: "pemrograman", Name: "Pemrograman"}}}
+	post := models.Post{ID: 7, Title: "Artikel Tes", Slug: "artikel-tes",
+		Type: "post", Status: "published", AuthorID: 1, AuthorName: "Admin Junandia",
+		AuthorSlug: "admin", CategoryID: 1, CategorySlug: "pemrograman",
+		CategoryName: "Pemrograman", Excerpt: "Ringkasan",
+		ContentHTML: "<p>Isi</p>", PublishedAt: time.Date(2026, 12, 17, 20, 0, 0, 0, time.UTC),
+		Tags: []models.Tag{{ID: 2, Slug: "go", Name: "Go"}}}
+	cases := map[string]any{
+		"login": struct{ base }{b},
+		"admin_dashboard": struct {
+			base
+			TotalPosts, PublishedCount, DraftCount, ScheduledCount int
+			CategoryCount, TagCount, UserCount                     int
+			RecentPosts                                            []models.Post
+		}{b, 3, 2, 1, 0, 1, 1, 1, []models.Post{post}},
+		"admin_posts": struct {
+			base
+			Posts []models.Post
+		}{b, []models.Post{post}},
+		"admin_post_form": struct {
+			base
+			Post             models.Post
+			Users            []models.User
+			Categories       []models.Category
+			Tags             []models.Tag
+			SelectedTags     map[int64]bool
+			PublishedAtInput string
+		}{b, post, []models.User{*user}, b.Categories,
+			[]models.Tag{{ID: 2, Slug: "go", Name: "Go"}},
+			map[int64]bool{2: true}, "2026-12-17T20:00"},
+		"admin_post_delete": struct {
+			base
+			Post models.Post
+		}{b, post},
+		"admin_taxonomy": struct {
+			base
+			Categories []models.Category
+			Tags       []models.Tag
+			Users      []models.User
+		}{b, b.Categories, []models.Tag{{ID: 2, Slug: "go", Name: "Go"}},
+			[]models.User{*user}},
+	}
+	for page, data := range cases {
+		rec := httptest.NewRecorder()
+		if err := v.Render(rec, page, data, 200); err != nil {
+			t.Errorf("render %s: %v", page, err)
+			continue
+		}
+		body := rec.Body.String()
+		if !strings.Contains(body, "adminlte.min.css") {
+			t.Errorf("render %s tidak memakai AdminLTE", page)
+		}
+		if page != "login" && !strings.Contains(body, "main-sidebar") {
+			t.Errorf("render %s tidak ada sidebar AdminLTE", page)
+		}
+	}
+}
