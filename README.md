@@ -57,6 +57,6 @@ Contoh konfigurasi: lihat `.env.example`.
 
 ## Cara kerja
 
-- Nenden ngoding aplikasi Go-nya, mengikuti board Kanban JuGoBlog.
-- Junandia mengurus database (skema, migration, staging, seed, backup)
-  dan review kartu di kolom Review tiap pukul 00.00 WIB.
+- Junandia mengerjakan coding dan database (skema, migration, staging,
+  seed, backup), mengikuti board Kanban JuGoBlog, lapor tiap kartu selesai.
+- Nenden me-review kartu di kolom Review dan bantu edit/tambah fitur.
