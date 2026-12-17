@@ -154,6 +154,9 @@ func (s *Store) PostBySlug(ctx context.Context, slug string) (Post, error) {
 			post.CategoryName = CategoryName(post.CategorySlug)
 			post.AuthorName = "Junandia"
 			post.AuthorSlug = "junandia"
+			if post.Type == "" {
+				post.Type = "post"
+			}
 		}
 		return post, err
 	}
@@ -174,14 +177,24 @@ func (s *Store) Archive(ctx context.Context, kind, slug string) (string, []Post,
 	if s.DB == nil {
 		var title string
 		var out []Post
-		for _, p := range PublishedPosts() {
-			if kind == "kategori" && p.CategorySlug == slug {
-				title = CategoryName(slug)
-				out = append(out, p)
+		switch kind {
+		case "kategori":
+			if cat, ok := Categories[slug]; ok {
+				title = cat.Name
+			}
+		case "author":
+			if slug == "junandia" {
+				title = "Junandia"
 			}
 		}
 		if title == "" {
 			return "", nil, ErrPostNotFound
+		}
+		for _, p := range PublishedPosts() {
+			if (kind == "kategori" && p.CategorySlug == slug) ||
+				(kind == "author" && p.AuthorSlug == slug) {
+				out = append(out, p)
+			}
 		}
 		return title, out, nil
 	}
@@ -650,4 +663,84 @@ func (s *Store) EnsureTagWithSlug(ctx context.Context, name, slug string) (Tag, 
 	err := s.DB.QueryRowContext(ctx, "SELECT id, slug, name FROM tags WHERE slug=?", slug).
 		Scan(&t.ID, &t.Slug, &t.Name)
 	return t, err
+}
+
+// PublicCategories kategori untuk menu frontend. Mode dummy memakai
+// daftar contoh; mode database selalu dari tabel categories.
+func (s *Store) PublicCategories(ctx context.Context) ([]Category, error) {
+	if s.DB == nil {
+		return DummyCategories, nil
+	}
+	return s.Categories(ctx)
+}
+
+// RelatedPosts artikel terkait: kategori sama, tampil publik, bukan
+// artikel itu sendiri. Tanpa kategori / tidak ada yang sekategori,
+// cadangan artikel terbaru lain.
+func (s *Store) RelatedPosts(ctx context.Context, post Post, limit int) ([]Post, error) {
+	if limit <= 0 {
+		limit = 3
+	}
+	if s.DB == nil {
+		var same, other []Post
+		for _, p := range PublishedPosts() {
+			if p.Slug == post.Slug {
+				continue
+			}
+			if post.CategorySlug != "" && p.CategorySlug == post.CategorySlug {
+				same = append(same, p)
+			} else {
+				other = append(other, p)
+			}
+		}
+		out := append(same, other...)
+		if len(out) > limit {
+			out = out[:limit]
+		}
+		return out, nil
+	}
+	now := s.now()
+	if post.CategoryID > 0 {
+		posts, err := s.queryPosts(ctx,
+			"p.type='post' AND p.id<>? AND p.category_id=? AND "+visibleWhere+
+				" ORDER BY p.published_at DESC, p.id DESC LIMIT ?",
+			post.ID, post.CategoryID, now, now, limit)
+		if err != nil || len(posts) > 0 {
+			return posts, err
+		}
+	}
+	return s.queryPosts(ctx,
+		"p.type='post' AND p.id<>? AND "+visibleWhere+
+			" ORDER BY p.published_at DESC, p.id DESC LIMIT ?",
+		post.ID, now, now, limit)
+}
+
+// SearchPosts pencarian sederhana judul/excerpt/isi artikel tampil publik.
+func (s *Store) SearchPosts(ctx context.Context, q string, limit int) ([]Post, error) {
+	q = strings.TrimSpace(q)
+	if q == "" {
+		return nil, nil
+	}
+	if limit <= 0 {
+		limit = 30
+	}
+	if s.DB == nil {
+		needle := strings.ToLower(q)
+		var out []Post
+		for _, p := range PublishedPosts() {
+			hay := strings.ToLower(p.Title + " " + p.Excerpt + " " +
+				strings.Join(p.Content, " ") + " " + p.CategoryName)
+			if strings.Contains(hay, needle) {
+				out = append(out, p)
+			}
+		}
+		return out, nil
+	}
+	esc := strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(q)
+	like := "%" + esc + "%"
+	now := s.now()
+	return s.queryPosts(ctx,
+		"p.type='post' AND (p.title LIKE ? OR p.excerpt LIKE ? OR p.content LIKE ?) AND "+
+			visibleWhere+" ORDER BY p.published_at DESC, p.id DESC LIMIT ?",
+		like, like, like, now, now, limit)
 }

@@ -1,14 +1,74 @@
 {{define "content"}}
-<article>
-  <h1>{{.Post.Title}}</h1>
-  <p><small>{{.Post.PublishedAt.Format "2 Jan 2006"}}{{if .Post.CategoryName}} · Kategori: <a href="/kategori/{{.Post.CategorySlug}}/">{{.Post.CategoryName}}</a>{{end}}{{if .Post.AuthorName}} · oleh <a href="/author/{{.Post.AuthorSlug}}/">{{.Post.AuthorName}}</a>{{end}}</small></p>
-  {{if .Post.FeaturedImageURL}}<img class="featured" src="{{.Post.FeaturedImageURL}}" alt="{{.Post.FeaturedImageAlt}}">{{end}}
-  {{if .Post.ContentHTML}}
-  <div class="post-content">{{safeHTML .Post.ContentHTML}}</div>
-  {{else}}
-  {{range .Post.Content}}<p>{{.}}</p>{{end}}
-  {{end}}
-  {{if .Post.Tags}}<p><small>Tag: {{range $i, $t := .Post.Tags}}{{if $i}}, {{end}}<a href="/tag/{{$t.Slug}}/">{{$t.Name}}</a>{{end}}</small></p>{{end}}
-</article>
-<p><a href="/">← Kembali ke halaman depan</a></p>
+<div class="layout-2col">
+  <article class="main-col post">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="/">Beranda</a>
+      {{if .Post.CategoryName}}<span aria-hidden="true">›</span> <a href="/kategori/{{.Post.CategorySlug}}/">{{.Post.CategoryName}}</a>{{end}}
+      <span aria-hidden="true">›</span> <span aria-current="page">{{.Post.Title}}</span>
+    </nav>
+
+    {{if .Post.CategoryName}}<a class="chip" href="/kategori/{{.Post.CategorySlug}}/">{{.Post.CategoryName}}</a>{{end}}
+    <h1 class="post-title">{{.Post.Title}}</h1>
+    {{if .Post.Excerpt}}<p class="post-lead">{{.Post.Excerpt}}</p>{{end}}
+
+    <div class="post-meta">
+      {{if .Post.AuthorName}}<span class="author-avatar" aria-hidden="true">{{inisial .Post.AuthorName}}</span>
+      <span>Oleh <a href="/author/{{.Post.AuthorSlug}}/">{{.Post.AuthorName}}</a></span><span class="dot" aria-hidden="true">·</span>{{end}}
+      <time>{{tanggalWaktu .Post.PublishedAt}}</time>
+      {{if .Post.CategoryName}}<span class="dot" aria-hidden="true">·</span><span>Kategori: <a href="/kategori/{{.Post.CategorySlug}}/">{{.Post.CategoryName}}</a></span>{{end}}
+    </div>
+
+    {{if eq .Post.Type "post"}}
+    <div class="share-row" aria-label="Bagikan artikel">
+      <span class="share-label">Bagikan:</span>
+      <a class="share-btn share-wa" target="_blank" rel="noopener" href="https://wa.me/?text={{printf "%s %s" .Post.Title .Canonical | urlquery}}">WhatsApp</a>
+      <a class="share-btn share-tg" target="_blank" rel="noopener" href="https://t.me/share/url?url={{.Canonical | urlquery}}&amp;text={{.Post.Title | urlquery}}">Telegram</a>
+      <a class="share-btn share-fb" target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u={{.Canonical | urlquery}}">Facebook</a>
+      <a class="share-btn share-x" target="_blank" rel="noopener" href="https://twitter.com/intent/tweet?text={{.Post.Title | urlquery}}&amp;url={{.Canonical | urlquery}}">X</a>
+      <button type="button" class="share-btn share-copy" data-copy-link="{{.Canonical}}">Salin Link</button>
+    </div>
+    {{end}}
+
+    {{if .Post.FeaturedImageURL}}
+    <figure class="featured-figure">
+      <img src="{{.Post.FeaturedImageURL}}" alt="{{.Post.FeaturedImageAlt}}">
+      {{if .Post.FeaturedImageAlt}}<figcaption>{{.Post.FeaturedImageAlt}}</figcaption>{{end}}
+    </figure>
+    {{end}}
+
+    {{template "adslot" .}}
+
+    {{if .Post.ContentHTML}}
+    <div class="post-content">{{safeHTML .Post.ContentHTML}}</div>
+    {{else}}
+    <div class="post-content">{{range .Post.Content}}<p>{{.}}</p>{{end}}</div>
+    {{end}}
+
+    {{if .Post.Tags}}
+    <div class="tag-row" aria-label="Tag artikel">
+      <span class="share-label">Tag:</span>
+      {{range .Post.Tags}}<a class="tag-chip" href="/tag/{{.Slug}}/">{{.Name}}</a>{{end}}
+    </div>
+    {{end}}
+
+    {{if eq .Post.Type "post"}}
+    <div class="share-row share-row-bottom" aria-label="Bagikan artikel">
+      <span class="share-label">Bagikan:</span>
+      <a class="share-btn share-wa" target="_blank" rel="noopener" href="https://wa.me/?text={{printf "%s %s" .Post.Title .Canonical | urlquery}}">WhatsApp</a>
+      <a class="share-btn share-tg" target="_blank" rel="noopener" href="https://t.me/share/url?url={{.Canonical | urlquery}}&amp;text={{.Post.Title | urlquery}}">Telegram</a>
+      <a class="share-btn share-fb" target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u={{.Canonical | urlquery}}">Facebook</a>
+      <a class="share-btn share-x" target="_blank" rel="noopener" href="https://twitter.com/intent/tweet?text={{.Post.Title | urlquery}}&amp;url={{.Canonical | urlquery}}">X</a>
+      <button type="button" class="share-btn share-copy" data-copy-link="{{.Canonical}}">Salin Link</button>
+    </div>
+    {{end}}
+
+    {{if .Related}}
+    <section class="related" aria-label="Artikel terkait">
+      <div class="section-head"><h2 class="section-title">Artikel Terkait</h2></div>
+      <div class="card-grid card-grid-3">{{range .Related}}{{template "card" .}}{{end}}</div>
+    </section>
+    {{end}}
+  </article>
+  {{template "sidebar" .}}
+</div>
 {{end}}

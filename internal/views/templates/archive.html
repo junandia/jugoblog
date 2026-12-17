@@ -1,13 +1,17 @@
 {{define "content"}}
-<h1>{{.ArchiveTitle}}</h1>
-{{range .Posts}}
-<article class="card">
-  {{if .FeaturedImageURL}}<img src="{{.FeaturedImageURL}}" alt="{{.FeaturedImageAlt}}" loading="lazy">{{end}}
-  <h2><a href="/{{.Slug}}/">{{.Title}}</a></h2>
-  <p><small>{{.PublishedAt.Format "2 Jan 2006"}}{{if .AuthorName}} · {{.AuthorName}}{{end}}</small></p>
-  <p>{{.Excerpt}}</p>
-</article>
-{{else}}
-<p>Belum ada artikel di arsip ini.</p>
-{{end}}
+<div class="layout-2col">
+  <div class="main-col">
+    <header class="archive-head">
+      <p class="breadcrumb"><a href="/">Beranda</a> <span aria-hidden="true">›</span> Arsip</p>
+      <h1>{{.ArchiveTitle}}</h1>
+      <p class="meta">{{len .Posts}} artikel</p>
+    </header>
+    {{if .Posts}}
+    <div class="card-grid">{{range .Posts}}{{template "card" .}}{{end}}</div>
+    {{else}}
+    <p class="empty">Belum ada artikel di arsip ini.</p>
+    {{end}}
+  </div>
+  {{template "sidebar" .}}
+</div>
 {{end}}

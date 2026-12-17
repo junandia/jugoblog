@@ -52,10 +52,18 @@ type Page struct {
 	Active          string // menu admin aktif: dashboard, posts, taxonomy
 	CSRF            string
 	User            *models.User
+	Categories      []models.Category // menu kategori frontend
+	Today           string            // "Kamis, 17 Desember 2026"
+	Year            int
 }
 
 func (a *App) page(w http.ResponseWriter, r *http.Request, title string) Page {
-	p := Page{Title: title, NoIndex: a.Cfg.NoIndex, CSRF: ensureCSRF(w, r)}
+	now := time.Now().In(models.Jakarta)
+	p := Page{Title: title, NoIndex: a.Cfg.NoIndex, CSRF: ensureCSRF(w, r),
+		Today: views.HariTanggalID(now), Year: now.Year()}
+	if cats, err := a.Store.PublicCategories(r.Context()); err == nil {
+		p.Categories = cats
+	}
 	if u, ok := a.currentUser(r); ok {
 		p.User = &u
 	}
@@ -79,16 +87,26 @@ var reservedSlugs = map[string]bool{
 	"kategori": true, "tag": true, "author": true, "admin": true,
 	"static": true, "uploads": true, "healthz": true, "feed": true, "api": true,
 	"sitemap.xml": true, "robots.txt": true, "ads.txt": true,
-	"wp-admin": true, "wp-login.php": true,
+	"wp-admin": true, "wp-login.php": true, "cari": true,
+}
+
+type categorySection struct {
+	Category models.Category
+	Posts    []models.Post
 }
 
 type homeData struct {
 	Page
-	Posts []models.Post
+	Posts      []models.Post
+	Hero       *models.Post
+	Highlights []models.Post
+	Grid       []models.Post
+	Sections   []categorySection
+	Latest     []models.Post
 }
 
 func (a *App) Index(w http.ResponseWriter, r *http.Request) {
-	posts, err := a.Store.PublishedPostsCtx(r.Context(), 20)
+	posts, err := a.Store.PublishedPostsCtx(r.Context(), 30)
 	if err != nil {
 		a.serverError(w, "homepage", err)
 		return
@@ -96,12 +114,69 @@ func (a *App) Index(w http.ResponseWriter, r *http.Request) {
 	p := a.page(w, r, "Junandia — Tutorial Teknologi Praktis")
 	p.MetaDescription = "Tutorial teknologi praktis untuk pemula: HP, laptop, aplikasi, keamanan akun, dan pemrograman."
 	p.Canonical = a.Cfg.SiteURL + "/"
-	a.render(w, "home", homeData{Page: p, Posts: posts}, http.StatusOK)
+	data := homeData{Page: p, Posts: posts}
+	if len(posts) > 0 {
+		data.Hero = &posts[0]
+	}
+	if len(posts) > 1 {
+		end := 5
+		if len(posts) < end {
+			end = len(posts)
+		}
+		data.Highlights = posts[1:end]
+	}
+	if len(posts) > 5 {
+		end := 14
+		if len(posts) < end {
+			end = len(posts)
+		}
+		data.Grid = posts[5:end]
+	}
+	data.Latest = posts
+	if len(data.Latest) > 6 {
+		data.Latest = data.Latest[:6]
+	}
+	// Seksi per kategori: maks 4 kategori yang punya artikel.
+	for _, cat := range p.Categories {
+		if len(data.Sections) >= 4 {
+			break
+		}
+		_, catPosts, err := a.Store.Archive(r.Context(), "kategori", cat.Slug)
+		if err != nil || len(catPosts) == 0 {
+			continue
+		}
+		if len(catPosts) > 3 {
+			catPosts = catPosts[:3]
+		}
+		data.Sections = append(data.Sections, categorySection{Category: cat, Posts: catPosts})
+	}
+	a.render(w, "home", data, http.StatusOK)
+}
+
+// latestPosts artikel terbaru untuk sidebar (label jujur "Terbaru";
+// belum ada view count, jadi tidak ada klaim "terpopuler").
+func (a *App) latestPosts(r *http.Request, excludeSlug string, limit int) []models.Post {
+	posts, err := a.Store.PublishedPostsCtx(r.Context(), limit+1)
+	if err != nil {
+		return nil
+	}
+	var out []models.Post
+	for _, p := range posts {
+		if p.Slug != excludeSlug {
+			out = append(out, p)
+		}
+		if len(out) >= limit {
+			break
+		}
+	}
+	return out
 }
 
 type postData struct {
 	Page
-	Post models.Post
+	Post    models.Post
+	Related []models.Post
+	Latest  []models.Post
 }
 
 func (a *App) ShowPost(w http.ResponseWriter, r *http.Request) {
@@ -145,13 +220,19 @@ func (a *App) ShowPost(w http.ResponseWriter, r *http.Request) {
 		p.OGImage = a.absURL(og)
 	}
 	p.OGType = "article"
-	a.render(w, "post", postData{Page: p, Post: post}, http.StatusOK)
+	related, _ := a.Store.RelatedPosts(r.Context(), post, 3)
+	a.render(w, "post", postData{
+		Page: p, Post: post, Related: related,
+		Latest: a.latestPosts(r, post.Slug, 5),
+	}, http.StatusOK)
 }
 
 type archiveData struct {
 	Page
 	ArchiveTitle string
+	Kind         string
 	Posts        []models.Post
+	Latest       []models.Post
 }
 
 func (a *App) Archive(kind string) http.HandlerFunc {
@@ -171,7 +252,8 @@ func (a *App) Archive(kind string) http.HandlerFunc {
 		p.MetaDescription = "Arsip " + strings.ToLower(label) + " " + title + " di Junandia."
 		p.Canonical = a.absURL("/" + kind + "/" + slug + "/")
 		a.render(w, "archive", archiveData{
-			Page: p, ArchiveTitle: label + ": " + title, Posts: posts,
+			Page: p, ArchiveTitle: label + ": " + title, Kind: kind,
+			Posts: posts, Latest: a.latestPosts(r, "", 5),
 		}, http.StatusOK)
 	}
 }
@@ -180,14 +262,49 @@ func (a *App) RedirectToSlash(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/"+r.PathValue("slug")+"/", http.StatusMovedPermanently)
 }
 
-type notFoundData struct{ Page }
+type searchData struct {
+	Page
+	Query  string
+	Posts  []models.Post
+	Latest []models.Post
+}
+
+// Search pencarian sederhana /cari/?q=judul (judul/excerpt/isi).
+func (a *App) Search(w http.ResponseWriter, r *http.Request) {
+	q := strings.TrimSpace(r.URL.Query().Get("q"))
+	if len(q) > 100 {
+		q = q[:100]
+	}
+	posts, err := a.Store.SearchPosts(r.Context(), q, 30)
+	if err != nil {
+		a.serverError(w, "pencarian", err)
+		return
+	}
+	title := "Pencarian — Junandia"
+	if q != "" {
+		title = "Hasil pencarian: " + q + " — Junandia"
+	}
+	p := a.page(w, r, title)
+	p.NoIndex = true // halaman hasil pencarian tidak diindeks
+	p.MetaDescription = "Cari tutorial teknologi praktis di Junandia."
+	a.render(w, "search", searchData{
+		Page: p, Query: q, Posts: posts, Latest: a.latestPosts(r, "", 5),
+	}, http.StatusOK)
+}
+
+type notFoundData struct {
+	Page
+	Latest []models.Post
+}
 
 func (a *App) NotFound(w http.ResponseWriter, r *http.Request) {
 	if target, code, ok := a.Store.RedirectFor(r.Context(), r.URL.Path); ok {
 		http.Redirect(w, r, target, code)
 		return
 	}
-	a.render(w, "notfound", notFoundData{Page: a.page(w, r, "404 — Junandia")}, http.StatusNotFound)
+	a.render(w, "notfound", notFoundData{
+		Page: a.page(w, r, "404 — Junandia"), Latest: a.latestPosts(r, "", 5),
+	}, http.StatusNotFound)
 }
 
 func (a *App) Health(w http.ResponseWriter, r *http.Request) {

@@ -41,6 +41,18 @@ terbangun tidak hilang di tengah jalan.
 
 Sudah ada di kode:
 
+- **Frontend berita custom** — CSS/JS sendiri tanpa framework berat,
+  brand navy-teal Junandia: header logo + tanggal Indonesia + menu
+  kategori dari database, hero/headline + sorotan, grid kartu thumbnail
+  16:9, seksi per kategori, sidebar "Terbaru" (belum ada view count,
+  jadi tidak diklaim terpopuler), artikel dengan breadcrumb, meta
+  author/tanggal/kategori, featured image + alt/caption, share
+  WhatsApp/Telegram/Facebook/X/salin link, artikel terkait, slot iklan
+  placeholder non-aktif (tanpa kode AdSense live), arsip
+  kategori/tag/author, pencarian sederhana `/cari/?q=`, footer
+  tentang/kontak/privasi/disclaimer, responsif mobile. Mode staging
+  (`APP_ENV=staging`) otomatis noindex: meta robots, `X-Robots-Tag`,
+  dan robots.txt disallow.
 - **Halaman publik dari database** — homepage, artikel, arsip kategori,
   tag, dan author, semua dengan bentuk URL WordPress. Draft dan artikel
   terjadwal yang belum waktunya tidak tampil (404).

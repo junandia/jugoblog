@@ -1,5 +1,17 @@
 {{define "content"}}
-<h1>404 — Halaman tidak ditemukan</h1>
-<p>Artikel atau halaman yang kamu cari tidak ada, atau sudah dipindah.</p>
-<p><a href="/">← Kembali ke halaman depan</a></p>
+<div class="layout-2col">
+  <div class="main-col">
+    <div class="notfound">
+      <p class="notfound-code">404</p>
+      <h1>Halaman tidak ditemukan</h1>
+      <p>Artikel atau halaman yang kamu cari tidak ada, atau sudah dipindah. Coba cari di bawah ini, atau kembali ke halaman depan.</p>
+      <form class="search-form search-form-big" method="get" action="/cari/" role="search">
+        <input type="search" name="q" placeholder="Cari tutorial…" aria-label="Cari artikel">
+        <button type="submit">Cari</button>
+      </form>
+      <p><a class="btn-primary" href="/">← Kembali ke halaman depan</a></p>
+    </div>
+  </div>
+  {{template "sidebar" .}}
+</div>
 {{end}}

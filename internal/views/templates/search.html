@@ -1,0 +1,23 @@
+{{define "content"}}
+<div class="layout-2col">
+  <div class="main-col">
+    <header class="archive-head">
+      <p class="breadcrumb"><a href="/">Beranda</a> <span aria-hidden="true">›</span> Pencarian</p>
+      <h1>{{if .Query}}Hasil pencarian: “{{.Query}}”{{else}}Pencarian{{end}}</h1>
+      <form class="search-form search-form-big" method="get" action="/cari/" role="search">
+        <input type="search" name="q" value="{{.Query}}" placeholder="Kata kunci, mis. cara reset HP" aria-label="Cari artikel" autofocus>
+        <button type="submit">Cari</button>
+      </form>
+      {{if .Query}}<p class="meta">{{len .Posts}} artikel ditemukan</p>{{end}}
+    </header>
+    {{if .Posts}}
+    <div class="card-grid">{{range .Posts}}{{template "card" .}}{{end}}</div>
+    {{else if .Query}}
+    <p class="empty">Tidak ada artikel yang cocok dengan “{{.Query}}”. Coba kata kunci lain, atau lihat artikel terbaru di samping.</p>
+    {{else}}
+    <p class="empty">Ketik kata kunci untuk mencari tutorial di Junandia.</p>
+    {{end}}
+  </div>
+  {{template "sidebar" .}}
+</div>
+{{end}}

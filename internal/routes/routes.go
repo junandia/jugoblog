@@ -24,6 +24,8 @@ func New(app *controllers.App) http.Handler {
 	mux.HandleFunc("GET /feed", func(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/feed/", http.StatusMovedPermanently)
 	})
+	mux.HandleFunc("GET /cari/{$}", app.Search)
+	mux.HandleFunc("GET /cari", app.Search)
 	mux.HandleFunc("GET /kategori/{slug}/{$}", app.Archive("kategori"))
 	mux.HandleFunc("GET /tag/{slug}/{$}", app.Archive("tag"))
 	mux.HandleFunc("GET /author/{slug}/{$}", app.Archive("author"))

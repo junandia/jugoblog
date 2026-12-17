@@ -52,6 +52,7 @@ func New() (*Views, error) {
 	pages := map[string]string{ // halaman -> file layout
 		"home": "layout", "post": "layout", "archive": "layout",
 		"notfound":          "layout",
+		"search":            "layout",
 		"login":             "login_layout",
 		"admin_dashboard":   "admin_layout",
 		"admin_posts":       "admin_layout",

@@ -135,3 +135,56 @@ func TestSecurityHeaders(t *testing.T) {
 		t.Error("header CSP hilang")
 	}
 }
+
+func TestFrontendBeritaDanPencarian(t *testing.T) {
+	h := testMux(t)
+	home := get(t, h, "/").Body.String()
+	for _, want := range []string{"Sorotan", "Terbaru", "/kategori/pemrograman/", "Junandia"} {
+		if !strings.Contains(home, want) {
+			t.Errorf("homepage tidak berisi %q", want)
+		}
+	}
+	post := get(t, h, "/halo-dari-jugoblog/")
+	if post.Code != http.StatusOK {
+		t.Fatalf("GET artikel status %d", post.Code)
+	}
+	for _, want := range []string{"Bagikan:", "wa.me", "Artikel Terkait", "Beranda"} {
+		if !strings.Contains(post.Body.String(), want) {
+			t.Errorf("halaman artikel tidak berisi %q", want)
+		}
+	}
+	rec := get(t, h, "/cari/?q=routing")
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "routing-slug-di-go-tanpa-framework") {
+		t.Errorf("pencarian routing gagal: status %d", rec.Code)
+	}
+	rec = get(t, h, "/cari/?q=zzzngawurzzz")
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "Tidak ada artikel") {
+		t.Errorf("pencarian kosong gagal: status %d", rec.Code)
+	}
+	if rec := get(t, h, "/cari"); rec.Code != http.StatusOK {
+		t.Errorf("GET /cari status %d, mau 200", rec.Code)
+	}
+}
+
+func TestAdminLTEAssetsDanLogin(t *testing.T) {
+	h := testMux(t)
+	rec := get(t, h, "/static/adminlte/css/adminlte.min.css")
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "AdminLTE v3.2.0") {
+		t.Errorf("CSS AdminLTE tidak tersaji: status %d", rec.Code)
+	}
+	for _, path := range []string{
+		"/static/adminlte/js/adminlte.min.js",
+		"/static/adminlte/js/jquery.min.js",
+		"/static/adminlte/js/bootstrap.bundle.min.js",
+		"/static/css/app.css", "/static/js/app.js",
+	} {
+		if rec := get(t, h, path); rec.Code != http.StatusOK {
+			t.Errorf("GET %s status %d, mau 200", path, rec.Code)
+		}
+	}
+	login := get(t, h, "/admin/login")
+	if login.Code != http.StatusOK ||
+		!strings.Contains(login.Body.String(), "/static/adminlte/css/adminlte.min.css") {
+		t.Errorf("login tidak memakai AdminLTE: status %d", login.Code)
+	}
+}
