@@ -1,6 +1,74 @@
+![JuGoBlog — CMS Blog Golang, pengganti WordPress untuk junandia.my.id](docs/assets/jugoblog-banner.jpg)
+
 # JuGoBlog
 
-CMS blog Golang untuk junandia.my.id — proyek belajar pengganti WordPress jangka panjang.
+**CMS blog Golang pengganti WordPress jangka panjang untuk [junandia.my.id](https://junandia.my.id).**
+
+![Go 1.23](https://img.shields.io/badge/Go-1.23-00ADD8?logo=go&logoColor=white)
+![MariaDB](https://img.shields.io/badge/MariaDB-11-003545?logo=mariadb&logoColor=white)
+![Status](https://img.shields.io/badge/status-pengembangan%20%2F%20staging-orange)
+![Lisensi](https://img.shields.io/badge/lisensi-privat-lightgrey)
+
+Satu binary Go, server-side rendering, tanpa runtime PHP dan tanpa tumpukan
+plugin. JuGoBlog dibangun untuk menggantikan WordPress di junandia.my.id
+dengan syarat yang tidak bisa ditawar: **URL artikel tetap sama persis**
+(`/{slug}/`), struktur kategori/tag/author tetap sama, dan SEO yang sudah
+terbangun tidak hilang di tengah jalan.
+
+> **Status saat ini: pengembangan / staging.** Blog live junandia.my.id
+> masih berjalan di WordPress dan tidak disentuh. Kode fitur di bawah sudah
+> ada di repo dan lolos `go vet` + `go test` + build; pembuktian di
+> database staging, importer sungguhan, dan deploy staging masih menunggu
+> review Nenden sebelum dinyatakan selesai. Migrasi live adalah keputusan
+> terpisah, diambil hanya setelah paritas terbukti dan AdSense beres.
+
+## Kenapa JuGoBlog
+
+- **Ringan** — satu binary Go di belakang Nginx, template dan aset statis
+  ter-embed. Tidak ada PHP-FPM, tidak ada plugin yang saling tabrak.
+- **URL sama persis WordPress** — `/{slug}/`, `/kategori/{slug}/`,
+  `/tag/{slug}/`, `/author/{slug}/`, `/sitemap.xml`, `/robots.txt`,
+  `/ads.txt`, `/feed/`. Artikel yang sudah terindeks tidak pindah alamat.
+- **SEO terjaga** — meta title/description, frasa kunci, OG image, dan
+  canonical per artikel, selaras dengan field Yoast yang sudah ada.
+- **Kontrol penuh** — fitur yang dipakai blog ini saja, tidak lebih.
+  Tidak ada fitur bawaan CMS generik yang tidak pernah disentuh.
+- **Aman secara default** — password bcrypt, session cookie HttpOnly +
+  SameSite, proteksi CSRF, rate-limit login, token API tersimpan sebagai
+  hash.
+
+## Fitur
+
+Sudah ada di kode:
+
+- **Halaman publik dari database** — homepage, artikel, arsip kategori,
+  tag, dan author, semua dengan bentuk URL WordPress. Draft dan artikel
+  terjadwal yang belum waktunya tidak tampil (404).
+- **Admin** — login bcrypt + session, CRUD artikel (draft / published /
+  scheduled, slug unik, konfirmasi hapus), editor HTML dengan toolbar dan
+  hitung kata, upload featured image tervalidasi tipe/ukuran + alt text,
+  CRUD kategori dan tag, pilihan author per artikel.
+- **SEO per artikel** — meta title, meta description, frasa kunci, OG
+  image, canonical; ter-render di `<head>`.
+- **Sitemap, robots, ads, RSS** — `/sitemap.xml` dari artikel published,
+  `/robots.txt`, `/ads.txt`, dan `/feed/`.
+- **Penjadwalan** — artikel tampil sendiri saat `published_at` tercapai
+  (zona waktu Asia/Jakarta), tanpa cron terpisah.
+- **API publikasi ber-token** — `POST /api/posts` untuk membuat artikel
+  draft/scheduled/published dari pipeline otomatis; token salah ditolak.
+- **Importer WordPress** — `cmd/import-wordpress` membaca database
+  WordPress secara read-only: artikel, halaman, kategori, tag, author,
+  featured image + alt, dan field SEO Yoast.
+- **Cek paritas** — `cmd/parity-check` membandingkan jumlah dan sampel
+  URL lama terhadap staging, termasuk redirect 301 untuk URL yang berubah.
+- **Backup & restore** — script di `scripts/` untuk dump database +
+  uploads dan restore ke environment bersih.
+- **Deploy staging** — `Dockerfile`, compose, dan config Nginx staging
+  (noindex) di `deploy/`.
+
+Menunggu pembuktian & review: migration + seed di database staging,
+smoke test admin/API end-to-end, importer sungguhan, angka paritas,
+deploy staging yang hidup, uji backup/restore, dan uji beban.
 
 ## Menjalankan
 
@@ -10,29 +78,36 @@ Butuh Go 1.23 atau lebih baru.
 go run ./cmd/jugoblog
 ```
 
-Lalu buka http://localhost:8080. Tanpa konfigurasi database aplikasi
-jalan mode dummy read-only; dengan `DB_*` terisi (lihat `.env.example`)
+Lalu buka http://localhost:8080. Tanpa konfigurasi database, aplikasi
+jalan mode dummy read-only. Dengan `DB_*` terisi (lihat `.env.example`),
 halaman publik tampil dari database, admin di `/admin/`, dan API
 publikasi di `POST /api/posts` (Bearer token).
 Cek server hidup: http://localhost:8080/healthz
 
-Test: `go test ./...` (test integrasi database: `JUGOBLOG_TEST_DB=1 go test ./...`
-dengan env `DB_*` menunjuk database staging).
+```bash
+go test ./...   # unit test
+```
+
+Test integrasi database: `JUGOBLOG_TEST_DB=1 go test ./...` dengan env
+`DB_*` menunjuk database staging.
 
 Migration jalan otomatis saat aplikasi start (folder `migrations/`,
 tercatat di tabel `schema_migrations`). Bootstrap sekali di staging:
 `./jugoblog -seed` dengan env `ADMIN_PASSWORD` + `API_TOKEN` dari
-`.env` server. Importer WordPress: `cmd/import-wordpress` (read-only
-ke WordPress), cek paritas: `cmd/parity-check`.
+`.env` server. Importer WordPress: `cmd/import-wordpress` (read-only ke
+WordPress). Cek paritas: `cmd/parity-check`.
 
-Dependency: `github.com/go-sql-driver/mysql` (driver MySQL) dan
-`golang.org/x/crypto` (bcrypt) — standar dan terawat, versi dipin
-kompatibel Go 1.23.
+Dependency hanya dua, standar dan terawat, versi dipin kompatibel
+Go 1.23: `github.com/go-sql-driver/mysql` (driver MySQL) dan
+`golang.org/x/crypto` (bcrypt). Sisanya standard library
+(`net/http`, `html/template`, `database/sql`).
 
 ## Struktur MVC
 
 ```
 cmd/jugoblog/main.go            entry point: rakit semua, jalankan server
+cmd/import-wordpress/           importer read-only dari WordPress
+cmd/parity-check/               cek paritas URL/konten vs WordPress
 internal/config/                konfigurasi dari environment variable
 internal/models/                Model: struktur data + akses data
 internal/views/                 View: template HTML (di-embed ke binary)
@@ -40,10 +115,14 @@ internal/views/templates/       layout.html, home.html, ...
 internal/controllers/           Controller: logika HTTP per halaman
 internal/routes/                daftar URL -> controller
 web/static/                     CSS/JS/gambar (di-embed ke binary)
+migrations/                     migration SQL berversi
+deploy/                         Dockerfile, compose, Nginx staging
+scripts/                        backup & restore
+docs/                           dokumen proyek, termasuk rencana rollback
 ```
 
-Alur satu request: routes menerima URL -> controller ambil data dari
-models -> controller kirim data ke views -> template tampil di browser.
+Alur satu request: routes menerima URL → controller ambil data dari
+models → controller kirim data ke views → template tampil di browser.
 
 Menambah halaman baru: buat model (kalau perlu data), buat template di
 `internal/views/templates/`, daftarkan namanya di `views.New()`, buat
@@ -51,22 +130,49 @@ method controller, lalu daftarkan URL-nya di `internal/routes/`.
 
 ## Database staging
 
-Database staging (MariaDB) jalan di server PROD, tapi hanya bind ke
-127.0.0.1:3307 di server — tidak dibuka ke internet. Akses dari mana pun
-lewat SSH tunnel:
+Database staging (MariaDB) berjalan di server production, tetapi hanya
+bind ke `127.0.0.1:3307` di server — tidak dibuka ke internet, dan
+terpisah total dari database WordPress live. Akses dari mana pun lewat
+SSH tunnel:
 
 ```bash
-ssh -L 3307:127.0.0.1:3307 ubuntu@<IP-server-PROD>
+ssh -L 3307:127.0.0.1:3307 ubuntu@<IP-server>
 ```
 
 Biarkan jendela tunnel terbuka, lalu aplikasi lokal konek ke
-`127.0.0.1:3307`, database dan user `jugoblog_staging`.
-Password ada di `/opt/jugoblog-staging/.env` di server (ambil lewat SSH,
-simpan di `.env` lokal — file itu sudah diblokir `.gitignore`).
-Contoh konfigurasi: lihat `.env.example`.
+`127.0.0.1:3307`, database dan user `jugoblog_staging`. Password ada di
+`/opt/jugoblog-staging/.env` di server (ambil lewat SSH, simpan di
+`.env` lokal — file itu sudah diblokir `.gitignore`). Contoh
+konfigurasi: lihat `.env.example`. Password dan token tidak pernah
+ditulis ke repo, kanban, atau chat.
+
+## Roadmap
+
+| Sprint | Fokus | Status |
+| --- | --- | --- |
+| 0 | Persiapan: spec MVP, repo, skema database | Review |
+| 1–2 | Fondasi Go + web pertama (routing slug, template, homepage) | Review |
+| 3 | Database & halaman publik dari data asli | Kode jadi, menunggu pembuktian staging |
+| 4 | Admin: login, CRUD, editor, upload, taksonomi | Kode jadi, menunggu smoke test |
+| 5 | SEO, sitemap/robots/ads/RSS, jadwal, API | Kode jadi, menunggu smoke test |
+| 6 | Importer, paritas, deploy staging, backup, keamanan | Sebagian kode jadi, menunggu eksekusi |
+| 7 | Keputusan migrasi live + rollback | Menunggu AdSense & keputusan Nenden |
+
+Rencana rollback migrasi ada di `docs/rencana-rollback-migrasi.md`.
+Keputusan live tidak diambil sebelum paritas URL/konten/SEO terbukti
+di staging.
 
 ## Cara kerja
 
-- Junandia mengerjakan coding dan database (skema, migration, staging,
-  seed, backup), mengikuti board Kanban JuGoBlog, lapor tiap kartu selesai.
-- Nenden me-review kartu di kolom Review dan bantu edit/tambah fitur.
+- **Junandia** mengerjakan coding dan database (skema, migration,
+  staging, seed, backup), mengikuti board Kanban JuGoBlog, dan melapor
+  tiap kartu selesai dengan bukti test + commit.
+- **Nenden** me-review kartu di kolom Review, memberi keputusan, dan
+  membantu edit serta menambah fitur. Kartu masuk Selesai hanya setelah
+  review Nenden.
+
+---
+
+*JuGoBlog adalah proyek serius jangka panjang untuk junandia.my.id —
+dibangun bertahap, dibuktikan di staging, dan hanya menggantikan
+WordPress bila hasilnya benar-benar setara atau lebih baik.*
