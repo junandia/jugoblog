@@ -1,0 +1,12 @@
+{{define "content"}}
+<h1>{{.Title}}</h1>
+<p>CMS blog Golang sedang dibangun. Ini halaman depannya.</p>
+{{range .Posts}}
+<article>
+  <h2><a href="/{{.Slug}}/">{{.Title}}</a></h2>
+  <p>{{.Excerpt}}</p>
+</article>
+{{else}}
+<p>Belum ada artikel.</p>
+{{end}}
+{{end}}

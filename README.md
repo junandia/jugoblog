@@ -7,13 +7,33 @@ CMS blog Golang untuk junandia.my.id — proyek belajar pengganti WordPress jang
 Butuh Go 1.23 atau lebih baru.
 
 ```bash
-go run .
+go run ./cmd/jugoblog
 ```
 
-Lalu buka http://localhost:8080 — halaman awal JuGoBlog.
+Lalu buka http://localhost:8080 — halaman depan JuGoBlog.
 Cek server hidup: http://localhost:8080/healthz
 
 Port bisa diganti lewat environment variable `APP_PORT`.
+
+## Struktur MVC
+
+```
+cmd/jugoblog/main.go            entry point: rakit semua, jalankan server
+internal/config/                konfigurasi dari environment variable
+internal/models/                Model: struktur data + akses data
+internal/views/                 View: template HTML (di-embed ke binary)
+internal/views/templates/       layout.html, home.html, ...
+internal/controllers/           Controller: logika HTTP per halaman
+internal/routes/                daftar URL -> controller
+web/static/                     CSS/JS/gambar (di-embed ke binary)
+```
+
+Alur satu request: routes menerima URL -> controller ambil data dari
+models -> controller kirim data ke views -> template tampil di browser.
+
+Menambah halaman baru: buat model (kalau perlu data), buat template di
+`internal/views/templates/`, daftarkan namanya di `views.New()`, buat
+method controller, lalu daftarkan URL-nya di `internal/routes/`.
 
 ## Database staging
 
