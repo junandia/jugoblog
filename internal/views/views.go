@@ -3,6 +3,7 @@
 package views
 
 import (
+	"bytes"
 	"embed"
 	"fmt"
 	"html/template"
@@ -20,7 +21,7 @@ type Views struct {
 // New mem-parse layout + tiap halaman. Tambah halaman baru:
 // buat templates/<nama>.html lalu daftarkan namanya di daftar pages.
 func New() (*Views, error) {
-	pages := []string{"home"}
+	pages := []string{"home", "post", "notfound"}
 	v := &Views{pages: make(map[string]*template.Template, len(pages))}
 	for _, page := range pages {
 		t, err := template.ParseFS(templatesFS,
@@ -35,12 +36,21 @@ func New() (*Views, error) {
 	return v, nil
 }
 
-// Render menampilkan halaman dengan data dari controller.
-func (v *Views) Render(w http.ResponseWriter, page string, data any) error {
+// Render menampilkan halaman dengan data dari controller dan status HTTP
+// yang diminta (200 untuk halaman normal, 404 untuk halaman tidak ada).
+// Hasil render ditampung dulu di buffer supaya status dan header tidak
+// terkirim setengah bila template error di tengah jalan.
+func (v *Views) Render(w http.ResponseWriter, page string, data any, status int) error {
 	t, ok := v.pages[page]
 	if !ok {
 		return fmt.Errorf("template %q tidak ditemukan", page)
 	}
+	var buf bytes.Buffer
+	if err := t.ExecuteTemplate(&buf, "layout", data); err != nil {
+		return err
+	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	return t.ExecuteTemplate(w, "layout", data)
+	w.WriteHeader(status)
+	_, err := buf.WriteTo(w)
+	return err
 }

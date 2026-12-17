@@ -1,0 +1,10 @@
+{{define "content"}}
+<article>
+  <h1>{{.Post.Title}}</h1>
+  <p><small>{{.Post.PublishedAt.Format "2 Jan 2006"}} · Kategori: {{.CategoryName}}</small></p>
+  {{range .Post.Content}}
+  <p>{{.}}</p>
+  {{end}}
+</article>
+<p><a href="/">← Kembali ke halaman depan</a></p>
+{{end}}

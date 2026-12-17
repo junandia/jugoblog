@@ -10,8 +10,12 @@ Butuh Go 1.23 atau lebih baru.
 go run ./cmd/jugoblog
 ```
 
-Lalu buka http://localhost:8080 — halaman depan JuGoBlog.
+Lalu buka http://localhost:8080 — halaman depan berisi daftar artikel dummy.
+Artikel dummy bisa dibuka di http://localhost:8080/halo-dari-jugoblog/ —
+slug tak dikenal membalas halaman 404.
 Cek server hidup: http://localhost:8080/healthz
+
+Test: `go test ./...`
 
 Port bisa diganti lewat environment variable `APP_PORT`.
 

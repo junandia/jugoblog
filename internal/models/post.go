@@ -1,31 +1,130 @@
 // Package models berisi struktur data dan akses data (Model pada MVC).
-// Sprint 3 nanti DummyPosts diganti query ke database staging.
+// Sprint 3 nanti data dummy di file ini diganti query ke database staging.
 package models
 
-import "time"
+import (
+	"errors"
+	"sort"
+	"time"
+)
+
+// ErrPostNotFound dikembalikan FindPostBySlug bila slug tidak dikenal.
+// Controller mengeceknya dengan errors.Is untuk membalas halaman 404.
+var ErrPostNotFound = errors.New("artikel tidak ditemukan")
+
+// Category adalah satu kategori blog, mengikuti kategori junandia.my.id.
+type Category struct {
+	Slug string
+	Name string
+}
+
+// Categories adalah map slug -> kategori. Map dipakai untuk lookup cepat
+// nama kategori dari slug-nya, mirip array asosiatif di PHP.
+var Categories = map[string]Category{
+	"pemrograman":     {Slug: "pemrograman", Name: "Pemrograman"},
+	"aplikasi":        {Slug: "aplikasi", Name: "Aplikasi"},
+	"tutorial-laptop": {Slug: "tutorial-laptop", Name: "Tutorial Laptop"},
+}
+
+// CategoryName mengembalikan nama kategori dari slug-nya.
+// Slug tak dikenal mengembalikan slug itu sendiri.
+func CategoryName(slug string) string {
+	if cat, ok := Categories[slug]; ok {
+		return cat.Name
+	}
+	return slug
+}
 
 // Post adalah satu artikel blog. Field mengikuti tabel posts di skema awal.
 type Post struct {
-	ID          int64
-	Title       string
-	Slug        string
-	Excerpt     string
-	Content     string
-	Status      string // draft, scheduled, published
-	PublishedAt time.Time
+	ID           int64
+	Title        string
+	Slug         string
+	Excerpt      string
+	Content      []string // paragraf-paragraf isi artikel
+	CategorySlug string
+	Status       string // draft, scheduled, published
+	PublishedAt  time.Time
 }
 
-// DummyPosts mengembalikan artikel contoh untuk halaman depan sementara.
+// dummyPosts adalah artikel contoh selama database belum tersambung.
 // TODO (Sprint 3): ganti dengan repository yang query tabel posts.
-func DummyPosts() []Post {
-	return []Post{
-		{
-			ID:          1,
-			Title:       "Halo dari JuGoBlog",
-			Slug:        "halo-dari-jugoblog",
-			Excerpt:     "Artikel dummy pertama dari struktur MVC JuGoBlog.",
-			Status:      "published",
-			PublishedAt: time.Now(),
+var dummyPosts = []Post{
+	{
+		ID:      1,
+		Title:   "Halo dari JuGoBlog",
+		Slug:    "halo-dari-jugoblog",
+		Excerpt: "Artikel dummy pertama dari struktur MVC JuGoBlog.",
+		Content: []string{
+			"Ini artikel dummy pertama JuGoBlog, CMS blog Golang yang sedang dibangun untuk junandia.my.id.",
+			"Strukturnya MVC: routes menerima URL, controller mengambil data dari models, lalu views me-render template HTML.",
 		},
+		CategorySlug: "pemrograman",
+		Status:       "published",
+		PublishedAt:  time.Date(2026, 12, 17, 20, 0, 0, 0, time.Local),
+	},
+	{
+		ID:      2,
+		Title:   "Routing Slug di Go Tanpa Framework",
+		Slug:    "routing-slug-di-go-tanpa-framework",
+		Excerpt: "Route /{slug}/ menangkap slug artikel, slug tak dikenal membalas 404.",
+		Content: []string{
+			"Sejak Go 1.22, net/http ServeMux bisa menangkap segmen URL dengan pola seperti GET /{slug}/{$}.",
+			"Slug yang ditangkap dibaca controller lewat r.PathValue, lalu dicari ke models. Tidak ketemu berarti halaman 404.",
+		},
+		CategorySlug: "pemrograman",
+		Status:       "published",
+		PublishedAt:  time.Date(2026, 12, 17, 20, 30, 0, 0, time.Local),
+	},
+	{
+		ID:      3,
+		Title:   "Template HTML dengan Layout Bersama",
+		Slug:    "template-html-layout-bersama",
+		Excerpt: "Satu layout header/footer dipakai semua halaman, isi halaman tinggal mengisi blok content.",
+		Content: []string{
+			"html/template mendukung define dan template, jadi layout bersama cukup ditulis sekali.",
+			"Template di-embed ke binary dengan go:embed, sehingga deploy JuGoBlog cukup satu file executable.",
+		},
+		CategorySlug: "aplikasi",
+		Status:       "published",
+		PublishedAt:  time.Date(2026, 12, 17, 21, 0, 0, 0, time.Local),
+	},
+	{
+		ID:           4,
+		Title:        "Draft yang Belum Terbit",
+		Slug:         "draft-yang-belum-terbit",
+		Excerpt:      "Artikel draft tidak boleh tampil di homepage maupun halaman artikel.",
+		Content:      []string{"Draft ini hanya untuk membuktikan filter status published bekerja."},
+		CategorySlug: "tutorial-laptop",
+		Status:       "draft",
+		PublishedAt:  time.Date(2026, 12, 17, 21, 30, 0, 0, time.Local),
+	},
+}
+
+// PublishedPosts mengembalikan artikel terbit, urut terbaru dulu.
+// Draft dan terjadwal tidak ikut tampil.
+func PublishedPosts() []Post {
+	var published []Post
+	for _, post := range dummyPosts {
+		if post.Status == "published" {
+			published = append(published, post)
+		}
 	}
+	sort.Slice(published, func(i, j int) bool {
+		return published[i].PublishedAt.After(published[j].PublishedAt)
+	})
+	return published
+}
+
+// FindPostBySlug mencari artikel terbit berdasarkan slug-nya.
+// Pola (hasil, error) ini idiom Go untuk operasi yang bisa gagal;
+// pemanggil wajib mengecek error-nya, beda dengan PHP yang sering
+// mengembalikan null/false diam-diam.
+func FindPostBySlug(slug string) (Post, error) {
+	for _, post := range dummyPosts {
+		if post.Slug == slug && post.Status == "published" {
+			return post, nil
+		}
+	}
+	return Post{}, ErrPostNotFound
 }
