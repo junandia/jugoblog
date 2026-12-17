@@ -4,14 +4,37 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{.Title}}</title>
+{{if .MetaDescription}}<meta name="description" content="{{.MetaDescription}}">{{end}}
+{{if .FocusKeyword}}<meta name="keywords" content="{{.FocusKeyword}}">{{end}}
+{{if .Canonical}}<link rel="canonical" href="{{.Canonical}}">{{end}}
+{{if .NoIndex}}<meta name="robots" content="noindex, nofollow">{{end}}
+<meta property="og:title" content="{{.Title}}">
+{{if .MetaDescription}}<meta property="og:description" content="{{.MetaDescription}}">{{end}}
+<meta property="og:type" content="{{if .OGType}}{{.OGType}}{{else}}website{{end}}">
+{{if .Canonical}}<meta property="og:url" content="{{.Canonical}}">{{end}}
+{{if .OGImage}}<meta property="og:image" content="{{.OGImage}}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="{{.OGImage}}">{{end}}
+<link rel="alternate" type="application/rss+xml" title="Junandia RSS" href="/feed/">
 <link rel="stylesheet" href="/static/css/app.css">
 </head>
 <body>
-<header><a href="/">JuGoBlog</a></header>
+<header class="site-header">
+  <a class="brand" href="/">Junandia</a>
+  <nav>
+    <a href="/">Beranda</a>
+    <a href="/kategori/tutorial-hp/">Tutorial HP</a>
+    <a href="/kategori/pemrograman/">Pemrograman</a>
+    <a href="/kategori/berita-indonesia/">Berita</a>
+    <a href="/admin/">Admin</a>
+  </nav>
+</header>
 <main>
+{{if .Flash}}<p class="flash">{{.Flash}}</p>{{end}}
+{{if .Error}}<p class="error">{{.Error}}</p>{{end}}
 {{template "content" .}}
 </main>
-<footer><small>JuGoBlog — CMS blog Golang</small></footer>
+<footer><small>Junandia — tutorial teknologi praktis untuk pemula · JuGoBlog</small></footer>
 </body>
 </html>
 {{end}}

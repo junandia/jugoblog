@@ -1,0 +1,13 @@
+{{define "content"}}
+<h1>{{.ArchiveTitle}}</h1>
+{{range .Posts}}
+<article class="card">
+  {{if .FeaturedImageURL}}<img src="{{.FeaturedImageURL}}" alt="{{.FeaturedImageAlt}}" loading="lazy">{{end}}
+  <h2><a href="/{{.Slug}}/">{{.Title}}</a></h2>
+  <p><small>{{.PublishedAt.Format "2 Jan 2006"}}{{if .AuthorName}} · {{.AuthorName}}{{end}}</small></p>
+  <p>{{.Excerpt}}</p>
+</article>
+{{else}}
+<p>Belum ada artikel di arsip ini.</p>
+{{end}}
+{{end}}

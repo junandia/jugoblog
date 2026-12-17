@@ -1,10 +1,14 @@
 {{define "content"}}
 <article>
   <h1>{{.Post.Title}}</h1>
-  <p><small>{{.Post.PublishedAt.Format "2 Jan 2006"}} · Kategori: {{.CategoryName}}</small></p>
-  {{range .Post.Content}}
-  <p>{{.}}</p>
+  <p><small>{{.Post.PublishedAt.Format "2 Jan 2006"}}{{if .Post.CategoryName}} · Kategori: <a href="/kategori/{{.Post.CategorySlug}}/">{{.Post.CategoryName}}</a>{{end}}{{if .Post.AuthorName}} · oleh <a href="/author/{{.Post.AuthorSlug}}/">{{.Post.AuthorName}}</a>{{end}}</small></p>
+  {{if .Post.FeaturedImageURL}}<img class="featured" src="{{.Post.FeaturedImageURL}}" alt="{{.Post.FeaturedImageAlt}}">{{end}}
+  {{if .Post.ContentHTML}}
+  <div class="post-content">{{safeHTML .Post.ContentHTML}}</div>
+  {{else}}
+  {{range .Post.Content}}<p>{{.}}</p>{{end}}
   {{end}}
+  {{if .Post.Tags}}<p><small>Tag: {{range $i, $t := .Post.Tags}}{{if $i}}, {{end}}<a href="/tag/{{$t.Slug}}/">{{$t.Name}}</a>{{end}}</small></p>{{end}}
 </article>
 <p><a href="/">← Kembali ke halaman depan</a></p>
 {{end}}

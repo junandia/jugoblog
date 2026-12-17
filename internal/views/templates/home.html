@@ -1,10 +1,11 @@
 {{define "content"}}
 <h1>{{.Title}}</h1>
-<p>CMS blog Golang sedang dibangun. Ini daftar artikel dummy-nya.</p>
+<p>Tutorial teknologi praktis untuk pemula.</p>
 {{range .Posts}}
-<article>
+<article class="card">
+  {{if .FeaturedImageURL}}<img src="{{.FeaturedImageURL}}" alt="{{.FeaturedImageAlt}}" loading="lazy">{{end}}
   <h2><a href="/{{.Slug}}/">{{.Title}}</a></h2>
-  <p><small>{{.PublishedAt.Format "2 Jan 2006"}}</small></p>
+  <p><small>{{.PublishedAt.Format "2 Jan 2006"}}{{if .CategoryName}} · <a href="/kategori/{{.CategorySlug}}/">{{.CategoryName}}</a>{{end}}{{if .AuthorName}} · {{.AuthorName}}{{end}}</small></p>
   <p>{{.Excerpt}}</p>
 </article>
 {{else}}

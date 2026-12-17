@@ -4,34 +4,87 @@ package routes
 
 import (
 	"net/http"
+	"path/filepath"
 	"strings"
 
 	"github.com/junandia/jugoblog/internal/controllers"
 	"github.com/junandia/jugoblog/web"
 )
 
-// New membuat handler berisi seluruh route JuGoBlog.
-//
-// File statis dilayani sebelum mux: pola subtree /static/ akan konflik
-// dengan /{slug}/{$} di ServeMux (keduanya cocok untuk "/static/"),
-// jadi prefix /static/ dicegat di sini. Route masa depan
-// /kategori/{slug}/, /tag/{slug}/, /author/{slug}/, /admin/... tidak
-// konflik dengan /{slug}/{$} karena jumlah segmennya beda, dan segmen
-// reserved seperti "kategori" tanpa slug ditolak controller sebagai 404.
-func New(home *controllers.HomeController) http.Handler {
+// New membuat handler berisi seluruh route JuGoBlog + middleware
+// security header dan noindex staging.
+func New(app *controllers.App) http.Handler {
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /{$}", home.Index)
-	mux.HandleFunc("GET /healthz", home.Health)
-	mux.HandleFunc("GET /{slug}/{$}", home.ShowPost)
-	mux.HandleFunc("GET /{slug}", home.RedirectToSlash)
-	mux.HandleFunc("GET /", home.NotFound)
+	mux.HandleFunc("GET /{$}", app.Index)
+	mux.HandleFunc("GET /healthz", app.Health)
+	mux.HandleFunc("GET /sitemap.xml", app.Sitemap)
+	mux.HandleFunc("GET /robots.txt", app.Robots)
+	mux.HandleFunc("GET /ads.txt", app.AdsTxt)
+	mux.HandleFunc("GET /feed/{$}", app.Feed)
+	mux.HandleFunc("GET /feed", func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, "/feed/", http.StatusMovedPermanently)
+	})
+	mux.HandleFunc("GET /kategori/{slug}/{$}", app.Archive("kategori"))
+	mux.HandleFunc("GET /tag/{slug}/{$}", app.Archive("tag"))
+	mux.HandleFunc("GET /author/{slug}/{$}", app.Archive("author"))
+	mux.HandleFunc("POST /api/posts", app.APICreatePost)
+
+	admin := func(h http.HandlerFunc) http.HandlerFunc {
+		return app.RequireAuth(app.RequireCSRF(h))
+	}
+	mux.HandleFunc("GET /admin/login", app.LoginForm)
+	mux.HandleFunc("POST /admin/login", app.RequireCSRF(app.Login))
+	mux.HandleFunc("POST /admin/logout", admin(app.Logout))
+	mux.HandleFunc("GET /admin/{$}", admin(app.Dashboard))
+	mux.HandleFunc("GET /admin", func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, "/admin/", http.StatusMovedPermanently)
+	})
+	mux.HandleFunc("GET /admin/posts", admin(app.AdminPosts))
+	mux.HandleFunc("GET /admin/posts/new", admin(app.NewPostForm))
+	mux.HandleFunc("POST /admin/posts/new", admin(app.SavePost))
+	mux.HandleFunc("GET /admin/posts/{id}/edit", admin(app.EditPostForm))
+	mux.HandleFunc("POST /admin/posts/{id}/edit", admin(app.SavePost))
+	mux.HandleFunc("GET /admin/posts/{id}/delete", admin(app.DeletePostForm))
+	mux.HandleFunc("POST /admin/posts/{id}/delete", admin(app.DeletePost))
+	mux.HandleFunc("GET /admin/taxonomy", admin(app.Taxonomy))
+	mux.HandleFunc("POST /admin/categories", admin(app.CreateCategory))
+	mux.HandleFunc("POST /admin/categories/{id}/delete", admin(app.DeleteCategory))
+	mux.HandleFunc("POST /admin/tags", admin(app.CreateTag))
+	mux.HandleFunc("POST /admin/tags/{id}/delete", admin(app.DeleteTag))
+
+	mux.HandleFunc("GET /{slug}/{$}", app.ShowPost)
+	mux.HandleFunc("GET /{slug}", app.RedirectToSlash)
+	mux.HandleFunc("GET /", app.NotFound)
 
 	static := http.StripPrefix("/static/", web.StaticHandler())
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if strings.HasPrefix(r.URL.Path, "/static/") {
+	uploads := http.StripPrefix("/uploads/",
+		http.FileServer(http.Dir(filepath.Clean(app.Cfg.UploadDir))))
+	return securityHeaders(app, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case strings.HasPrefix(r.URL.Path, "/static/"):
 			static.ServeHTTP(w, r)
-			return
+		case strings.HasPrefix(r.URL.Path, "/uploads/"):
+			uploads.ServeHTTP(w, r)
+		default:
+			mux.ServeHTTP(w, r)
 		}
-		mux.ServeHTTP(w, r)
+	}))
+}
+
+func securityHeaders(app *controllers.App, next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		h := w.Header()
+		h.Set("X-Content-Type-Options", "nosniff")
+		h.Set("X-Frame-Options", "SAMEORIGIN")
+		h.Set("Referrer-Policy", "strict-origin-when-cross-origin")
+		h.Set("Content-Security-Policy",
+			"default-src 'self'; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'")
+		if r.TLS != nil || strings.EqualFold(r.Header.Get("X-Forwarded-Proto"), "https") {
+			h.Set("Strict-Transport-Security", "max-age=31536000")
+		}
+		if app.Cfg.NoIndex {
+			h.Set("X-Robots-Tag", "noindex, nofollow")
+		}
+		next.ServeHTTP(w, r)
 	})
 }

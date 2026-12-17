@@ -1,0 +1,37 @@
+{{define "content"}}
+<h1>Kategori, Tag &amp; Author</h1>
+<nav class="admin-nav">
+  <a href="/admin/">Dashboard</a> · <a href="/admin/posts">Artikel</a> ·
+  <a href="/admin/posts/new">Artikel baru</a> · <a href="/admin/taxonomy">Kategori/Tag/Author</a> ·
+  <span>{{.User.DisplayName}} ({{.User.Role}})</span>
+  <form method="post" action="/admin/logout" class="inline">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <button type="submit">Logout</button>
+  </form>
+</nav>
+
+<h2>Kategori</h2>
+<ul>{{range .Categories}}<li>{{.Name}} <small>/kategori/{{.Slug}}/</small>
+  <form method="post" action="/admin/categories/{{.ID}}/delete" class="inline">
+  <input type="hidden" name="csrf" value="{{$.CSRF}}"><button type="submit">Hapus</button></form></li>{{end}}</ul>
+<form method="post" action="/admin/categories" class="form">
+  <input type="hidden" name="csrf" value="{{.CSRF}}">
+  <label>Nama kategori <input name="name" required></label>
+  <label>Slug <input name="slug" placeholder="kosong = dari nama"></label>
+  <label>Deskripsi <input name="description"></label>
+  <button type="submit">Tambah kategori</button>
+</form>
+<h2>Tag</h2>
+<ul>{{range .Tags}}<li>{{.Name}} <small>/tag/{{.Slug}}/</small>
+  <form method="post" action="/admin/tags/{{.ID}}/delete" class="inline">
+  <input type="hidden" name="csrf" value="{{$.CSRF}}"><button type="submit">Hapus</button></form></li>{{end}}</ul>
+<form method="post" action="/admin/tags" class="form">
+  <input type="hidden" name="csrf" value="{{.CSRF}}">
+  <label>Nama tag <input name="name" required></label>
+  <label>Slug <input name="slug" placeholder="kosong = dari nama"></label>
+  <button type="submit">Tambah tag</button>
+</form>
+<h2>Author</h2>
+<ul>{{range .Users}}<li>{{.DisplayName}} <small>/author/{{.Slug}}/ · {{.Role}} · {{.Username}}</small></li>{{end}}</ul>
+<p><small>Author dipilih per artikel di form artikel. Tambah author baru lewat seed/importer agar password-nya ter-hash aman.</small></p>
+{{end}}

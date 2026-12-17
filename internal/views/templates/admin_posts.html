@@ -1,0 +1,24 @@
+{{define "content"}}
+<h1>Artikel &amp; Halaman</h1>
+<nav class="admin-nav">
+  <a href="/admin/">Dashboard</a> · <a href="/admin/posts">Artikel</a> ·
+  <a href="/admin/posts/new">Artikel baru</a> · <a href="/admin/taxonomy">Kategori/Tag/Author</a> ·
+  <span>{{.User.DisplayName}} ({{.User.Role}})</span>
+  <form method="post" action="/admin/logout" class="inline">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <button type="submit">Logout</button>
+  </form>
+</nav>
+
+<table class="table">
+<tr><th>Judul</th><th>Tipe</th><th>Status</th><th>Author</th><th>Kategori</th><th>Terbit</th><th>Aksi</th></tr>
+{{range .Posts}}
+<tr>
+  <td><a href="/admin/posts/{{.ID}}/edit">{{.Title}}</a><br><small>/{{.Slug}}/</small></td>
+  <td>{{.Type}}</td><td>{{.Status}}</td><td>{{.AuthorName}}</td><td>{{.CategoryName}}</td>
+  <td>{{if not .PublishedAt.IsZero}}{{.PublishedAt.Format "2 Jan 2006 15:04"}}{{end}}</td>
+  <td><a href="/admin/posts/{{.ID}}/edit">Edit</a> · <a href="/admin/posts/{{.ID}}/delete">Hapus</a></td>
+</tr>
+{{else}}<tr><td colspan="7">Belum ada artikel.</td></tr>{{end}}
+</table>
+{{end}}

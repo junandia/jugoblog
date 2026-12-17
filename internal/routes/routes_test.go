@@ -53,7 +53,7 @@ func TestHalamanArtikelBySlug(t *testing.T) {
 		t.Fatalf("GET slug valid status %d, mau 200", rec.Code)
 	}
 	body := rec.Body.String()
-	for _, want := range []string{"Halo dari JuGoBlog", "Kategori: Pemrograman"} {
+	for _, want := range []string{"Halo dari JuGoBlog", "Kategori:", ">Pemrograman</a>"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("halaman artikel tidak berisi %q", want)
 		}
@@ -64,7 +64,7 @@ func TestSlugTakDikenal404(t *testing.T) {
 	h := testMux(t)
 	for _, path := range []string{
 		"/slug-ngawur/", "/draft-yang-belum-terbit/",
-		"/kategori/", "/admin/", "/tidak/ada/jalurnya",
+		"/kategori/", "/tidak/ada/jalurnya",
 	} {
 		rec := get(t, h, path)
 		if rec.Code != http.StatusNotFound {
@@ -90,5 +90,48 @@ func TestSlugTanpaSlashRedirect(t *testing.T) {
 	}
 	if loc := rec.Header().Get("Location"); loc != "/halo-dari-jugoblog/" {
 		t.Errorf("Location = %q", loc)
+	}
+}
+
+func TestSEOFilesDummy(t *testing.T) {
+	h := testMux(t)
+	for path, want := range map[string]string{
+		"/sitemap.xml":           "halo-dari-jugoblog",
+		"/robots.txt":            "Sitemap:",
+		"/ads.txt":               "google.com, pub-",
+		"/feed/":                 "<rss",
+		"/kategori/pemrograman/": "Kategori: Pemrograman",
+	} {
+		rec := get(t, h, path)
+		if rec.Code != http.StatusOK {
+			t.Errorf("GET %s status %d, mau 200", path, rec.Code)
+		}
+		if !strings.Contains(rec.Body.String(), want) {
+			t.Errorf("GET %s tidak berisi %q", path, want)
+		}
+	}
+}
+
+func TestAdminRedirectLoginDanAPITolakTanpaToken(t *testing.T) {
+	h := testMux(t)
+	rec := get(t, h, "/admin/")
+	if rec.Code != http.StatusSeeOther {
+		t.Errorf("GET /admin/ tanpa login status %d, mau 303", rec.Code)
+	}
+	req := httptest.NewRequest(http.MethodPost, "/api/posts", strings.NewReader(`{"title":"x","content":"y"}`))
+	rec2 := httptest.NewRecorder()
+	h.ServeHTTP(rec2, req)
+	if rec2.Code != http.StatusUnauthorized {
+		t.Errorf("POST /api/posts tanpa token status %d, mau 401", rec2.Code)
+	}
+}
+
+func TestSecurityHeaders(t *testing.T) {
+	rec := get(t, testMux(t), "/")
+	if rec.Header().Get("X-Content-Type-Options") != "nosniff" {
+		t.Error("header X-Content-Type-Options hilang")
+	}
+	if rec.Header().Get("Content-Security-Policy") == "" {
+		t.Error("header CSP hilang")
 	}
 }

@@ -1,0 +1,144 @@
+package controllers
+
+import (
+	"crypto/rand"
+	"crypto/subtle"
+	"encoding/hex"
+	"net"
+	"net/http"
+	"strings"
+	"sync"
+	"time"
+
+	"golang.org/x/crypto/bcrypt"
+
+	"github.com/junandia/jugoblog/internal/models"
+)
+
+const sessionCookie = "jugoblog_session"
+const csrfCookie = "jugoblog_csrf"
+
+func randomHex(n int) string {
+	b := make([]byte, n)
+	if _, err := rand.Read(b); err != nil {
+		panic(err)
+	}
+	return hex.EncodeToString(b)
+}
+
+func isHTTPS(r *http.Request) bool {
+	return r.TLS != nil || strings.EqualFold(r.Header.Get("X-Forwarded-Proto"), "https")
+}
+
+// ensureCSRF memastikan cookie CSRF ada dan mengembalikan tokennya
+// untuk ditanam di form (double-submit cookie).
+func ensureCSRF(w http.ResponseWriter, r *http.Request) string {
+	if c, err := r.Cookie(csrfCookie); err == nil && c.Value != "" {
+		return c.Value
+	}
+	token := randomHex(32)
+	http.SetCookie(w, &http.Cookie{
+		Name: csrfCookie, Value: token, Path: "/",
+		HttpOnly: true, SameSite: http.SameSiteLaxMode, Secure: isHTTPS(r),
+		MaxAge: 7 * 24 * 3600,
+	})
+	return token
+}
+
+func validCSRF(r *http.Request) bool {
+	c, err := r.Cookie(csrfCookie)
+	if err != nil || c.Value == "" {
+		return false
+	}
+	sent := r.FormValue("csrf")
+	return subtle.ConstantTimeCompare([]byte(c.Value), []byte(sent)) == 1
+}
+
+// RequireCSRF menolak POST admin tanpa token CSRF yang cocok.
+func (a *App) RequireCSRF(next http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodPost && !validCSRF(r) {
+			http.Error(w, "token CSRF tidak valid, muat ulang halaman", http.StatusForbidden)
+			return
+		}
+		next(w, r)
+	}
+}
+
+func (a *App) currentUser(r *http.Request) (models.User, bool) {
+	c, err := r.Cookie(sessionCookie)
+	if err != nil || c.Value == "" {
+		return models.User{}, false
+	}
+	u, err := a.Store.UserBySession(r.Context(), c.Value)
+	if err != nil {
+		return models.User{}, false
+	}
+	return u, true
+}
+
+// RequireAuth melindungi halaman admin: belum login -> redirect login.
+func (a *App) RequireAuth(next http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if _, ok := a.currentUser(r); !ok {
+			http.Redirect(w, r, "/admin/login", http.StatusSeeOther)
+			return
+		}
+		next(w, r)
+	}
+}
+
+func hashPassword(password string) (string, error) {
+	b, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
+	return string(b), err
+}
+
+// HashPassword diekspor untuk cmd seed.
+func HashPassword(password string) (string, error) { return hashPassword(password) }
+
+// loginLimiter membatasi percobaan login gagal: maks 5 per 15 menit
+// per kombinasi IP+username.
+type loginLimiter struct {
+	mu       sync.Mutex
+	attempts map[string][]time.Time
+	now      func() time.Time
+}
+
+func newLoginLimiter() *loginLimiter {
+	return &loginLimiter{attempts: map[string][]time.Time{}, now: time.Now}
+}
+
+func (l *loginLimiter) key(r *http.Request, username string) string {
+	ip := r.Header.Get("CF-Connecting-IP")
+	if ip == "" {
+		ip, _, _ = net.SplitHostPort(r.RemoteAddr)
+	}
+	return ip + "|" + strings.ToLower(username)
+}
+
+func (l *loginLimiter) blocked(r *http.Request, username string) bool {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	cutoff := l.now().Add(-15 * time.Minute)
+	var recent []time.Time
+	for _, t := range l.attempts[l.key(r, username)] {
+		if t.After(cutoff) {
+			recent = append(recent, t)
+		}
+	}
+	l.attempts[l.key(r, username)] = recent
+	return len(recent) >= 5
+}
+
+func (l *loginLimiter) recordFail(r *http.Request, username string) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	k := l.key(r, username)
+	l.attempts[k] = append(l.attempts[k], l.now())
+}
+
+func (l *loginLimiter) reset(r *http.Request, username string) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	delete(l.attempts, l.key(r, username))
+}

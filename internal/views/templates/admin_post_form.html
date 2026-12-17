@@ -1,0 +1,88 @@
+{{define "content"}}
+<h1>{{if .Post.ID}}Edit{{else}}Artikel Baru{{end}}</h1>
+<nav class="admin-nav">
+  <a href="/admin/">Dashboard</a> · <a href="/admin/posts">Artikel</a> ·
+  <a href="/admin/posts/new">Artikel baru</a> · <a href="/admin/taxonomy">Kategori/Tag/Author</a> ·
+  <span>{{.User.DisplayName}} ({{.User.Role}})</span>
+  <form method="post" action="/admin/logout" class="inline">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <button type="submit">Logout</button>
+  </form>
+</nav>
+
+<form method="post" action="{{if .Post.ID}}/admin/posts/{{.Post.ID}}/edit{{else}}/admin/posts/new{{end}}"
+      enctype="multipart/form-data" class="form wide">
+  <input type="hidden" name="csrf" value="{{.CSRF}}">
+  <label>Judul <input name="title" value="{{.Post.Title}}" required></label>
+  <label>Slug <input name="slug" value="{{.Post.Slug}}" placeholder="kosong = dari judul"></label>
+  <label>Excerpt <textarea name="excerpt" rows="2">{{.Post.Excerpt}}</textarea></label>
+  <div class="toolbar">
+    <button type="button" data-wrap="strong">Bold</button>
+    <button type="button" data-wrap="em">Italic</button>
+    <button type="button" data-wrap="h2">H2</button>
+    <button type="button" data-wrap="h3">H3</button>
+    <button type="button" id="btn-link">Link</button>
+    <button type="button" id="btn-ul">List</button>
+    <span id="wordcount"></span>
+  </div>
+  <label>Isi artikel (HTML)
+    <textarea id="content" name="content" rows="24" class="editor">{{.Post.ContentHTML}}</textarea>
+  </label>
+  <div class="grid">
+    <label>Tipe
+      <select name="type">
+        <option value="post" {{if eq .Post.Type "post"}}selected{{end}}>Artikel</option>
+        <option value="page" {{if eq .Post.Type "page"}}selected{{end}}>Halaman</option>
+      </select></label>
+    <label>Status
+      <select name="status">
+        <option value="draft" {{if eq .Post.Status "draft"}}selected{{end}}>Draft</option>
+        <option value="scheduled" {{if eq .Post.Status "scheduled"}}selected{{end}}>Terjadwal</option>
+        <option value="published" {{if eq .Post.Status "published"}}selected{{end}}>Terbit</option>
+      </select></label>
+    <label>Tanggal/jam terbit (WIB)
+      <input name="published_at" type="datetime-local" value="{{.PublishedAtInput}}"></label>
+    <label>Author
+      <select name="author_id">
+      {{range .Users}}<option value="{{.ID}}" {{if eq .ID $.Post.AuthorID}}selected{{end}}>{{.DisplayName}}</option>{{end}}
+      </select></label>
+    <label>Kategori
+      <select name="category_id">
+        <option value="0">— tanpa kategori —</option>
+      {{range .Categories}}<option value="{{.ID}}" {{if eq .ID $.Post.CategoryID}}selected{{end}}>{{.Name}}</option>{{end}}
+      </select></label>
+  </div>
+  <fieldset><legend>Tag</legend>
+  {{range .Tags}}<label class="check"><input type="checkbox" name="tag_ids" value="{{.ID}}"
+    {{if index $.SelectedTags .ID}}checked{{end}}> {{.Name}}</label>{{end}}
+  <label>Tag baru (pisah koma) <input name="new_tags" placeholder="mis. android, tips"></label>
+  </fieldset>
+  <fieldset><legend>Featured image</legend>
+  {{if .Post.FeaturedImageURL}}<img class="thumb" src="{{.Post.FeaturedImageURL}}" alt="{{.Post.FeaturedImageAlt}}">{{end}}
+  <label>Upload gambar (jpg/png/webp/gif, maks 5 MB)
+    <input type="file" name="featured_image" accept="image/jpeg,image/png,image/webp,image/gif"></label>
+  <label>Alt text <input name="featured_alt" value="{{.Post.FeaturedImageAlt}}"></label>
+  </fieldset>
+  <fieldset><legend>SEO</legend>
+  <label>Meta title <input name="meta_title" value="{{.Post.MetaTitle}}"></label>
+  <label>Meta description <textarea name="meta_description" rows="2">{{.Post.MetaDescription}}</textarea></label>
+  <label>Frasa kunci <input name="focus_keyword" value="{{.Post.FocusKeyword}}"></label>
+  <label>Canonical URL <input name="canonical_url" value="{{.Post.CanonicalURL}}" placeholder="kosong = URL artikel ini"></label>
+  </fieldset>
+  <button type="submit">Simpan</button>
+</form>
+<script>
+const ta=document.getElementById('content'),wc=document.getElementById('wordcount');
+function count(){const t=ta.value.replace(/<[^>]*>/g,' ').trim();wc.textContent=(t?t.split(/\s+/).length:0)+' kata';}
+ta.addEventListener('input',count);count();
+document.querySelectorAll('[data-wrap]').forEach(b=>b.onclick=()=>{
+  const tag=b.dataset.wrap,s=ta.selectionStart,e=ta.selectionEnd,sel=ta.value.slice(s,e)||'teks';
+  ta.setRangeText('<'+tag+'>'+sel+'</'+tag+'>',s,e,'end');ta.focus();count();});
+document.getElementById('btn-link').onclick=()=>{
+  const url=prompt('URL link:','https://');if(!url)return;
+  const s=ta.selectionStart,e=ta.selectionEnd,sel=ta.value.slice(s,e)||'link';
+  ta.setRangeText('<a href="'+url+'">'+sel+'</a>',s,e,'end');ta.focus();};
+document.getElementById('btn-ul').onclick=()=>{
+  const s=ta.selectionStart;ta.setRangeText('\n<ul>\n<li>item</li>\n</ul>\n',s,s,'end');ta.focus();};
+</script>
+{{end}}

@@ -14,8 +14,39 @@ var ErrPostNotFound = errors.New("artikel tidak ditemukan")
 
 // Category adalah satu kategori blog, mengikuti kategori junandia.my.id.
 type Category struct {
+	ID          int64
+	Slug        string
+	Name        string
+	Description string
+}
+
+// Tag adalah satu tag artikel.
+type Tag struct {
+	ID   int64
 	Slug string
 	Name string
+}
+
+// User adalah author/admin blog.
+type User struct {
+	ID           int64
+	Username     string
+	Email        string
+	PasswordHash string
+	DisplayName  string
+	Slug         string
+	Bio          string
+	Role         string // admin, author
+}
+
+// Media adalah satu file gambar terupload/terimpor.
+type Media struct {
+	ID       int64
+	FileName string
+	FilePath string // URL publik (/uploads/... atau URL eksternal hasil impor)
+	MimeType string
+	FileSize int64
+	AltText  string
 }
 
 // Categories adalah map slug -> kategori. Map dipakai untuk lookup cepat
@@ -37,14 +68,48 @@ func CategoryName(slug string) string {
 
 // Post adalah satu artikel blog. Field mengikuti tabel posts di skema awal.
 type Post struct {
-	ID           int64
-	Title        string
-	Slug         string
-	Excerpt      string
-	Content      []string // paragraf-paragraf isi artikel
-	CategorySlug string
-	Status       string // draft, scheduled, published
-	PublishedAt  time.Time
+	ID               int64
+	AuthorID         int64
+	AuthorName       string
+	AuthorSlug       string
+	CategoryID       int64
+	CategorySlug     string
+	CategoryName     string
+	Type             string // post, page
+	Title            string
+	Slug             string
+	Excerpt          string
+	Content          []string // paragraf dummy (mode tanpa database)
+	ContentHTML      string   // isi HTML bersih dari database/editor
+	Status           string   // draft, scheduled, published
+	PublishedAt      time.Time
+	FeaturedImageID  int64
+	FeaturedImageURL string
+	FeaturedImageAlt string
+	MetaTitle        string
+	MetaDescription  string
+	FocusKeyword     string
+	CanonicalURL     string
+	OGImageID        int64
+	OGImageURL       string
+	Tags             []Tag
+	CreatedAt        time.Time
+	UpdatedAt        time.Time
+}
+
+// VisibleAt melaporkan apakah artikel tampil publik pada waktu now:
+// published yang tanggalnya sudah lewat, atau scheduled yang jamnya
+// sudah tiba (penjadwalan Asia/Jakarta; published_at disimpan sebagai
+// wall-clock Jakarta). Draft tidak pernah tampil.
+func (p Post) VisibleAt(now time.Time) bool {
+	switch p.Status {
+	case "published":
+		return p.PublishedAt.IsZero() || !p.PublishedAt.After(now)
+	case "scheduled":
+		return !p.PublishedAt.IsZero() && !p.PublishedAt.After(now)
+	default:
+		return false
+	}
 }
 
 // dummyPosts adalah artikel contoh selama database belum tersambung.

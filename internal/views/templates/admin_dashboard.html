@@ -1,0 +1,16 @@
+{{define "content"}}
+<h1>Dashboard JuGoBlog</h1>
+<nav class="admin-nav">
+  <a href="/admin/">Dashboard</a> · <a href="/admin/posts">Artikel</a> ·
+  <a href="/admin/posts/new">Artikel baru</a> · <a href="/admin/taxonomy">Kategori/Tag/Author</a> ·
+  <span>{{.User.DisplayName}} ({{.User.Role}})</span>
+  <form method="post" action="/admin/logout" class="inline">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <button type="submit">Logout</button>
+  </form>
+</nav>
+
+<p>Total artikel/halaman: {{.TotalPosts}} · Terbit tampil: {{.PublishedCount}} ·
+Kategori: {{.CategoryCount}} · Tag: {{.TagCount}} · Author: {{.UserCount}}</p>
+<p><a href="/admin/posts/new">+ Tulis artikel baru</a></p>
+{{end}}

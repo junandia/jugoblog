@@ -3,6 +3,7 @@ package models
 import (
 	"errors"
 	"testing"
+	"time"
 )
 
 func TestPublishedPostsHanyaTerbit(t *testing.T) {
@@ -42,5 +43,33 @@ func TestCategoryNameDariMap(t *testing.T) {
 	}
 	if got := CategoryName("aneh"); got != "aneh" {
 		t.Errorf("CategoryName(aneh) = %q, mau slug itu sendiri", got)
+	}
+}
+
+func TestVisibleAtPenjadwalan(t *testing.T) {
+	now := time.Date(2026, 12, 18, 8, 0, 0, 0, Jakarta)
+	cases := []struct {
+		status string
+		at     time.Time
+		want   bool
+	}{
+		{"published", now.Add(-time.Hour), true},
+		{"published", now.Add(time.Hour), false},
+		{"scheduled", now.Add(-time.Minute), true},
+		{"scheduled", now.Add(time.Hour), false},
+		{"scheduled", time.Time{}, false},
+		{"draft", now.Add(-time.Hour), false},
+	}
+	for _, c := range cases {
+		p := Post{Status: c.status, PublishedAt: c.at}
+		if got := p.VisibleAt(now); got != c.want {
+			t.Errorf("VisibleAt(%s, %v) = %v, mau %v", c.status, c.at, got, c.want)
+		}
+	}
+}
+
+func TestSlugify(t *testing.T) {
+	if got := Slugify("Cara Reset HP Android! 2026"); got != "cara-reset-hp-android-2026" {
+		t.Errorf("Slugify = %q", got)
 	}
 }

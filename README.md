@@ -10,14 +10,24 @@ Butuh Go 1.23 atau lebih baru.
 go run ./cmd/jugoblog
 ```
 
-Lalu buka http://localhost:8080 — halaman depan berisi daftar artikel dummy.
-Artikel dummy bisa dibuka di http://localhost:8080/halo-dari-jugoblog/ —
-slug tak dikenal membalas halaman 404.
+Lalu buka http://localhost:8080. Tanpa konfigurasi database aplikasi
+jalan mode dummy read-only; dengan `DB_*` terisi (lihat `.env.example`)
+halaman publik tampil dari database, admin di `/admin/`, dan API
+publikasi di `POST /api/posts` (Bearer token).
 Cek server hidup: http://localhost:8080/healthz
 
-Test: `go test ./...`
+Test: `go test ./...` (test integrasi database: `JUGOBLOG_TEST_DB=1 go test ./...`
+dengan env `DB_*` menunjuk database staging).
 
-Port bisa diganti lewat environment variable `APP_PORT`.
+Migration jalan otomatis saat aplikasi start (folder `migrations/`,
+tercatat di tabel `schema_migrations`). Bootstrap sekali di staging:
+`./jugoblog -seed` dengan env `ADMIN_PASSWORD` + `API_TOKEN` dari
+`.env` server. Importer WordPress: `cmd/import-wordpress` (read-only
+ke WordPress), cek paritas: `cmd/parity-check`.
+
+Dependency: `github.com/go-sql-driver/mysql` (driver MySQL) dan
+`golang.org/x/crypto` (bcrypt) — standar dan terawat, versi dipin
+kompatibel Go 1.23.
 
 ## Struktur MVC
 
