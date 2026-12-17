@@ -162,6 +162,14 @@ Rencana rollback migrasi ada di `docs/rencana-rollback-migrasi.md`.
 Keputusan live tidak diambil sebelum paritas URL/konten/SEO terbukti
 di staging.
 
+## Roadmap jangka panjang
+
+Setelah MVP, JuGoBlog tumbuh bertahap: penguat inti, keamanan dan
+operasional, pertumbuhan, monetisasi dan produk, lalu platform.
+Admin memakai AdminLTE dan frontend dibangun sendiri seperti situs
+berita — keputusan desain terkunci sebelum migrasi live. Rencana
+resminya ada di [docs/roadmap-jangka-panjang.md](docs/roadmap-jangka-panjang.md).
+
 ## Cara kerja
 
 - **Junandia** mengerjakan coding dan database (skema, migration,
