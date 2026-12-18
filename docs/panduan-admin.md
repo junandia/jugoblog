@@ -10,6 +10,11 @@ Buka `/admin/login`, masukkan username dan password admin/author. Percobaan
 login gagal dibatasi (rate-limit per IP+username); setelah beberapa kali
 gagal, tunggu 15 menit. Logout dari menu user di topbar.
 
+Bila akun mengaktifkan 2FA (lihat Profil & Keamanan), setelah password
+benar login lanjut ke halaman kode: masukkan kode 6 digit dari aplikasi
+authenticator atau satu kode pemulihan. Sesi admin baru dibuat setelah
+kode benar; kode salah maksimal 5 kali lalu harus login ulang dari awal.
+
 ## Dashboard
 
 Dashboard menampilkan statistik artikel (total, terbit, draft, terjadwal),
@@ -108,8 +113,40 @@ Menu **Sistem / Update** (hanya admin) berisi:
   Installer sendiri tidak perlu dihapus manual: ia ter-embed di binary
   dan terkunci otomatis setelah terinstall.
 
+## Profil & Keamanan: 2FA
+
+Menu **Profil & Keamanan** (`/admin/profile`) menampilkan akun saya dan
+status **autentikasi dua faktor (2FA)**:
+
+- **Mulai Aktifkan 2FA** menampilkan QR + secret manual untuk aplikasi
+  authenticator (Google Authenticator, Authy, dll). 2FA **belum aktif**
+  sampai kode 6 digit pertama terverifikasi; secret penyiapan kedaluwarsa
+  dalam 10 menit dan bisa dibatalkan.
+- Setelah aktif, **10 kode pemulihan** ditampilkan **sekali** — simpan di
+  pengelola password/catatan kertas. Tiap kode hanya bisa dipakai sekali
+  untuk login bila HP hilang. Yang tersimpan di database hanya hash-nya,
+  jadi kode tidak bisa dilihat lagi setelah halaman ditutup.
+- **Buat Ulang Kode Pemulihan** dan **Matikan 2FA** sama-sama wajib
+  password + kode 2FA/pemulihan saat ini. Kode TOTP yang sudah dipakai
+  tidak bisa dipakai ulang (anti-replay); tunggu kode berikutnya.
+- 2FA bersifat per akun dan opsional; akun lain tidak terpengaruh.
+
+## Audit Log
+
+Menu **Audit Log** (`/admin/audit`, hanya admin) mencatat siapa melakukan
+apa: login sukses/gagal, login 2FA, logout, artikel dibuat/diubah/
+diterbitkan/dihapus, restore revisi, media upload/hapus/edit alt,
+kategori/tag dibuat/dihapus, perubahan keamanan akun (2FA aktif/mati,
+regenerasi kode pemulihan), cek update, dan refresh instalasi. Tabel bisa
+difilter per aksi dan dicari berdasarkan username/objek/detail, 50 baris
+per halaman. Password, secret 2FA, dan kode pemulihan tidak pernah masuk
+audit log. Catatan jujur: **reinstall bersih** menghapus seluruh database
+termasuk audit log, jadi kejadian itu dicatat di log server (beserta nama
+file backup), bukan di tabel audit.
+
 ## Kebiasaan aman
 
 - Password admin unik dan kuat; jangan pakai ulang password layanan lain.
+- Aktifkan 2FA untuk akun admin dan simpan kode pemulihannya di tempat aman.
 - Jangan bagikan token API di chat/dokumen; simpan di password manager.
 - Staging selalu noindex; jangan jadikan staging tempat menulis konten live.

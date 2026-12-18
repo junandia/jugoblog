@@ -58,11 +58,16 @@ func (a *App) UploadMedia(w http.ResponseWriter, r *http.Request) {
 // UpdateMediaAlt edit alt text inline dari media library.
 func (a *App) UpdateMediaAlt(w http.ResponseWriter, r *http.Request) {
 	id, _ := strconv.ParseInt(r.PathValue("id"), 10, 64)
-	if err := a.Store.UpdateMediaAlt(r.Context(), id,
-		strings.TrimSpace(r.FormValue("alt_text"))); err != nil {
+	alt := strings.TrimSpace(r.FormValue("alt_text"))
+	if err := a.Store.UpdateMediaAlt(r.Context(), id, alt); err != nil {
 		a.serverError(w, "edit alt media", err)
 		return
 	}
+	label := ""
+	if media, err := a.Store.GetMedia(r.Context(), id); err == nil {
+		label = media.FileName
+	}
+	a.auditCurrent(r, "media.alt_update", "media", id, label, "alt: "+alt)
 	http.Redirect(w, r, "/admin/media?flash=Alt+text+tersimpan", http.StatusSeeOther)
 }
 
@@ -88,6 +93,7 @@ func (a *App) DeleteMedia(w http.ResponseWriter, r *http.Request) {
 	for _, path := range []string{media.FilePath, media.WebPPath, media.ThumbPath} {
 		a.removeUploadFile(path)
 	}
+	a.auditCurrent(r, "media.delete", "media", id, media.FileName, media.FilePath)
 	http.Redirect(w, r, "/admin/media?flash=Media+dihapus", http.StatusSeeOther)
 }
 
@@ -143,6 +149,7 @@ func (a *App) RestoreRevision(w http.ResponseWriter, r *http.Request) {
 	postID, _ := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	revID, _ := strconv.ParseInt(r.PathValue("revID"), 10, 64)
 	user, _ := a.currentUser(r)
+	post, _ := a.Store.GetPostAdmin(r.Context(), postID)
 	if err := a.Store.RestoreRevision(r.Context(), postID, revID, user.ID); err != nil {
 		if errors.Is(err, models.ErrPostNotFound) {
 			a.NotFound(w, r)
@@ -151,6 +158,8 @@ func (a *App) RestoreRevision(w http.ResponseWriter, r *http.Request) {
 		a.serverError(w, "restore revisi", err)
 		return
 	}
+	a.auditCurrent(r, "post.revision_restore", "post", postID, post.Title,
+		"revisi #"+strconv.FormatInt(revID, 10))
 	http.Redirect(w, r,
 		"/admin/posts/"+strconv.FormatInt(postID, 10)+"/edit?flash=Revisi+dipulihkan",
 		http.StatusSeeOther)

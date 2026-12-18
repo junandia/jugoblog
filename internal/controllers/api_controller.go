@@ -118,6 +118,11 @@ func (a *App) APICreatePost(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusUnprocessableEntity, map[string]string{"error": err.Error()})
 		return
 	}
+	a.audit(r, models.User{}, "api", "post.create", "post", id, post.Title,
+		"via API token, status: "+post.Status+", slug: "+post.Slug)
+	if post.Status == "published" {
+		a.audit(r, models.User{}, "api", "post.publish", "post", id, post.Title, "via API token")
+	}
 	writeJSON(w, http.StatusCreated, map[string]any{
 		"id": id, "slug": post.Slug, "status": post.Status,
 		"url": a.absURL("/" + post.Slug + "/"),

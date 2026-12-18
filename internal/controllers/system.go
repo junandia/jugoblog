@@ -140,10 +140,12 @@ func (a *App) checkUpdate(ctx context.Context) error {
 
 // CheckUpdate menangani tombol Cek Update (selalu paksa cek baru).
 func (a *App) CheckUpdate(w http.ResponseWriter, r *http.Request) {
-	if _, ok := a.requireAdmin(w, r); !ok {
+	user, ok := a.requireAdmin(w, r)
+	if !ok {
 		return
 	}
 	if err := a.checkUpdate(r.Context()); err != nil {
+		a.audit(r, user, "", "system.check_update", "system", 0, "cek update", "gagal: "+err.Error())
 		msg := "Cek update gagal: tidak bisa menghubungi GitHub. Coba lagi nanti."
 		if errors.Is(err, updatecheck.ErrNoRelease) {
 			msg = "Belum bisa memastikan versi terbaru: belum ada release yang diterbitkan di GitHub, atau GitHub sedang tidak terjangkau/rate-limit."
@@ -152,6 +154,8 @@ func (a *App) CheckUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	data := a.systemPageData(r)
+	a.audit(r, user, "", "system.check_update", "system", 0, "cek update",
+		"status: "+data.UpdateStatus+", terpasang "+version.Current()+", terbaru "+data.LatestVersion)
 	flash := "JuGoBlog Anda sudah versi terbaru (" + version.Current() + ")."
 	if data.UpdateStatus == "ada-baru" {
 		flash = "Ada versi baru JuGoBlog: " + data.LatestVersion + " (terpasang " + version.Current() + "). Lihat catatan rilis di bawah."
@@ -183,6 +187,8 @@ func (a *App) RefreshInstall(w http.ResponseWriter, r *http.Request) {
 		"last_refresh_at": now, "last_refresh_by": user.Username,
 	})
 	log.Printf("refresh instalasi oleh %s: migration baru %v, seed dasar dipastikan", user.Username, applied)
+	a.audit(r, user, "", "system.refresh", "system", 0, "refresh instalasi",
+		"migration baru: "+strings.Join(applied, ","))
 	msg := "Instalasi diperbarui: migration dan data dasar dipastikan lengkap. Artikel dan user tidak berubah."
 	if len(applied) > 0 {
 		msg += " Migration baru diterapkan: " + strings.Join(applied, ", ") + "."
@@ -216,8 +222,11 @@ func (a *App) ReinstallClean(w http.ResponseWriter, r *http.Request) {
 		a.renderSystem(w, r, "", "Reinstall dibatalkan karena backup otomatis gagal. Data tidak diubah.", http.StatusInternalServerError)
 		return
 	}
-	// Audit dicatat di log server karena settings ikut terhapus;
-	// nama backup ikut dicatat supaya bisa ditemukan lagi.
+	// Audit dicatat di log server karena tabel audit_logs ikut
+	// ter-drop bersama database; baris audit di bawah hanya bertahan
+	// bila pengosongan gagal. Nama backup ikut dicatat di log server
+	// supaya bisa ditemukan lagi setelah reinstall.
+	a.audit(r, user, "", "system.reinstall", "system", 0, "reinstall bersih", "backup: "+backupName)
 	log.Printf("reinstall bersih oleh %s pada %s, backup: %s",
 		user.Username, time.Now().In(models.Jakarta).Format(time.RFC3339), backupName)
 	if err := a.Store.DropAllTables(ctx); err != nil {

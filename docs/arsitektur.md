@@ -35,15 +35,21 @@ di-vendor ke `web/static/adminlte/` dan ter-embed ke binary.
 
 Bentuk URL mengikuti WordPress persis: `/`, `/{slug}/`, `/kategori/{slug}/`,
 `/tag/{slug}/`, `/author/{slug}/`, `/sitemap.xml`, `/robots.txt`,
-`/ads.txt`, `/feed/`, plus `/cari/`, `/admin/`, `/api/posts`, `/install/`
+`/ads.txt`, `/feed/`, plus `/cari/`, `/admin/` (termasuk `/admin/profile`, `/admin/audit`,
+`/admin/login/2fa`), `/api/posts`, `/install/`
 (hanya sebelum terinstall), `/healthz`.
 
 ## Database & migration
 
-Tabel inti: `users`, `categories`, `tags`, `media` (termasuk `webp_path`/
-`thumb_path` turunan upload), `posts`, `post_tags`, `post_revisions`
-(snapshot sebelum tiap update admin, maks 20 per artikel), `redirects`,
-`settings`, `sessions`, `api_tokens`, `schema_migrations`.
+Tabel inti: `users` (termasuk kolom 2FA `totp_secret`, `totp_enabled_at`,
+secret pending + kedaluwarsa, `totp_last_counter` anti-replay),
+`categories`, `tags`, `media` (termasuk `webp_path`/`thumb_path` turunan
+upload), `posts`, `post_tags`, `post_revisions` (snapshot sebelum tiap
+update admin, maks 20 per artikel), `redirects`, `settings`, `sessions`,
+`api_tokens`, `totp_recovery_codes` (hash SHA-256 kode pemulihan sekali
+pakai), `login_challenges` (hash token penantian kode 2FA, 5 menit, maks
+5 percobaan), `audit_logs` (kejadian admin + snapshot username),
+`schema_migrations`.
 Migration file berversi di `migrations/` jalan otomatis saat start, urut,
 sekali saja per versi. Perubahan skema berikutnya wajib file migration
 baru, bukan mengedit file lama. Waktu artikel memakai zona Asia/Jakarta;
@@ -64,6 +70,29 @@ terinstall dan wizard terkunci; database kosong tanpa admin masuk wizard.
   tersimpan server-side di tabel `sessions`.
 - CSRF double-submit cookie di semua form admin dan installer.
 - Rate-limit login gagal dan percobaan installer (tes koneksi/install).
+- 2FA TOTP RFC 6238 murni standard library Go (`internal/totp`):
+  HMAC-SHA1, 30 detik, 6 digit, jendela ±1, perbandingan constant-time,
+  secret 160-bit dari `crypto/rand`, anti-replay lewat
+  `totp_last_counter`. QR otpauth dibuat server-side tanpa CDN memakai
+  `github.com/skip2/go-qrcode` (lisensi MIT). Secret pending terpisah dan
+  kedaluwarsa 10 menit; 2FA aktif hanya setelah kode pertama benar.
+  Login user ber-2FA: password benar membuat `login_challenges` (cookie
+  HttpOnly terpisah, hash di database, 5 menit, maks 5 kode salah +
+  rate-limit login yang sama) dan sesi penuh baru dibuat setelah kode
+  TOTP/pemulihan lolos. Kode pemulihan 10 per aktivasi, ditampilkan
+  sekali, tersimpan sebagai hash SHA-256, sekali pakai. Mematikan 2FA
+  dan regenerasi kode pemulihan wajib password + kode.
+- Audit log (`audit_logs`, halaman `/admin/audit` khusus admin, filter
+  aksi + pencarian + paginasi 50): login/logout/2FA, artikel, media,
+  kategori/tag, keamanan akun, cek update, refresh instalasi, restore
+  revisi, pembuatan artikel via API. Helper audit tidak menggagalkan
+  aksi utama bila insert gagal (hanya log server). IP diambil dari
+  `CF-Connecting-IP` bila valid (konsisten login limiter; staging di
+  belakang Cloudflare + UFW), fallback alamat koneksi — header itu bisa
+  dipalsu bila origin bisa diakses langsung tanpa proxy tepercaya, jadi
+  di deployment seperti itu IP audit adalah petunjuk, bukan bukti.
+  Reinstall bersih ikut menghapus tabel audit; kejadiannya dicatat di
+  log server beserta nama backup.
 - Token API tersimpan sebagai hash SHA-256; token mentah tampil sekali.
 - Installer ter-embed di binary (tidak ada folder install fisik);
   terkunci total setelah terinstall — semua method/subpath ditolak

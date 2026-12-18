@@ -37,7 +37,12 @@ type User struct {
 	Slug         string
 	Bio          string
 	Role         string // admin, author
+	// TOTPEnabledAt terisi bila 2FA aktif (migration 0005).
+	TOTPEnabledAt time.Time
 }
+
+// TOTPEnabled true bila user mengaktifkan 2FA.
+func (u User) TOTPEnabled() bool { return !u.TOTPEnabledAt.IsZero() }
 
 // Media adalah satu file gambar terupload/terimpor.
 type Media struct {

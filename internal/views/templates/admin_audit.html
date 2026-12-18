@@ -1,0 +1,68 @@
+{{define "content"}}
+<div class="content-header px-0 pt-0">
+  <div class="row align-items-center">
+    <div class="col-sm-8"><h1 class="m-0">Audit Log</h1></div>
+    <div class="col-sm-4 text-sm-right mt-2 mt-sm-0"><span class="badge badge-light">{{.Total}} kejadian</span></div>
+  </div>
+</div>
+
+<div class="card card-outline card-junandia">
+  <div class="card-body pb-2">
+    <form method="get" action="/admin/audit">
+      <div class="row">
+        <div class="col-md-4"><div class="form-group">
+          <label for="action">Filter aksi</label>
+          <select id="action" name="action" class="form-control">
+            <option value="">Semua aksi</option>
+            {{$filter := .Filter}}
+            {{range .Actions}}<option value="{{.}}"{{if eq . $filter}} selected{{end}}>{{.}}</option>{{end}}
+          </select>
+        </div></div>
+        <div class="col-md-5"><div class="form-group">
+          <label for="q">Cari username / objek / detail</label>
+          <input id="q" name="q" class="form-control" value="{{.Query}}" placeholder="mis. nama user atau judul artikel">
+        </div></div>
+        <div class="col-md-3"><div class="form-group">
+          <label class="d-none d-md-block">&nbsp;</label>
+          <button type="submit" class="btn btn-junandia btn-block"><i class="fas fa-search mr-1"></i>Terapkan</button>
+        </div></div>
+      </div>
+    </form>
+  </div>
+  <div class="card-body pt-0">
+    {{if .Entries}}
+    <div class="table-responsive">
+      <table class="table table-sm table-striped">
+        <thead><tr>
+          <th>Waktu</th><th>User</th><th>Aksi</th><th>Objek</th><th>IP</th><th>Detail</th>
+        </tr></thead>
+        <tbody>
+        {{range .Entries}}
+          <tr>
+            <td class="text-nowrap">{{tanggalWaktu .CreatedAt}}</td>
+            <td>{{.Username}}</td>
+            <td><code>{{.Action}}</code></td>
+            <td>{{if .ObjectType}}<span class="text-muted">{{.ObjectType}}{{if .ObjectID}} #{{.ObjectID}}{{end}}</span>{{if .ObjectLabel}}<br>{{.ObjectLabel}}{{end}}{{end}}</td>
+            <td class="text-nowrap">{{.IPAddress}}</td>
+            <td>{{.Details}}</td>
+          </tr>
+        {{end}}
+        </tbody>
+      </table>
+    </div>
+    {{else}}
+    <p class="text-muted mb-0">Belum ada kejadian yang cocok dengan filter ini.</p>
+    {{end}}
+
+    {{if gt .TotalPages 1}}
+    <nav aria-label="Halaman audit log">
+      <ul class="pagination justify-content-center mb-0">
+        {{if .PrevPage}}<li class="page-item"><a class="page-link" href="/admin/audit?action={{.Filter}}&amp;q={{.Query}}&amp;page={{.PrevPage}}">&laquo; Sebelumnya</a></li>{{end}}
+        <li class="page-item disabled"><span class="page-link">Halaman {{.PageNum}} dari {{.TotalPages}}</span></li>
+        {{if .NextPage}}<li class="page-item"><a class="page-link" href="/admin/audit?action={{.Filter}}&amp;q={{.Query}}&amp;page={{.NextPage}}">Berikutnya &raquo;</a></li>{{end}}
+      </ul>
+    </nav>
+    {{end}}
+  </div>
+</div>
+{{end}}

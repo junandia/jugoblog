@@ -1,0 +1,103 @@
+{{define "content"}}
+<div class="content-header px-0 pt-0"><h1 class="m-0">Profil &amp; Keamanan</h1></div>
+
+<div class="card card-outline card-junandia">
+  <div class="card-header"><h3 class="card-title"><i class="fas fa-user mr-1"></i>Akun Saya</h3></div>
+  <div class="card-body">
+    <dl class="row mb-0">
+      <dt class="col-sm-3">Nama</dt><dd class="col-sm-9">{{.ProfileUser.DisplayName}}</dd>
+      <dt class="col-sm-3">Username</dt><dd class="col-sm-9">{{.ProfileUser.Username}}</dd>
+      <dt class="col-sm-3">Email</dt><dd class="col-sm-9">{{.ProfileUser.Email}}</dd>
+      <dt class="col-sm-3">Peran</dt><dd class="col-sm-9">{{.ProfileUser.Role}}</dd>
+    </dl>
+  </div>
+</div>
+
+{{if .RecoveryIsNew}}
+<div class="card card-outline card-warning">
+  <div class="card-header"><h3 class="card-title"><i class="fas fa-key mr-1"></i>Kode Pemulihan — Simpan Sekarang</h3></div>
+  <div class="card-body">
+    <div class="alert alert-warning"><i class="fas fa-exclamation-triangle mr-1"></i>
+      Kode ini <strong>hanya ditampilkan sekali ini</strong> dan tidak bisa dilihat lagi.
+      Simpan di tempat aman (pengelola password / catatan kertas). Tiap kode hanya bisa
+      dipakai <strong>satu kali</strong> untuk login bila HP/aplikasi authenticator hilang.</div>
+    <div class="row">
+      {{range .RecoveryCodes}}<div class="col-sm-6 col-md-4 mb-2"><code class="d-block text-center border rounded py-2" style="font-size:1.05rem">{{.}}</code></div>{{end}}
+    </div>
+  </div>
+</div>
+{{end}}
+
+<div class="card card-outline card-junandia">
+  <div class="card-header"><h3 class="card-title"><i class="fas fa-shield-alt mr-1"></i>Autentikasi Dua Faktor (2FA)</h3></div>
+  <div class="card-body">
+    {{if .TOTPEnabled}}
+      <p><span class="badge badge-success">Aktif</span>
+      Sejak {{tanggalWaktu .TOTPEnabledAt}}. Login berikutnya meminta password
+      <em>dan</em> kode 6 digit dari aplikasi authenticator (Google Authenticator,
+      Authy, dll) atau satu kode pemulihan.</p>
+      <p class="text-muted">Kode pemulihan tersisa: <strong>{{.RecoveryLeft}}</strong> dari 10.</p>
+
+      <div class="row">
+        <div class="col-lg-6">
+          <h5>Buat Ulang Kode Pemulihan</h5>
+          <p class="text-muted">Kode lama langsung tidak berlaku. Wajib password + kode saat ini.</p>
+          <form method="post" action="/admin/profile/2fa/recovery">
+            <input type="hidden" name="csrf" value="{{.CSRF}}">
+            <div class="form-group"><label>Password</label>
+              <input type="password" name="password" class="form-control" required autocomplete="current-password"></div>
+            <div class="form-group"><label>Kode 2FA / pemulihan</label>
+              <input name="code" class="form-control" required autocomplete="one-time-code" placeholder="123456 atau XXXX-XXXX-XXXX"></div>
+            <button type="submit" class="btn btn-outline-primary"><i class="fas fa-sync mr-1"></i>Buat Kode Pemulihan Baru</button>
+          </form>
+        </div>
+        <div class="col-lg-6">
+          <h5>Matikan 2FA</h5>
+          <p class="text-muted">Login kembali hanya memakai password. Wajib password + kode saat ini.</p>
+          <form method="post" action="/admin/profile/2fa/disable" data-confirm="Matikan 2FA untuk akun ini?">
+            <input type="hidden" name="csrf" value="{{.CSRF}}">
+            <div class="form-group"><label>Password</label>
+              <input type="password" name="password" class="form-control" required autocomplete="current-password"></div>
+            <div class="form-group"><label>Kode 2FA / pemulihan</label>
+              <input name="code" class="form-control" required autocomplete="one-time-code" placeholder="123456 atau XXXX-XXXX-XXXX"></div>
+            <button type="submit" class="btn btn-outline-danger"><i class="fas fa-power-off mr-1"></i>Matikan 2FA</button>
+          </form>
+        </div>
+      </div>
+    {{else if .PendingSecret}}
+      <p><span class="badge badge-warning">Penyiapan</span>
+      Pindai QR ini dengan aplikasi authenticator, lalu masukkan kode 6 digit yang
+      muncul untuk mengaktifkan. 2FA <strong>belum aktif</strong> sebelum kode pertama
+      terverifikasi, dan secret ini kedaluwarsa dalam 10 menit.</p>
+      <div class="row">
+        <div class="col-md-4 text-center">
+          {{if .PendingQR}}<img src="{{.PendingQR}}" alt="QR code penyiapan 2FA" width="220" height="220" class="border rounded p-2 bg-white">{{end}}
+        </div>
+        <div class="col-md-8">
+          <p class="mb-1">Tidak bisa memindai? Masukkan secret ini manual di aplikasi authenticator:</p>
+          <p><code class="d-inline-block border rounded px-3 py-2" style="font-size:1.05rem;word-break:break-all">{{.PendingSecret}}</code></p>
+          <form method="post" action="/admin/profile/2fa/verify">
+            <input type="hidden" name="csrf" value="{{.CSRF}}">
+            <div class="form-group" style="max-width:260px"><label>Kode 6 digit dari aplikasi</label>
+              <input name="code" class="form-control" required inputmode="numeric" autocomplete="one-time-code" placeholder="123456" autofocus></div>
+            <button type="submit" class="btn btn-junandia"><i class="fas fa-check mr-1"></i>Verifikasi &amp; Aktifkan</button>
+          </form>
+          <form method="post" action="/admin/profile/2fa/cancel" class="mt-2">
+            <input type="hidden" name="csrf" value="{{.CSRF}}">
+            <button type="submit" class="btn btn-link text-danger px-0">Batalkan penyiapan</button>
+          </form>
+        </div>
+      </div>
+    {{else}}
+      <p><span class="badge badge-secondary">Belum aktif</span>
+      Dengan 2FA, login meminta password <em>dan</em> kode 6 digit dari aplikasi
+      authenticator di HP (Google Authenticator, Authy, dll), jadi password yang
+      bocor saja tidak cukup untuk masuk.</p>
+      <form method="post" action="/admin/profile/2fa/start">
+        <input type="hidden" name="csrf" value="{{.CSRF}}">
+        <button type="submit" class="btn btn-junandia"><i class="fas fa-shield-alt mr-1"></i>Mulai Aktifkan 2FA</button>
+      </form>
+    {{end}}
+  </div>
+</div>
+{{end}}

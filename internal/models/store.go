@@ -512,12 +512,16 @@ func (s *Store) UserByUsername(ctx context.Context, username string) (User, erro
 		return User{}, err
 	}
 	var u User
+	var enabledAt sql.NullTime
 	err := s.DB.QueryRowContext(ctx,
-		`SELECT id, username, email, password_hash, display_name, slug, COALESCE(bio,''), role
+		`SELECT id, username, email, password_hash, display_name, slug, COALESCE(bio,''), role, totp_enabled_at
 		 FROM users WHERE username=?`, username).
-		Scan(&u.ID, &u.Username, &u.Email, &u.PasswordHash, &u.DisplayName, &u.Slug, &u.Bio, &u.Role)
+		Scan(&u.ID, &u.Username, &u.Email, &u.PasswordHash, &u.DisplayName, &u.Slug, &u.Bio, &u.Role, &enabledAt)
 	if errors.Is(err, sql.ErrNoRows) {
 		return User{}, ErrPostNotFound
+	}
+	if enabledAt.Valid {
+		u.TOTPEnabledAt = enabledAt.Time
 	}
 	return u, err
 }
@@ -577,13 +581,17 @@ func (s *Store) UserBySession(ctx context.Context, id string) (User, error) {
 		return User{}, err
 	}
 	var u User
+	var enabledAt sql.NullTime
 	err := s.DB.QueryRowContext(ctx,
-		`SELECT u.id, u.username, u.email, u.display_name, u.slug, COALESCE(u.bio,''), u.role
+		`SELECT u.id, u.username, u.email, u.display_name, u.slug, COALESCE(u.bio,''), u.role, u.totp_enabled_at
 		 FROM sessions s JOIN users u ON u.id=s.user_id
 		 WHERE s.id=? AND s.expires_at>?`, id, s.now()).
-		Scan(&u.ID, &u.Username, &u.Email, &u.DisplayName, &u.Slug, &u.Bio, &u.Role)
+		Scan(&u.ID, &u.Username, &u.Email, &u.DisplayName, &u.Slug, &u.Bio, &u.Role, &enabledAt)
 	if errors.Is(err, sql.ErrNoRows) {
 		return User{}, ErrPostNotFound
+	}
+	if enabledAt.Valid {
+		u.TOTPEnabledAt = enabledAt.Time
 	}
 	return u, err
 }

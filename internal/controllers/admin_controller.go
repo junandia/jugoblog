@@ -27,7 +27,9 @@ func (a *App) LoginForm(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/admin/", http.StatusSeeOther)
 		return
 	}
-	a.render(w, "login", loginData{Page: a.page(w, r, "Login Admin — JuGoBlog")}, http.StatusOK)
+	p := a.page(w, r, "Login Admin — JuGoBlog")
+	p.Error = r.URL.Query().Get("error")
+	a.render(w, "login", loginData{Page: p}, http.StatusOK)
 }
 
 func (a *App) Login(w http.ResponseWriter, r *http.Request) {
@@ -42,27 +44,29 @@ func (a *App) Login(w http.ResponseWriter, r *http.Request) {
 	user, err := a.Store.UserByUsername(r.Context(), username)
 	if err != nil || bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(password)) != nil {
 		a.limiter.recordFail(r, username)
+		a.audit(r, models.User{}, username, "login.failed", "user", 0, username, "username/password salah")
 		p := a.page(w, r, "Login Admin — JuGoBlog")
 		p.Error = "Username atau password salah."
 		a.render(w, "login", loginData{Page: p}, http.StatusUnauthorized)
 		return
 	}
+	if user.TOTPEnabled() {
+		// Sesi penuh belum dibuat: lanjut verifikasi kode 2FA.
+		// Limiter tidak di-reset supaya kegagalan kode tetap terhitung.
+		a.startLoginChallenge(w, r, user)
+		return
+	}
 	a.limiter.reset(r, username)
-	sessionID := randomHex(32)
-	expires := time.Now().Add(7 * 24 * time.Hour)
-	if err := a.Store.CreateSession(r.Context(), sessionID, user.ID, expires); err != nil {
+	if err := a.createSession(w, r, user); err != nil {
 		a.serverError(w, "buat session", err)
 		return
 	}
-	http.SetCookie(w, &http.Cookie{
-		Name: sessionCookie, Value: sessionID, Path: "/",
-		HttpOnly: true, SameSite: http.SameSiteLaxMode, Secure: isHTTPS(r),
-		MaxAge: 7 * 24 * 3600,
-	})
+	a.audit(r, user, "", "login.success", "user", user.ID, user.Username, "login password (tanpa 2FA)")
 	http.Redirect(w, r, "/admin/", http.StatusSeeOther)
 }
 
 func (a *App) Logout(w http.ResponseWriter, r *http.Request) {
+	a.auditCurrent(r, "logout", "user", 0, "", "")
 	if c, err := r.Cookie(sessionCookie); err == nil {
 		_ = a.Store.DeleteSession(r.Context(), c.Value)
 	}
@@ -213,6 +217,7 @@ func (a *App) SavePost(w http.ResponseWriter, r *http.Request) {
 		}
 		post = existing
 	}
+	prevStatus := post.Status
 	post.Title = strings.TrimSpace(r.FormValue("title"))
 	post.Slug = models.Slugify(r.FormValue("slug"))
 	if post.Slug == "" {
@@ -284,6 +289,7 @@ func (a *App) SavePost(w http.ResponseWriter, r *http.Request) {
 				post.FeaturedImageAlt = alt
 				if alt != media.AltText {
 					_ = a.Store.UpdateMediaAlt(r.Context(), media.ID, alt)
+					a.auditCurrent(r, "media.alt_update", "media", media.ID, media.FileName, "alt: "+alt)
 				}
 			} else {
 				post.FeaturedImageAlt = media.AltText
@@ -293,6 +299,7 @@ func (a *App) SavePost(w http.ResponseWriter, r *http.Request) {
 		alt := strings.TrimSpace(r.FormValue("featured_alt"))
 		if alt != post.FeaturedImageAlt {
 			_ = a.Store.UpdateMediaAlt(r.Context(), post.FeaturedImageID, alt)
+			a.auditCurrent(r, "media.alt_update", "media", post.FeaturedImageID, post.Title, "alt: "+alt)
 			post.FeaturedImageAlt = alt
 		}
 	}
@@ -309,7 +316,15 @@ func (a *App) SavePost(w http.ResponseWriter, r *http.Request) {
 		a.renderPostForm(w, r, post, msg, http.StatusUnprocessableEntity)
 		return
 	}
-	_ = savedID
+	if id == 0 {
+		a.auditCurrent(r, "post.create", "post", savedID, post.Title, "status: "+post.Status+", slug: "+post.Slug)
+	} else {
+		a.auditCurrent(r, "post.update", "post", savedID, post.Title,
+			"status: "+prevStatus+" -> "+post.Status+", slug: "+post.Slug)
+	}
+	if post.Status == "published" && prevStatus != "published" {
+		a.auditCurrent(r, "post.publish", "post", savedID, post.Title, "slug: "+post.Slug)
+	}
 	http.Redirect(w, r, "/admin/posts?flash=Artikel+tersimpan", http.StatusSeeOther)
 }
 
@@ -384,6 +399,10 @@ func (a *App) saveUpload(r *http.Request, file io.Reader, name string, size int6
 		MimeType: mime, FileSize: int64(len(data)),
 		Width: hasil.Width, Height: hasil.Height, AltText: alt,
 	}, user.ID)
+	if err == nil {
+		a.audit(r, user, "", "media.upload", "media", mediaID, fileName,
+			mime+", "+strconv.FormatInt(int64(len(data)), 10)+" byte")
+	}
 	return mediaID, url, err
 }
 
@@ -408,10 +427,12 @@ func (a *App) DeletePostForm(w http.ResponseWriter, r *http.Request) {
 
 func (a *App) DeletePost(w http.ResponseWriter, r *http.Request) {
 	id, _ := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	existing, _ := a.Store.GetPostAdmin(r.Context(), id)
 	if err := a.Store.DeletePost(r.Context(), id); err != nil {
 		a.serverError(w, "hapus artikel", err)
 		return
 	}
+	a.auditCurrent(r, "post.delete", "post", id, existing.Title, "slug: "+existing.Slug)
 	http.Redirect(w, r, "/admin/posts?flash=Artikel+dihapus", http.StatusSeeOther)
 }
 
@@ -435,38 +456,80 @@ func (a *App) Taxonomy(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *App) CreateCategory(w http.ResponseWriter, r *http.Request) {
-	err := a.Store.SaveCategory(r.Context(), models.Category{
+	cat := models.Category{
 		Name:        strings.TrimSpace(r.FormValue("name")),
 		Slug:        models.Slugify(r.FormValue("slug")),
 		Description: strings.TrimSpace(r.FormValue("description")),
-	})
-	if err != nil {
+	}
+	if cat.Slug == "" {
+		cat.Slug = models.Slugify(cat.Name)
+	}
+	if err := a.Store.SaveCategory(r.Context(), cat); err != nil {
 		http.Error(w, "gagal tambah kategori: "+err.Error(), http.StatusUnprocessableEntity)
 		return
 	}
+	var catID int64
+	if cats, err := a.Store.Categories(r.Context()); err == nil {
+		for _, c := range cats {
+			if c.Slug == cat.Slug {
+				catID = c.ID
+			}
+		}
+	}
+	a.auditCurrent(r, "category.create", "category", catID, cat.Name, "slug: "+cat.Slug)
 	http.Redirect(w, r, "/admin/taxonomy?flash=Kategori+ditambah", http.StatusSeeOther)
 }
 
 func (a *App) DeleteCategory(w http.ResponseWriter, r *http.Request) {
 	id, _ := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	label := ""
+	if cats, err := a.Store.Categories(r.Context()); err == nil {
+		for _, c := range cats {
+			if c.ID == id {
+				label = c.Name
+			}
+		}
+	}
 	_ = a.Store.DeleteCategory(r.Context(), id)
+	a.auditCurrent(r, "category.delete", "category", id, label, "")
 	http.Redirect(w, r, "/admin/taxonomy?flash=Kategori+dihapus", http.StatusSeeOther)
 }
 
 func (a *App) CreateTag(w http.ResponseWriter, r *http.Request) {
-	err := a.Store.SaveTag(r.Context(), models.Tag{
+	tag := models.Tag{
 		Name: strings.TrimSpace(r.FormValue("name")),
 		Slug: models.Slugify(r.FormValue("slug")),
-	})
-	if err != nil {
+	}
+	if tag.Slug == "" {
+		tag.Slug = models.Slugify(tag.Name)
+	}
+	if err := a.Store.SaveTag(r.Context(), tag); err != nil {
 		http.Error(w, "gagal tambah tag: "+err.Error(), http.StatusUnprocessableEntity)
 		return
 	}
+	var tagID int64
+	if tags, err := a.Store.Tags(r.Context()); err == nil {
+		for _, t := range tags {
+			if t.Slug == tag.Slug {
+				tagID = t.ID
+			}
+		}
+	}
+	a.auditCurrent(r, "tag.create", "tag", tagID, tag.Name, "slug: "+tag.Slug)
 	http.Redirect(w, r, "/admin/taxonomy?flash=Tag+ditambah", http.StatusSeeOther)
 }
 
 func (a *App) DeleteTag(w http.ResponseWriter, r *http.Request) {
 	id, _ := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	label := ""
+	if tags, err := a.Store.Tags(r.Context()); err == nil {
+		for _, t := range tags {
+			if t.ID == id {
+				label = t.Name
+			}
+		}
+	}
 	_ = a.Store.DeleteTag(r.Context(), id)
+	a.auditCurrent(r, "tag.delete", "tag", id, label, "")
 	http.Redirect(w, r, "/admin/taxonomy?flash=Tag+dihapus", http.StatusSeeOther)
 }

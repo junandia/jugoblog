@@ -75,8 +75,13 @@ Sudah ada di kode:
   image tervalidasi tipe/ukuran + alt text, pilihan author per artikel,
   media library (`/admin/media`: upload, edit alt, hapus, picker
   featured image) dengan turunan WebP + thumbnail otomatis dan
-  `<picture>` WebP di frontend, serta revisi artikel (snapshot sebelum
-  tiap update editor, maks 20, lihat + restore satu klik).
+  `<picture>` WebP di frontend, revisi artikel (snapshot sebelum
+  tiap update editor, maks 20, lihat + restore satu klik), **2FA TOTP**
+  per akun (`/admin/profile`: QR otpauth server-side, kode pemulihan
+  sekali pakai tampil sekali, anti-replay; login ber-2FA lewat halaman
+  kode terpisah) dan **audit log** (`/admin/audit`, khusus admin: filter
+  aksi, pencarian, paginasi) yang mencatat login, artikel, media,
+  kategori/tag, keamanan akun, dan sistem.
 - **SEO per artikel** — meta title, meta description, frasa kunci, OG
   image, canonical; ter-render di `<head>`.
 - **Sitemap, robots, ads, RSS** — `/sitemap.xml` dari artikel published,

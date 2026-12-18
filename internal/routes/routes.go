@@ -45,6 +45,8 @@ func New(app *controllers.App) http.Handler {
 	}
 	mux.HandleFunc("GET /admin/login", app.LoginForm)
 	mux.HandleFunc("POST /admin/login", app.RequireCSRF(app.Login))
+	mux.HandleFunc("GET /admin/login/2fa", app.Login2FAForm)
+	mux.HandleFunc("POST /admin/login/2fa", app.RequireCSRF(app.Login2FA))
 	mux.HandleFunc("POST /admin/logout", admin(app.Logout))
 	mux.HandleFunc("GET /admin/{$}", admin(app.Dashboard))
 	mux.HandleFunc("GET /admin", func(w http.ResponseWriter, r *http.Request) {
@@ -68,6 +70,13 @@ func New(app *controllers.App) http.Handler {
 	mux.HandleFunc("POST /admin/categories/{id}/delete", admin(app.DeleteCategory))
 	mux.HandleFunc("POST /admin/tags", admin(app.CreateTag))
 	mux.HandleFunc("POST /admin/tags/{id}/delete", admin(app.DeleteTag))
+	mux.HandleFunc("GET /admin/profile", admin(app.Profile))
+	mux.HandleFunc("POST /admin/profile/2fa/start", admin(app.StartTOTPSetup))
+	mux.HandleFunc("POST /admin/profile/2fa/verify", admin(app.VerifyTOTPSetup))
+	mux.HandleFunc("POST /admin/profile/2fa/cancel", admin(app.CancelTOTPSetup))
+	mux.HandleFunc("POST /admin/profile/2fa/disable", admin(app.DisableTOTP))
+	mux.HandleFunc("POST /admin/profile/2fa/recovery", admin(app.RegenerateRecoveryCodes))
+	mux.HandleFunc("GET /admin/audit", admin(app.AuditLog))
 	mux.HandleFunc("GET /admin/system", admin(app.System))
 	mux.HandleFunc("POST /admin/system/check-update", admin(app.CheckUpdate))
 	mux.HandleFunc("POST /admin/system/refresh", admin(app.RefreshInstall))

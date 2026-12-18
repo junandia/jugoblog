@@ -1,0 +1,19 @@
+{{define "content"}}
+<div class="card">
+  <div class="card-body login-card-body">
+    <p class="login-box-msg"><i class="fas fa-shield-alt mr-1"></i>Verifikasi dua faktor<br>
+      <small class="text-muted">Password benar. Masukkan kode 6 digit dari aplikasi
+      authenticator, atau satu kode pemulihan.</small></p>
+    <form method="post" action="/admin/login/2fa">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <div class="input-group mb-3">
+        <input name="code" class="form-control" placeholder="123456 atau XXXX-XXXX-XXXX"
+               required autocomplete="one-time-code" autofocus>
+        <div class="input-group-append"><div class="input-group-text"><span class="fas fa-key"></span></div></div>
+      </div>
+      <button type="submit" class="btn btn-junandia btn-block"><i class="fas fa-check mr-1"></i>Verifikasi</button>
+    </form>
+    <p class="mt-3 mb-0 text-center"><a href="/admin/login">&larr; Login ulang</a></p>
+  </div>
+</div>
+{{end}}
