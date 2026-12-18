@@ -149,8 +149,11 @@ type Post struct {
 	OGImageID        int64
 	OGImageURL       string
 	Tags             []Tag
-	CreatedAt        time.Time
-	UpdatedAt        time.Time
+	// Snippet potongan hasil pencarian: HTML aman (teks ter-escape +
+	// <mark> kata cocok), hanya terisi pada hasil SearchPostsPage.
+	Snippet   string
+	CreatedAt time.Time
+	UpdatedAt time.Time
 }
 
 // VisibleAt melaporkan apakah artikel tampil publik pada waktu now:

@@ -8,6 +8,7 @@ import (
 	"html/template"
 	"log"
 	"net/http"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -218,6 +219,7 @@ func (a *App) latestPosts(r *http.Request, excludeSlug string, limit int) []mode
 type postData struct {
 	Page
 	Post    models.Post
+	TOC     []tocEntry // terisi hanya bila heading h2/h3 >= 3
 	Related []models.Post
 	Latest  []models.Post
 }
@@ -264,9 +266,20 @@ func (a *App) ShowPost(w http.ResponseWriter, r *http.Request) {
 	}
 	p.OGType = "article"
 	p.JSONLD = a.postJSONLD(post, p.Canonical, p.MetaDescription)
-	related, _ := a.Store.RelatedPosts(r.Context(), post, 3)
+	// Daftar Isi otomatis: anchor id unik ke h2/h3; kotak TOC hanya
+	// tampil bila heading >= 3. Artikel dummy (paragraf tanpa
+	// ContentHTML) tidak punya TOC.
+	var toc []tocEntry
+	if post.ContentHTML != "" {
+		processed, entries := processTOC(post.ContentHTML)
+		post.ContentHTML = processed
+		if len(entries) >= minTOCHeadings {
+			toc = entries
+		}
+	}
+	related, _ := a.Store.RelatedPosts(r.Context(), post, 4)
 	a.render(w, "post", postData{
-		Page: p, Post: post, Related: related,
+		Page: p, Post: post, TOC: toc, Related: related,
 		Latest: a.latestPosts(r, post.Slug, 5),
 	}, http.StatusOK)
 }
@@ -309,18 +322,25 @@ func (a *App) RedirectToSlash(w http.ResponseWriter, r *http.Request) {
 
 type searchData struct {
 	Page
-	Query  string
-	Posts  []models.Post
-	Latest []models.Post
+	Query       string
+	Posts       []models.Post
+	Total       int
+	CurrentPage int
+	TotalPages  int
+	PrevPage    int // 0 bila tidak ada
+	NextPage    int // 0 bila tidak ada
+	Latest      []models.Post
 }
 
-// Search pencarian sederhana /cari/?q=judul (judul/excerpt/isi).
+// Search pencarian full-text /cari/?q=kata&page=2 (10 hasil/halaman,
+// urut relevansi; kata pendek/stopword lewat fallback LIKE).
 func (a *App) Search(w http.ResponseWriter, r *http.Request) {
 	q := strings.TrimSpace(r.URL.Query().Get("q"))
 	if len(q) > 100 {
 		q = q[:100]
 	}
-	posts, err := a.Store.SearchPosts(r.Context(), q, 30)
+	pageNum, _ := strconv.Atoi(r.URL.Query().Get("page"))
+	res, err := a.Store.SearchPostsPage(r.Context(), q, pageNum, 10)
 	if err != nil {
 		a.serverError(w, "pencarian", err)
 		return
@@ -332,9 +352,18 @@ func (a *App) Search(w http.ResponseWriter, r *http.Request) {
 	p := a.page(w, r, title)
 	p.NoIndex = true // halaman hasil pencarian tidak diindeks
 	p.MetaDescription = "Cari artikel di " + a.Cfg.SiteTitle + "."
-	a.render(w, "search", searchData{
-		Page: p, Query: q, Posts: posts, Latest: a.latestPosts(r, "", 5),
-	}, http.StatusOK)
+	data := searchData{
+		Page: p, Query: q, Posts: res.Posts, Total: res.Total,
+		CurrentPage: res.Page, TotalPages: res.TotalPages,
+		Latest: a.latestPosts(r, "", 5),
+	}
+	if res.Page > 1 {
+		data.PrevPage = res.Page - 1
+	}
+	if res.Page < res.TotalPages {
+		data.NextPage = res.Page + 1
+	}
+	a.render(w, "search", data, http.StatusOK)
 }
 
 type notFoundData struct {

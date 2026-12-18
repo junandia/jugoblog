@@ -57,7 +57,7 @@ Sudah ada di kode:
   author/tanggal/kategori, featured image + alt/caption, share
   WhatsApp/Telegram/Facebook/X/salin link, artikel terkait, slot iklan
   placeholder non-aktif (tanpa kode AdSense live), arsip
-  kategori/tag/author, pencarian sederhana `/cari/?q=`, footer
+  kategori/tag/author, pencarian `/cari/?q=`, footer
   tentang/kontak/privasi/disclaimer, responsif mobile. Mode staging
   (`APP_ENV=staging`) otomatis noindex: meta robots, `X-Robots-Tag`,
   dan robots.txt disallow.
@@ -86,6 +86,13 @@ Sudah ada di kode:
   image, canonical; ter-render di `<head>`.
 - **Sitemap, robots, ads, RSS** — `/sitemap.xml` dari artikel published,
   `/robots.txt`, `/ads.txt`, dan `/feed/`.
+- **Pencarian full-text, artikel terkait, daftar isi** — `/cari/`
+  memakai indeks FULLTEXT MariaDB (migration 0006) urut relevansi
+  dengan fallback LIKE untuk kata pendek/stopword, snippet
+  ter-highlight `<mark>` yang aman XSS, dan paginasi 10/halaman;
+  artikel terkait maks 4 berskor kategori + tag + kemiripan judul;
+  kotak Daftar Isi otomatis dari heading h2/h3 (>= 3 heading,
+  anchor unik, CSS saja tanpa JavaScript).
 - **Structured data & sitemap gambar** — JSON-LD schema.org otomatis
   (`WebSite`+`SearchAction`, `BlogPosting`, `WebPage`, `CollectionPage`,
   `BreadcrumbList`, `FAQPage` hanya untuk pola tanya-jawab yang jelas)

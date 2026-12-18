@@ -228,3 +228,19 @@ img { max-width: 100%; }
 /* <picture> WebP featured image: wrapper transparan terhadap layout */
 .hero-thumb picture, .highlight-thumb picture, .thumb picture { display: contents; }
 .featured-figure picture { display: block; }
+
+/* Daftar Isi (TOC) otomatis + anchor heading: CSS saja, tanpa JS.
+   scroll-behavior smooth sudah di html; scroll-margin-top menjaga
+   heading tidak tertutup header lengket saat lompat anchor. */
+.toc { background: #f0fdfa; border: 1px solid #99f6e4; border-radius: var(--radius); padding: 14px 18px; margin: 0 0 20px; }
+.toc-title { margin: 0 0 8px; font-weight: 700; color: var(--navy); }
+.toc-list { margin: 0; padding-left: 1.2rem; }
+.toc-item { margin-bottom: .3rem; }
+.toc-h3 { margin-left: 1.1rem; font-size: .94rem; }
+.post-content h2, .post-content h3 { scroll-margin-top: 90px; }
+
+/* Snippet pencarian + paginasi hasil */
+.card-excerpt mark { background: #fef08a; color: inherit; padding: 0 .1rem; border-radius: 2px; }
+.pagination { display: flex; align-items: center; gap: 14px; margin-top: 22px; }
+.page-link { font-weight: 600; }
+.page-current { color: var(--muted); font-size: .92rem; }

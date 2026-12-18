@@ -99,7 +99,7 @@
     {{if .CategoryName}}<a class="chip" href="/kategori/{{.CategorySlug}}/">{{.CategoryName}}</a>{{end}}
     <h3 class="card-title"><a href="/{{.Slug}}/">{{.Title}}</a></h3>
     <p class="meta">{{tanggal .PublishedAt}}{{if .AuthorName}} · {{.AuthorName}}{{end}}</p>
-    {{if .Excerpt}}<p class="card-excerpt">{{.Excerpt}}</p>{{end}}
+    {{if .Snippet}}<p class="card-excerpt">{{safeHTML .Snippet}}</p>{{else if .Excerpt}}<p class="card-excerpt">{{.Excerpt}}</p>{{end}}
   </div>
 </article>
 {{end}}

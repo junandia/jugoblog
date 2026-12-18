@@ -38,6 +38,16 @@
 
     {{template "adslot" .}}
 
+    {{if .TOC}}
+    <nav class="toc" aria-label="Daftar Isi">
+      <p class="toc-title">Daftar Isi</p>
+      <ol class="toc-list">
+        {{range .TOC}}<li class="toc-item toc-h{{.Level}}"><a href="#{{.ID}}">{{.Text}}</a></li>
+        {{end}}
+      </ol>
+    </nav>
+    {{end}}
+
     {{if .Post.ContentHTML}}
     <div class="post-content">{{safeHTML .Post.ContentHTML}}</div>
     {{else}}

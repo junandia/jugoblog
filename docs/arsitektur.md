@@ -61,6 +61,42 @@ robots.txt mengumumkan kedua sitemap; mode noindex (staging) tetap
 `Disallow: /` tanpa menyebut sitemap. Sitemap news dan RSS per
 kategori belum dikerjakan.
 
+## Pencarian, artikel terkait, daftar isi
+
+Pencarian `/cari/?q=&page=` (10 hasil/halaman, total + prev/next,
+`q` dipertahankan) memakai indeks FULLTEXT `ft_posts_search`
+(migration 0006) pada `posts(title, excerpt, content)`:
+`MATCH ... AGAINST (? IN NATURAL LANGUAGE MODE)`, urut relevansi
+lalu terbaru. Token < 3 huruf tidak masuk indeks MariaDB
+(`innodb_ft_min_token_size` default 3) dan stopword bawaan juga
+tidak, jadi token pendek dicari `LIKE` substring (syarat tambahan
+bila dicampur token panjang) dan frasa utuh selalu ikut sebagai
+jalur `LIKE` cadangan — kata stopword/substring tetap ketemu.
+Mode natural language membuat operator boolean di query tidak
+berarti khusus. Tiap hasil menampilkan snippet di sekitar kata
+cocok dengan `<mark>`; teks di-escape per segmen sebelum mark
+disisipkan, jadi konten/query tidak bisa menyisipkan markup.
+Migration 0006 memakai `ADD FULLTEXT INDEX IF NOT EXISTS`: aman di
+database fresh maupun existing, termasuk bila indeks bernama sama
+sudah dibuat manual (statement dilewati, runner tetap mencatat
+0006 di `schema_migrations`); indeks manual bernama lain tetap
+berdampingan dan query memakai `ft_posts_search`.
+
+Artikel terkait di bawah artikel: maks 4, satu query berskor —
+kategori sama 3, tag sama 2 per tag, kemiripan full-text judul
+artikel ini dijepit maks 3 — hanya post tampil publik, bukan diri
+sendiri/draft/page, urut skor lalu terbaru. Bila yang berkait
+(skor > 0) kurang dari 4, sisanya diisi artikel terbaru lain agar
+layout tetap hidup; yang benar-benar berkait selalu di depan.
+Sidebar tetap berlabel jujur "Terbaru" (belum ada view count).
+
+Daftar Isi otomatis: heading `h2`/`h3` konten diberi anchor `id`
+unik dari slug teksnya (duplikat `-2`, `-3`; `id` existing
+dihormati), kotak "Daftar Isi" tampil bila heading >= 3 dengan
+indentasi `h3`. Murni server + CSS (`scroll-behavior: smooth`,
+`scroll-margin-top` pada heading), tanpa JavaScript. Artikel tanpa
+heading tidak menampilkan TOC.
+
 ## Database & migration
 
 Tabel inti: `users` (termasuk kolom 2FA `totp_secret`, `totp_enabled_at`,

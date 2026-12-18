@@ -8,10 +8,17 @@
         <input type="search" name="q" value="{{.Query}}" placeholder="Kata kunci artikel" aria-label="Cari artikel" autofocus>
         <button type="submit">Cari</button>
       </form>
-      {{if .Query}}<p class="meta">{{len .Posts}} artikel ditemukan</p>{{end}}
+      {{if .Query}}<p class="meta">{{.Total}} artikel ditemukan{{if gt .TotalPages 1}} · halaman {{.CurrentPage}} dari {{.TotalPages}}{{end}}</p>{{end}}
     </header>
     {{if .Posts}}
     <div class="card-grid">{{range .Posts}}{{template "card" .}}{{end}}</div>
+    {{if gt .TotalPages 1}}
+    <nav class="pagination" aria-label="Halaman hasil pencarian">
+      {{if .PrevPage}}<a class="page-link" href="/cari/?q={{.Query | urlquery}}&amp;page={{.PrevPage}}">‹ Sebelumnya</a>{{end}}
+      <span class="page-current" aria-current="page">{{.CurrentPage}} / {{.TotalPages}}</span>
+      {{if .NextPage}}<a class="page-link" href="/cari/?q={{.Query | urlquery}}&amp;page={{.NextPage}}">Berikutnya ›</a>{{end}}
+    </nav>
+    {{end}}
     {{else if .Query}}
     <p class="empty">Tidak ada artikel yang cocok dengan “{{.Query}}”. Coba kata kunci lain, atau lihat artikel terbaru di samping.</p>
     {{else}}

@@ -62,16 +62,19 @@ const postJoins = `FROM posts p
 const visibleWhere = `((p.status='published' AND (p.published_at IS NULL OR p.published_at<=?))
 	OR (p.status='scheduled' AND p.published_at IS NOT NULL AND p.published_at<=?))`
 
-func scanPost(rows interface{ Scan(...any) error }) (Post, error) {
+// scanPost memindai kolom postColumns; extra untuk kolom tambahan
+// di akhir SELECT (mis. skor artikel terkait).
+func scanPost(rows interface{ Scan(...any) error }, extra ...any) (Post, error) {
 	var p Post
 	var published sql.NullTime
-	err := rows.Scan(&p.ID, &p.AuthorID, &p.AuthorName, &p.AuthorSlug,
+	dests := []any{&p.ID, &p.AuthorID, &p.AuthorName, &p.AuthorSlug,
 		&p.CategoryID, &p.CategorySlug, &p.CategoryName,
 		&p.Type, &p.Title, &p.Slug, &p.Excerpt, &p.ContentHTML, &p.Status,
 		&published, &p.FeaturedImageID, &p.FeaturedImageURL,
 		&p.FeaturedImageWebPURL, &p.FeaturedImageThumbURL, &p.FeaturedImageAlt,
 		&p.MetaTitle, &p.MetaDescription, &p.FocusKeyword, &p.CanonicalURL,
-		&p.OGImageID, &p.OGImageURL, &p.CreatedAt, &p.UpdatedAt)
+		&p.OGImageID, &p.OGImageURL, &p.CreatedAt, &p.UpdatedAt}
+	err := rows.Scan(append(dests, extra...)...)
 	if published.Valid {
 		p.PublishedAt = published.Time
 	}
@@ -718,75 +721,4 @@ func (s *Store) PublicPages(ctx context.Context) ([]Post, error) {
 	return s.queryPosts(ctx,
 		"p.type='page' AND "+visibleWhere+" ORDER BY p.title ASC",
 		now, now)
-}
-
-// RelatedPosts artikel terkait: kategori sama, tampil publik, bukan
-// artikel itu sendiri. Tanpa kategori / tidak ada yang sekategori,
-// cadangan artikel terbaru lain.
-func (s *Store) RelatedPosts(ctx context.Context, post Post, limit int) ([]Post, error) {
-	if limit <= 0 {
-		limit = 3
-	}
-	if s.DB == nil {
-		var same, other []Post
-		for _, p := range PublishedPosts() {
-			if p.Slug == post.Slug {
-				continue
-			}
-			if post.CategorySlug != "" && p.CategorySlug == post.CategorySlug {
-				same = append(same, p)
-			} else {
-				other = append(other, p)
-			}
-		}
-		out := append(same, other...)
-		if len(out) > limit {
-			out = out[:limit]
-		}
-		return out, nil
-	}
-	now := s.now()
-	if post.CategoryID > 0 {
-		posts, err := s.queryPosts(ctx,
-			"p.type='post' AND p.id<>? AND p.category_id=? AND "+visibleWhere+
-				" ORDER BY p.published_at DESC, p.id DESC LIMIT ?",
-			post.ID, post.CategoryID, now, now, limit)
-		if err != nil || len(posts) > 0 {
-			return posts, err
-		}
-	}
-	return s.queryPosts(ctx,
-		"p.type='post' AND p.id<>? AND "+visibleWhere+
-			" ORDER BY p.published_at DESC, p.id DESC LIMIT ?",
-		post.ID, now, now, limit)
-}
-
-// SearchPosts pencarian sederhana judul/excerpt/isi artikel tampil publik.
-func (s *Store) SearchPosts(ctx context.Context, q string, limit int) ([]Post, error) {
-	q = strings.TrimSpace(q)
-	if q == "" {
-		return nil, nil
-	}
-	if limit <= 0 {
-		limit = 30
-	}
-	if s.DB == nil {
-		needle := strings.ToLower(q)
-		var out []Post
-		for _, p := range PublishedPosts() {
-			hay := strings.ToLower(p.Title + " " + p.Excerpt + " " +
-				strings.Join(p.Content, " ") + " " + p.CategoryName)
-			if strings.Contains(hay, needle) {
-				out = append(out, p)
-			}
-		}
-		return out, nil
-	}
-	esc := strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(q)
-	like := "%" + esc + "%"
-	now := s.now()
-	return s.queryPosts(ctx,
-		"p.type='post' AND (p.title LIKE ? OR p.excerpt LIKE ? OR p.content LIKE ?) AND "+
-			visibleWhere+" ORDER BY p.published_at DESC, p.id DESC LIMIT ?",
-		like, like, like, now, now, limit)
 }

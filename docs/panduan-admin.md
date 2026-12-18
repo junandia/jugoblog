@@ -72,6 +72,18 @@ saat ini sebagai revisi baru, jadi restore sendiri bisa dibatalkan.
 Slug, tipe, author, tanggal terbit, dan tag tidak ikut berubah saat
 restore. Artikel baru dan pembuatan lewat API tidak membuat revisi.
 
+## Daftar isi, pencarian, artikel terkait (otomatis)
+
+Tidak ada pengaturan manual: artikel dengan minimal 3 heading
+**H2/H3** otomatis menampilkan kotak **Daftar Isi** di atas isi
+artikel (klik melompat halus ke heading; H3 menjorok). Pakai
+heading yang jelas supaya daftar isinya enak dibaca. Pencarian
+pengunjung (`/cari/`) mencari judul, ringkasan, dan isi artikel
+terbit urut relevansi — kata sangat pendek (1–2 huruf) tetap bisa
+dicari. Blok **Artikel Terkait** di bawah artikel dipilih otomatis
+dari kategori/tag yang sama dan kemiripan judul (maks 4), jadi
+mengisi kategori + tag yang tepat membuat rekomendasi lebih nyambung.
+
 ## SEO per artikel
 
 Form artikel menyediakan meta title, meta description, frasa kunci fokus,
