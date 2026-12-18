@@ -54,6 +54,7 @@ func New() (*Views, error) {
 		"notfound":          "layout",
 		"search":            "layout",
 		"login":             "login_layout",
+		"install":           "install_layout",
 		"admin_dashboard":   "admin_layout",
 		"admin_posts":       "admin_layout",
 		"admin_post_form":   "admin_layout",

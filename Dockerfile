@@ -45,6 +45,7 @@ COPY --from=build /out/jugoblog /app/jugoblog
 USER app
 
 ENV APP_PORT=8080 \
+    DATA_DIR=/data \
     UPLOAD_DIR=/data/uploads
 
 EXPOSE 8080

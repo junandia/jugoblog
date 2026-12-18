@@ -1,0 +1,177 @@
+{{define "content"}}
+{{if .Success}}
+  <h2><i class="fas fa-check-circle text-success mr-1"></i>Instalasi Selesai</h2>
+  <p><strong>{{.Form.SiteTitle}}</strong> sudah terinstall dan installer sekarang terkunci.
+     Masuk ke panel admin dengan username <strong>{{.AdminUser}}</strong> dan password yang baru Anda buat.</p>
+  <div class="alert alert-warning">
+    <strong>Simpan token API ini sekarang.</strong> Token hanya ditampilkan sekali di halaman ini
+    dan dipakai untuk publikasi otomatis lewat <code>POST /api/posts</code>.
+    <div class="token-box mt-2">{{.APIToken}}</div>
+  </div>
+  <a class="btn btn-junandia btn-lg" href="/admin/login"><i class="fas fa-sign-in-alt mr-1"></i>Masuk ke Admin</a>
+  <a class="btn btn-outline-secondary btn-lg" href="/">Lihat Situs</a>
+
+{{else if eq .Step 1}}
+  <h2>Selamat Datang di JuGoBlog</h2>
+  <p>Sebelum mulai, siapkan database MariaDB/MySQL kosong (atau user yang boleh membuat database).
+     Wizard ini akan menulis file config, menjalankan migration, dan membuat akun admin pertama.</p>
+  <h3 class="h5 mt-4">Cek Kebutuhan</h3>
+  <table class="table table-sm">
+    <tbody>
+    {{range .Requirements}}
+      <tr>
+        <td>{{if .OK}}<i class="fas fa-check-circle text-success"></i>{{else}}<i class="fas fa-times-circle text-danger"></i>{{end}}</td>
+        <td><strong>{{.Name}}</strong></td>
+        <td class="text-muted">{{.Detail}}</td>
+        <td>{{if .OK}}Lolos{{else}}Gagal{{end}}</td>
+      </tr>
+    {{end}}
+    </tbody>
+  </table>
+  <form method="post" action="/install/">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <input type="hidden" name="action" value="step1">
+    <button class="btn btn-junandia btn-lg" type="submit">Mulai Instalasi <i class="fas fa-arrow-right ml-1"></i></button>
+  </form>
+
+{{else if eq .Step 2}}
+  <h2>Koneksi Database</h2>
+  <p>Masukkan detail MariaDB/MySQL. Skema JuGoBlog memakai nama tabel tetap (tanpa prefix).</p>
+  <form method="post" action="/install/">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <div class="form-row">
+      <div class="form-group col-md-8">
+        <label for="db_host">Host Database</label>
+        <input id="db_host" name="db_host" class="form-control" value="{{.Form.DBHost}}" required>
+        <small class="form-text text-muted">Biasanya 127.0.0.1, atau nama container database di Docker.</small>
+      </div>
+      <div class="form-group col-md-4">
+        <label for="db_port">Port</label>
+        <input id="db_port" name="db_port" class="form-control" value="{{.Form.DBPort}}" required inputmode="numeric">
+      </div>
+    </div>
+    <div class="form-group">
+      <label for="db_name">Nama Database</label>
+      <input id="db_name" name="db_name" class="form-control" value="{{.Form.DBName}}" required>
+    </div>
+    <div class="form-group">
+      <label for="db_user">User Database</label>
+      <input id="db_user" name="db_user" class="form-control" value="{{.Form.DBUser}}" required autocomplete="off">
+    </div>
+    <div class="form-group">
+      <label for="db_password">Password Database</label>
+      <input id="db_password" name="db_password" type="password" class="form-control" autocomplete="new-password"
+             placeholder="{{if .Form.DBTested}}sudah tersimpan di sesi wizard{{else}}password user database{{end}}">
+      <small class="form-text text-muted">Disimpan di file config server (izin 600), tidak pernah ditampilkan ulang.</small>
+    </div>
+    <div class="form-group form-check">
+      <input id="create_db" name="create_db" type="checkbox" class="form-check-input" value="1" {{if .Form.CreateDB}}checked{{end}}>
+      <label class="form-check-label" for="create_db">Buat database bila belum ada (butuh hak CREATE)</label>
+    </div>
+    <button class="btn btn-outline-secondary" type="submit" name="action" value="testdb">
+      <i class="fas fa-plug mr-1"></i>Tes Koneksi</button>
+    <button class="btn btn-junandia" type="submit" name="action" value="step2">
+      Lanjut <i class="fas fa-arrow-right ml-1"></i></button>
+    <a class="btn btn-link" href="/install/?step=1">Kembali</a>
+  </form>
+
+{{else if eq .Step 3}}
+  <h2>Informasi Situs</h2>
+  <form method="post" action="/install/">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <input type="hidden" name="action" value="step3">
+    <div class="form-group">
+      <label for="site_title">Judul Situs</label>
+      <input id="site_title" name="site_title" class="form-control" value="{{.Form.SiteTitle}}" required maxlength="120">
+    </div>
+    <div class="form-group">
+      <label for="site_description">Deskripsi Situs</label>
+      <input id="site_description" name="site_description" class="form-control" value="{{.Form.SiteDesc}}" maxlength="300">
+    </div>
+    <div class="form-group">
+      <label for="site_url">URL Situs</label>
+      <input id="site_url" name="site_url" class="form-control" value="{{.Form.SiteURL}}" required placeholder="https://contoh.com">
+      <small class="form-text text-muted">Dipakai untuk canonical, sitemap, dan RSS. Tanpa garis miring di akhir.</small>
+    </div>
+    <div class="form-row">
+      <div class="form-group col-md-6">
+        <label for="timezone">Zona Waktu</label>
+        <select id="timezone" name="timezone" class="form-control">
+          <option value="Asia/Jakarta" {{if eq .Form.Timezone "Asia/Jakarta"}}selected{{end}}>Asia/Jakarta (WIB)</option>
+          <option value="Asia/Makassar" {{if eq .Form.Timezone "Asia/Makassar"}}selected{{end}}>Asia/Makassar (WITA)</option>
+          <option value="Asia/Jayapura" {{if eq .Form.Timezone "Asia/Jayapura"}}selected{{end}}>Asia/Jayapura (WIT)</option>
+          <option value="UTC" {{if eq .Form.Timezone "UTC"}}selected{{end}}>UTC</option>
+        </select>
+      </div>
+      <div class="form-group col-md-6">
+        <label for="language">Bahasa</label>
+        <select id="language" name="language" class="form-control">
+          <option value="id" {{if eq .Form.Language "id"}}selected{{end}}>Bahasa Indonesia</option>
+          <option value="en" {{if eq .Form.Language "en"}}selected{{end}}>English</option>
+        </select>
+      </div>
+    </div>
+    <button class="btn btn-junandia" type="submit">Lanjut <i class="fas fa-arrow-right ml-1"></i></button>
+    <a class="btn btn-link" href="/install/?step=2">Kembali</a>
+  </form>
+
+{{else if eq .Step 4}}
+  <h2>Akun Admin</h2>
+  <p>Akun ini adalah administrator pertama situs. Gunakan password yang kuat dan unik.</p>
+  <form method="post" action="/install/">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <input type="hidden" name="action" value="step4">
+    <div class="form-group">
+      <label for="username">Username</label>
+      <input id="username" name="username" class="form-control" value="{{.Form.Username}}" required autocomplete="username">
+      <small class="form-text text-muted">Huruf kecil, angka, titik, strip, underscore. Hindari "admin" bila bisa.</small>
+    </div>
+    <div class="form-group">
+      <label for="display_name">Nama Tampil</label>
+      <input id="display_name" name="display_name" class="form-control" value="{{.Form.Display}}" required maxlength="100">
+    </div>
+    <div class="form-group">
+      <label for="email">Email</label>
+      <input id="email" name="email" type="email" class="form-control" value="{{.Form.Email}}" required autocomplete="email">
+    </div>
+    <div class="form-group">
+      <label for="password">Password</label>
+      <div class="input-group">
+        <input id="password" name="password" type="password" class="form-control" required
+               autocomplete="new-password" oninput="checkStrength()">
+        <div class="input-group-append">
+          <button class="btn btn-outline-secondary" type="button" onclick="genPassword()">Generate Password Kuat</button>
+        </div>
+      </div>
+      <div class="strength mt-2"><i id="strength-bar"></i></div>
+      <small id="strength-label" class="form-text text-muted">Minimal 10 karakter; campuran huruf besar/kecil, angka, dan simbol lebih baik.</small>
+    </div>
+    <div class="form-group">
+      <label for="password_confirm">Konfirmasi Password</label>
+      <input id="password_confirm" name="password_confirm" type="password" class="form-control" required autocomplete="new-password">
+    </div>
+    <button class="btn btn-junandia" type="submit">Lanjut <i class="fas fa-arrow-right ml-1"></i></button>
+    <a class="btn btn-link" href="/install/?step=3">Kembali</a>
+  </form>
+
+{{else if eq .Step 5}}
+  <h2>Ringkasan Instalasi</h2>
+  <table class="table table-sm">
+    <tbody>
+      <tr><td><strong>Database</strong></td><td>{{.Form.DBUser}}@{{.Form.DBHost}}:{{.Form.DBPort}}/{{.Form.DBName}}</td></tr>
+      <tr><td><strong>Judul Situs</strong></td><td>{{.Form.SiteTitle}}</td></tr>
+      <tr><td><strong>URL Situs</strong></td><td>{{.Form.SiteURL}}</td></tr>
+      <tr><td><strong>Zona Waktu / Bahasa</strong></td><td>{{.Form.Timezone}} / {{.Form.Language}}</td></tr>
+      <tr><td><strong>Admin</strong></td><td>{{.Form.Username}} ({{.Form.Display}}) — {{.Form.Email}}</td></tr>
+    </tbody>
+  </table>
+  <p>Installer akan menulis file config (izin 600), menjalankan migration, seed kategori/settings,
+     membuat akun admin dan token API awal, lalu mengunci dirinya sendiri.</p>
+  <form method="post" action="/install/">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <input type="hidden" name="action" value="install">
+    <button class="btn btn-junandia btn-lg" type="submit"><i class="fas fa-rocket mr-1"></i>Install JuGoBlog</button>
+    <a class="btn btn-link" href="/install/?step=4">Kembali</a>
+  </form>
+{{end}}
+{{end}}

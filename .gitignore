@@ -30,6 +30,7 @@ coverage.html
 
 # Upload media dan data lokal
 /uploads/
+/data/
 /media/
 /storage/
 *.log

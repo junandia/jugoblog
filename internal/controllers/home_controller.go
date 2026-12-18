@@ -8,6 +8,8 @@ import (
 	"log"
 	"net/http"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/junandia/jugoblog/internal/config"
@@ -21,6 +23,15 @@ type App struct {
 	Store   *models.Store
 	Cfg     config.Config
 	limiter *loginLimiter
+	// installed true bila JuGoBlog sudah terinstall (ada admin).
+	// Selama false, semua route diarahkan ke wizard /install/.
+	installed atomic.Bool
+	// mu melindungi pergantian Store/Cfg saat installer selesai;
+	// request biasa memegang RLock lewat middleware routes.
+	mu             sync.RWMutex
+	installLimiter *loginLimiter
+	wizardMu       sync.Mutex
+	wizardSessions map[string]*wizardState
 }
 
 // HomeController adalah nama lama App (kompatibilitas test Sprint 2).
@@ -30,13 +41,33 @@ func NewApp(v *views.Views, store *models.Store, cfg config.Config) *App {
 	if store == nil {
 		store = models.NewStore(nil)
 	}
-	return &App{Views: v, Store: store, Cfg: cfg, limiter: newLoginLimiter()}
+	app := &App{Views: v, Store: store, Cfg: cfg, limiter: newLoginLimiter(),
+		installLimiter: newLoginLimiter(), wizardSessions: map[string]*wizardState{}}
+	// Default terinstall bila store punya database; main() menurunkan
+	// status ini bila database kosong/belum ada admin. Test lama yang
+	// memakai NewHomeController (dummy) tetap berperilaku seperti dulu
+	// karena main menandai mode installer secara eksplisit.
+	app.installed.Store(store.DB != nil)
+	return app
 }
 
 // NewHomeController membuat App mode dummy tanpa database.
 func NewHomeController(v *views.Views) *App {
-	return NewApp(v, models.NewStore(nil), config.Load())
+	app := NewApp(v, models.NewStore(nil), config.Load())
+	app.installed.Store(true) // mode dummy lama untuk test/demo
+	return app
 }
+
+// Installed melaporkan status instalasi.
+func (a *App) Installed() bool { return a.installed.Load() }
+
+// SetInstalled menandai status instalasi (dipakai main saat startup).
+func (a *App) SetInstalled(v bool) { a.installed.Store(v) }
+
+// Locking untuk middleware routes: request biasa RLock, installer
+// mengambil Lock saat menukar Store/Cfg.
+func (a *App) RLock()   { a.mu.RLock() }
+func (a *App) RUnlock() { a.mu.RUnlock() }
 
 // Page adalah data dasar semua halaman (SEO + status login).
 type Page struct {
@@ -53,14 +84,17 @@ type Page struct {
 	CSRF            string
 	User            *models.User
 	Categories      []models.Category // menu kategori frontend
-	Today           string            // "Kamis, 17 Desember 2026"
+	SiteTitle       string
+	SiteDescription string
+	Today           string // "Kamis, 17 Desember 2026"
 	Year            int
 }
 
 func (a *App) page(w http.ResponseWriter, r *http.Request, title string) Page {
 	now := time.Now().In(models.Jakarta)
 	p := Page{Title: title, NoIndex: a.Cfg.NoIndex, CSRF: ensureCSRF(w, r),
-		Today: views.HariTanggalID(now), Year: now.Year()}
+		Today: views.HariTanggalID(now), Year: now.Year(),
+		SiteTitle: a.Cfg.SiteTitle, SiteDescription: a.Cfg.SiteDescription}
 	if cats, err := a.Store.PublicCategories(r.Context()); err == nil {
 		p.Categories = cats
 	}
@@ -87,7 +121,7 @@ var reservedSlugs = map[string]bool{
 	"kategori": true, "tag": true, "author": true, "admin": true,
 	"static": true, "uploads": true, "healthz": true, "feed": true, "api": true,
 	"sitemap.xml": true, "robots.txt": true, "ads.txt": true,
-	"wp-admin": true, "wp-login.php": true, "cari": true,
+	"wp-admin": true, "wp-login.php": true, "cari": true, "install": true,
 }
 
 type categorySection struct {
@@ -111,8 +145,8 @@ func (a *App) Index(w http.ResponseWriter, r *http.Request) {
 		a.serverError(w, "homepage", err)
 		return
 	}
-	p := a.page(w, r, "Junandia — Tutorial Teknologi Praktis")
-	p.MetaDescription = "Tutorial teknologi praktis untuk pemula: HP, laptop, aplikasi, keamanan akun, dan pemrograman."
+	p := a.page(w, r, a.Cfg.SiteTitle+" — "+a.Cfg.SiteDescription)
+	p.MetaDescription = a.Cfg.SiteDescription
 	p.Canonical = a.Cfg.SiteURL + "/"
 	data := homeData{Page: p, Posts: posts}
 	if len(posts) > 0 {

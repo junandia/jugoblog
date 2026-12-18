@@ -1,0 +1,73 @@
+{{define "layout"}}<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{.Title}}</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="stylesheet" href="/static/adminlte/css/fontawesome.min.css">
+<link rel="stylesheet" href="/static/adminlte/css/solid.min.css">
+<link rel="stylesheet" href="/static/adminlte/css/adminlte.min.css">
+<link rel="stylesheet" href="/static/css/admin.css">
+<style>
+.install-wrap{max-width:760px;margin:0 auto;padding:24px 16px 48px}
+.install-head{text-align:center;color:#fff;margin:18px 0 20px}
+.install-head h1{font-size:2rem;font-weight:800;margin:0}
+.install-head p{opacity:.85;margin:4px 0 0}
+.install-steps{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-bottom:18px}
+.install-steps span{background:rgba(255,255,255,.16);color:#fff;border-radius:999px;padding:5px 12px;font-size:.85rem}
+.install-steps span.active{background:#14b8a6;font-weight:700}
+.install-steps span.done{background:rgba(20,184,166,.45)}
+.strength{height:8px;border-radius:4px;background:#e5e7eb;overflow:hidden}
+.strength i{display:block;height:100%;width:0;background:#dc2626;transition:width .2s}
+.token-box{font-family:monospace;word-break:break-all;background:#0b2239;color:#a7f3d0;border-radius:8px;padding:12px}
+</style>
+</head>
+<body class="hold-transition admin-login-bg">
+<div class="install-wrap">
+  <div class="install-head">
+    <h1>JuGoBlog</h1>
+    <p>Installer — siapkan situs Anda dalam lima langkah</p>
+  </div>
+  {{if not .Success}}
+  <nav class="install-steps" aria-label="Langkah instalasi">
+    <span class="{{if eq .Step 1}}active{{else if gt .Step 1}}done{{end}}">1. Selamat Datang</span>
+    <span class="{{if eq .Step 2}}active{{else if gt .Step 2}}done{{end}}">2. Database</span>
+    <span class="{{if eq .Step 3}}active{{else if gt .Step 3}}done{{end}}">3. Informasi Situs</span>
+    <span class="{{if eq .Step 4}}active{{else if gt .Step 4}}done{{end}}">4. Akun Admin</span>
+    <span class="{{if eq .Step 5}}active{{end}}">5. Install</span>
+  </nav>
+  {{end}}
+  {{if .Flash}}<div class="alert alert-success" role="alert"><i class="fas fa-check-circle mr-1"></i>{{.Flash}}</div>{{end}}
+  {{if .Error}}<div class="alert alert-danger" role="alert"><i class="fas fa-exclamation-triangle mr-1"></i>{{.Error}}</div>{{end}}
+  <div class="card"><div class="card-body">
+  {{template "content" .}}
+  </div></div>
+  <p class="text-center" style="color:rgba(255,255,255,.75)">JuGoBlog — CMS blog Golang. Installer terkunci otomatis setelah instalasi selesai.</p>
+</div>
+<script>
+function genPassword(){
+  var chars="ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789!@#$%*-_=+";
+  var out="";var buf=new Uint32Array(20);crypto.getRandomValues(buf);
+  for(var i=0;i<20;i++){out+=chars[buf[i]%chars.length];}
+  var p=document.getElementById("password"),c=document.getElementById("password_confirm");
+  if(p){p.type="text";p.value=out;checkStrength();}
+  if(c){c.type="text";c.value=out;}
+}
+function checkStrength(){
+  var p=document.getElementById("password");if(!p)return;
+  var v=p.value,score=0;
+  if(v.length>=10)score++; if(v.length>=14)score++;
+  var kinds=0; if(/[a-z]/.test(v))kinds++; if(/[A-Z]/.test(v))kinds++;
+  if(/[0-9]/.test(v))kinds++; if(/[^A-Za-z0-9]/.test(v))kinds++;
+  if(kinds>=3)score++; if(kinds===4)score++;
+  var bar=document.getElementById("strength-bar"),label=document.getElementById("strength-label");
+  var labels=["Sangat lemah","Lemah","Cukup","Kuat","Sangat kuat"];
+  var colors=["#dc2626","#f97316","#eab308","#22c55e","#0f766e"];
+  if(bar){bar.style.width=(score*25)+"%";bar.style.background=colors[score];}
+  if(label){label.textContent=v?("Kekuatan password: "+labels[score]):"";}
+}
+</script>
+</body>
+</html>
+{{end}}

@@ -188,3 +188,25 @@ func TestAdminLTEAssetsDanLogin(t *testing.T) {
 		t.Errorf("login tidak memakai AdminLTE: status %d", login.Code)
 	}
 }
+
+func TestBelumTerinstallRedirectKeInstaller(t *testing.T) {
+	v, err := views.New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	app := controllers.NewHomeController(v)
+	app.SetInstalled(false)
+	h := routes.New(app)
+	for _, path := range []string{"/", "/admin/", "/admin/login", "/halo-dari-jugoblog/"} {
+		rec := get(t, h, path)
+		if rec.Code != http.StatusFound || rec.Header().Get("Location") != "/install/" {
+			t.Errorf("GET %s belum terinstall = %d %q, mau redirect /install/", path, rec.Code, rec.Header().Get("Location"))
+		}
+	}
+	if rec := get(t, h, "/install/"); rec.Code != http.StatusOK {
+		t.Errorf("GET /install/ = %d, mau 200", rec.Code)
+	}
+	if rec := get(t, h, "/healthz"); rec.Code != http.StatusOK {
+		t.Errorf("GET /healthz = %d, mau 200", rec.Code)
+	}
+}

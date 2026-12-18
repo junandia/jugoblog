@@ -1,0 +1,71 @@
+# API Publikasi JuGoBlog
+
+Satu endpoint untuk pipeline publikasi otomatis (jadwal artikel, impor
+terkontrol). Belum ada API baca publik; halaman publik adalah HTML.
+
+## Endpoint
+
+```
+POST /api/posts
+Authorization: Bearer <token API>
+Content-Type: application/json
+```
+
+Token didapat dari halaman sukses installer (ditampilkan sekali) atau
+dibuat operator lewat `API_TOKEN=... ./jugoblog -seed`. Database hanya
+menyimpan hash SHA-256 token.
+
+## Request
+
+| Field | Wajib | Keterangan |
+|---|---|---|
+| `title` | ya | Judul artikel |
+| `content` | ya | Isi artikel HTML bersih |
+| `slug` | tidak | Kosong = dibuat dari judul |
+| `excerpt` | tidak | Ringkasan |
+| `type` | tidak | `post` (default) atau `page` |
+| `status` | tidak | `draft` (default), `scheduled`, `published` |
+| `published_at` | untuk scheduled | RFC3339 atau `YYYY-MM-DD HH:MM` WIB |
+| `author_slug` | tidak | Slug author; kosong = admin pertama |
+| `category_slug` | tidak | Slug kategori yang sudah ada |
+| `tags` | tidak | Array nama tag; dibuat bila belum ada |
+| `meta_title`, `meta_description`, `focus_keyword`, `canonical_url` | tidak | Field SEO |
+
+Contoh:
+
+```bash
+curl -X POST https://stgjugoblog.junandia.my.id/api/posts \
+  -H "Authorization: Bearer $JUGOBLOG_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "title": "Judul Artikel",
+    "content": "<p>Isi artikel.</p>",
+    "status": "scheduled",
+    "published_at": "2026-12-19 06:00",
+    "category_slug": "keamanan-siber",
+    "author_slug": "ukkasya",
+    "tags": ["contoh"],
+    "meta_description": "Ringkasan untuk mesin pencari."
+  }'
+```
+
+## Response
+
+Sukses `201 Created`:
+
+```json
+{"id": 123, "slug": "judul-artikel", "status": "scheduled",
+ "url": "https://stgjugoblog.junandia.my.id/judul-artikel/"}
+```
+
+Error selalu JSON `{"error": "..."}`:
+
+| Status | Arti |
+|---|---|
+| 401 | Token kosong/salah |
+| 400 | Body bukan JSON valid |
+| 422 | Field wajib kosong, `published_at` tidak valid, author/kategori tidak dikenal, atau slug bentrok |
+
+Batas ukuran body 2 MB. Artikel `scheduled` belum tampil publik sebelum
+`published_at` tercapai; `draft` tidak tampil sampai diterbitkan dari admin
+atau API.

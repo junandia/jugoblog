@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	_ "github.com/go-sql-driver/mysql"
+	"github.com/go-sql-driver/mysql"
 
 	"github.com/junandia/jugoblog/internal/config"
 	"github.com/junandia/jugoblog/migrations"
@@ -20,8 +20,7 @@ import (
 // Zona waktu Asia/Jakarta supaya published_at (DATETIME wall-clock
 // Jakarta) terbaca benar untuk penjadwalan.
 func Open(ctx context.Context, cfg config.Config) (*sql.DB, error) {
-	dsn := fmt.Sprintf("%s:%s@tcp(%s:%s)/%s?parseTime=true&loc=Asia%%2FJakarta&charset=utf8mb4&collation=utf8mb4_unicode_ci",
-		cfg.DBUser, cfg.DBPass, cfg.DBHost, cfg.DBPort, cfg.DBName)
+	dsn := DSN(cfg, true)
 	db, err := sql.Open("mysql", dsn)
 	if err != nil {
 		return nil, err
@@ -104,4 +103,39 @@ func splitStatements(sqlText string) []string {
 		}
 	}
 	return out
+}
+
+// DSN membangun DSN MySQL dengan escaping password yang benar
+// (password boleh mengandung karakter khusus).
+func DSN(cfg config.Config, withDB bool) string {
+	loc, _ := time.LoadLocation("Asia/Jakarta")
+	mc := mysql.NewConfig()
+	mc.User = cfg.DBUser
+	mc.Passwd = cfg.DBPass
+	mc.Net = "tcp"
+	mc.Addr = cfg.DBHost + ":" + cfg.DBPort
+	if withDB {
+		mc.DBName = cfg.DBName
+	}
+	mc.ParseTime = true
+	mc.Loc = loc
+	mc.Params = map[string]string{"charset": "utf8mb4", "collation": "utf8mb4_unicode_ci"}
+	mc.Timeout = 5 * time.Second
+	return mc.FormatDSN()
+}
+
+// OpenRaw membuka koneksi tanpa memilih database (untuk installer:
+// tes koneksi server + buat database bila diizinkan).
+func OpenRaw(ctx context.Context, cfg config.Config) (*sql.DB, error) {
+	db, err := sql.Open("mysql", DSN(cfg, false))
+	if err != nil {
+		return nil, err
+	}
+	pingCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	if err := db.PingContext(pingCtx); err != nil {
+		db.Close()
+		return nil, err
+	}
+	return db, nil
 }

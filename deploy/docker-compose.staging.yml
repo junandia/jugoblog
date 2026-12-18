@@ -45,10 +45,14 @@ services:
       DB_HOST: jugoblog-db-staging
       DB_PORT: "3306"
       UPLOAD_DIR: /data/uploads
+      DATA_DIR: /data
       NOINDEX: "1"
     ports:
       - "127.0.0.1:18081:8080"
     volumes:
+      # /data menampung config.env hasil installer (bila dipakai) dan
+      # harus persisten; uploads bind mount bersarang di dalamnya.
+      - /opt/jugoblog-staging/data:/data
       - /opt/jugoblog-staging/uploads:/data/uploads
     networks:
       - jugoblog-staging

@@ -30,6 +30,12 @@ func New(app *controllers.App) http.Handler {
 	mux.HandleFunc("GET /tag/{slug}/{$}", app.Archive("tag"))
 	mux.HandleFunc("GET /author/{slug}/{$}", app.Archive("author"))
 	mux.HandleFunc("POST /api/posts", app.APICreatePost)
+	mux.HandleFunc("GET /install/{$}", app.InstallForm)
+	mux.HandleFunc("GET /install", func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, "/install/", http.StatusMovedPermanently)
+	})
+	mux.HandleFunc("POST /install/{$}", app.InstallPost)
+	mux.HandleFunc("POST /install", app.InstallPost)
 
 	admin := func(h http.HandlerFunc) http.HandlerFunc {
 		return app.RequireAuth(app.RequireCSRF(h))
@@ -62,6 +68,21 @@ func New(app *controllers.App) http.Handler {
 	uploads := http.StripPrefix("/uploads/",
 		http.FileServer(http.Dir(filepath.Clean(app.Cfg.UploadDir))))
 	return securityHeaders(app, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		isInstall := r.URL.Path == "/install" || strings.HasPrefix(r.URL.Path, "/install/")
+		// Belum terinstall: semua route (kecuali installer, aset statis,
+		// healthz) diarahkan ke wizard seperti wp-install WordPress.
+		if !app.Installed() && !isInstall &&
+			!strings.HasPrefix(r.URL.Path, "/static/") && r.URL.Path != "/healthz" {
+			http.Redirect(w, r, "/install/", http.StatusFound)
+			return
+		}
+		// Request biasa memegang RLock supaya pergantian Store/Cfg saat
+		// installer selesai tidak balapan dengan handler lain. POST
+		// installer sendiri mengambil Lock di dalam handler.
+		if !(isInstall && r.Method == http.MethodPost) {
+			app.RLock()
+			defer app.RUnlock()
+		}
 		switch {
 		case strings.HasPrefix(r.URL.Path, "/static/"):
 			static.ServeHTTP(w, r)

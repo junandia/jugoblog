@@ -41,6 +41,13 @@ terbangun tidak hilang di tengah jalan.
 
 Sudah ada di kode:
 
+- **Installer web `/install/`** — wizard lima langkah seperti wp-install:
+  cek kebutuhan, koneksi database (tes koneksi + buat database), informasi
+  situs, akun admin (indikator kekuatan + generate password), ringkasan lalu
+  install. Menulis `data/config.env` (600), migration, seed, admin bcrypt,
+  token API tampil sekali, lalu terkunci permanen. Instalasi env yang sudah
+  ada tetap dianggap terinstall; env menang atas file config. Panduan:
+  [docs/instalasi.md](docs/instalasi.md).
 - **Frontend berita custom** — CSS/JS sendiri tanpa framework berat,
   brand navy-teal Junandia: header logo + tanggal Indonesia + menu
   kategori dari database, hero/headline + sorotan, grid kartu thumbnail
@@ -96,9 +103,11 @@ go run ./cmd/jugoblog
 ```
 
 Lalu buka http://localhost:8080. Tanpa konfigurasi database, aplikasi
-jalan mode dummy read-only. Dengan `DB_*` terisi (lihat `.env.example`),
-halaman publik tampil dari database, admin di `/admin/`, dan API
-publikasi di `POST /api/posts` (Bearer token).
+masuk wizard installer di `/install/` seperti wp-install WordPress.
+Dengan `DB_*` terisi (lihat `.env.example`) dan admin sudah ada, halaman
+publik tampil dari database, admin di `/admin/`, dan API publikasi di
+`POST /api/posts` (Bearer token). Environment variable selalu menang atas
+file config hasil installer (`data/config.env`).
 Cek server hidup: http://localhost:8080/healthz
 
 ```bash
@@ -178,6 +187,14 @@ ditulis ke repo, kanban, atau chat.
 Rencana rollback migrasi ada di `docs/rencana-rollback-migrasi.md`.
 Keputusan live tidak diambil sebelum paritas URL/konten/SEO terbukti
 di staging.
+
+## Dokumentasi
+
+Dokumentasi lengkap bahasa Indonesia ada di [docs/README.md](docs/README.md):
+[Instalasi](docs/instalasi.md) (wizard, manual, Docker, Nginx, update, reset),
+[Panduan Admin](docs/panduan-admin.md), [API](docs/api.md),
+[Migrasi WordPress](docs/migrasi-wordpress.md), dan
+[Arsitektur](docs/arsitektur.md).
 
 ## Roadmap jangka panjang
 

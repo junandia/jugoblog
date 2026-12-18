@@ -1,6 +1,10 @@
 // JuGoBlog — CMS blog Golang untuk junandia.my.id.
 // Entry point: config, database+migration, view, controller, route.
 //
+// Tanpa config database / belum ada admin, aplikasi masuk mode installer
+// web di /install/ (seperti wp-install). Env tetap menang atas file
+// config hasil installer (data/config.env).
+//
 // Flag bootstrap (dijalankan sekali di staging, bukan mode server):
 //
 //	-migrate        jalankan migration lalu keluar
@@ -33,24 +37,55 @@ func main() {
 	ctx := context.Background()
 
 	var store *models.Store
+	installed := false
 	if cfg.DBConfigured() {
 		db, err := database.Open(ctx, cfg)
 		if err != nil {
-			log.Fatalf("database: %v", err)
+			// Env staging/production yang databasenya mati adalah error
+			// operator: berhenti keras seperti perilaku lama, jangan
+			// membuka installer ke publik. Di luar itu (install baru /
+			// config file), masuk mode installer agar bisa diperbaiki
+			// lewat wizard.
+			if cfg.DBFromEnv && cfg.Env != "development" && !*migrateOnly && !*seed {
+				log.Fatalf("database: %v", err)
+			}
+			if *migrateOnly || *seed {
+				log.Fatalf("database: %v", err)
+			}
+			log.Printf("database belum terjangkau (%v): mode installer /install/", err)
+			store = models.NewStore(nil)
+		} else {
+			defer db.Close()
+			applied, err := database.Migrate(ctx, db)
+			if err != nil {
+				log.Fatalf("migration: %v", err)
+			}
+			if len(applied) > 0 {
+				log.Printf("migration diterapkan: %v", applied)
+			}
+			store = models.NewStore(db)
+			log.Printf("database tersambung: %s@%s:%s/%s", cfg.DBUser, cfg.DBHost, cfg.DBPort, cfg.DBName)
+			// Terinstall = sudah ada admin. Config env staging yang
+			// datanya sudah ada otomatis terinstall, tidak masuk wizard.
+			hasAdmin, err := store.HasAdmin(ctx)
+			if err != nil {
+				log.Fatalf("cek status instalasi: %v", err)
+			}
+			installed = hasAdmin
+			if installed {
+				// Judul/deskripsi situs dari settings bila env/file
+				// tidak mengaturnya secara eksplisit.
+				if v, _ := store.GetSetting(ctx, "site_title"); v != "" && os.Getenv("SITE_TITLE") == "" {
+					cfg.SiteTitle = v
+				}
+				if v, _ := store.GetSetting(ctx, "site_description"); v != "" && os.Getenv("SITE_DESCRIPTION") == "" {
+					cfg.SiteDescription = v
+				}
+			}
 		}
-		defer db.Close()
-		applied, err := database.Migrate(ctx, db)
-		if err != nil {
-			log.Fatalf("migration: %v", err)
-		}
-		if len(applied) > 0 {
-			log.Printf("migration diterapkan: %v", applied)
-		}
-		store = models.NewStore(db)
-		log.Printf("database tersambung: %s@%s:%s/%s", cfg.DBUser, cfg.DBHost, cfg.DBPort, cfg.DBName)
 	} else {
 		store = models.NewStore(nil)
-		log.Print("DB tidak dikonfigurasi: mode dummy read-only (admin/API nonaktif)")
+		log.Print("belum terinstall: mode installer web di /install/")
 	}
 
 	if *migrateOnly {
@@ -70,6 +105,10 @@ func main() {
 		log.Fatalf("gagal memuat template: %v", err)
 	}
 	app := controllers.NewApp(v, store, cfg)
+	app.SetInstalled(installed)
+	if !installed {
+		log.Print("JuGoBlog belum terinstall — buka /install/ untuk wizard instalasi")
+	}
 	srv := &http.Server{
 		Addr:              ":" + cfg.Port,
 		Handler:           routes.New(app),
