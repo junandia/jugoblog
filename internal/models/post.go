@@ -41,12 +41,55 @@ type User struct {
 
 // Media adalah satu file gambar terupload/terimpor.
 type Media struct {
-	ID       int64
-	FileName string
-	FilePath string // URL publik (/uploads/... atau URL eksternal hasil impor)
-	MimeType string
-	FileSize int64
-	AltText  string
+	ID         int64
+	FileName   string
+	FilePath   string // URL publik (/uploads/... atau URL eksternal hasil impor)
+	WebPPath   string // URL turunan WebP (maks lebar 1600), kosong bila tidak ada
+	ThumbPath  string // URL thumbnail kecil (maks lebar 400), kosong bila tidak ada
+	MimeType   string
+	FileSize   int64
+	Width      int
+	Height     int
+	AltText    string
+	UploadedBy int64
+	CreatedAt  time.Time
+}
+
+// ThumbURL URL gambar kecil untuk daftar/picker: thumb, lalu WebP,
+// lalu original (media impor lama hanya punya original).
+func (m Media) ThumbURL() string {
+	if m.ThumbPath != "" {
+		return m.ThumbPath
+	}
+	if m.WebPPath != "" {
+		return m.WebPPath
+	}
+	return m.FilePath
+}
+
+// SizeKB ukuran file dalam KB (satu desimal lewat template printf).
+func (m Media) SizeKB() float64 { return float64(m.FileSize) / 1024 }
+
+// PostRevision adalah snapshot keadaan artikel SEBELUM satu update
+// admin (atau sebelum restore). Restore menerapkan snapshot ini dan
+// menyimpan keadaan saat restore sebagai revisi baru, jadi restore
+// sendiri bisa dibatalkan. Maks 20 revisi terakhir per artikel.
+type PostRevision struct {
+	ID              int64
+	PostID          int64
+	AuthorID        int64
+	AuthorName      string
+	Title           string
+	Excerpt         string
+	ContentHTML     string
+	Status          string
+	MetaTitle       string
+	MetaDescription string
+	FocusKeyword    string
+	CanonicalURL    string
+	FeaturedImageID int64
+	CategoryID      int64
+	CreatedAt       time.Time
 }
 
 // Categories adalah map slug -> kategori bawaan generik (mode dummy).
@@ -70,24 +113,30 @@ func CategoryName(slug string) string {
 
 // Post adalah satu artikel blog. Field mengikuti tabel posts di skema awal.
 type Post struct {
-	ID               int64
-	AuthorID         int64
-	AuthorName       string
-	AuthorSlug       string
-	CategoryID       int64
-	CategorySlug     string
-	CategoryName     string
-	Type             string // post, page
-	Title            string
-	Slug             string
-	Excerpt          string
-	Content          []string // paragraf dummy (mode tanpa database)
-	ContentHTML      string   // isi HTML bersih dari database/editor
-	Status           string   // draft, scheduled, published
-	PublishedAt      time.Time
-	FeaturedImageID  int64
-	FeaturedImageURL string
-	FeaturedImageAlt string
+	ID                    int64
+	AuthorID              int64
+	AuthorName            string
+	AuthorSlug            string
+	CategoryID            int64
+	CategorySlug          string
+	CategoryName          string
+	Type                  string // post, page
+	Title                 string
+	Slug                  string
+	Excerpt               string
+	Content               []string // paragraf dummy (mode tanpa database)
+	ContentHTML           string   // isi HTML bersih dari database/editor
+	Status                string   // draft, scheduled, published
+	PublishedAt           time.Time
+	FeaturedImageID       int64
+	FeaturedImageURL      string
+	FeaturedImageWebPURL  string // turunan WebP featured image, kosong bila tidak ada
+	FeaturedImageThumbURL string // thumbnail featured image, kosong bila tidak ada
+	FeaturedImageAlt      string
+	// RevisionAuthorID: bila >0 dan SavePost meng-update artikel yang
+	// sudah ada, keadaan sebelum update disimpan sebagai revisi atas
+	// nama user ini (diisi controller admin; API create tidak mengisi).
+	RevisionAuthorID int64
 	MetaTitle        string
 	MetaDescription  string
 	FocusKeyword     string

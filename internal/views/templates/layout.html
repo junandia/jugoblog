@@ -86,7 +86,7 @@
 
 {{define "thumb"}}
 <a class="thumb" href="/{{.Slug}}/" tabindex="-1" aria-hidden="true">
-  {{if .FeaturedImageURL}}<img src="{{.FeaturedImageURL}}" alt="{{.FeaturedImageAlt}}" loading="lazy">
+  {{if .FeaturedImageURL}}{{if .FeaturedImageWebPURL}}<picture><source type="image/webp" srcset="{{.FeaturedImageWebPURL}}"><img src="{{.FeaturedImageURL}}" alt="{{.FeaturedImageAlt}}" loading="lazy"></picture>{{else}}<img src="{{.FeaturedImageURL}}" alt="{{.FeaturedImageAlt}}" loading="lazy">{{end}}
   {{else}}<span class="thumb-placeholder"><span class="thumb-initial">{{if .CategoryName}}{{inisial .CategoryName}}{{else}}{{inisial .Title}}{{end}}</span><span class="thumb-brand">JuGoBlog</span></span>{{end}}
 </a>
 {{end}}

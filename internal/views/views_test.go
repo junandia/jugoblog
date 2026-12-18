@@ -56,9 +56,32 @@ func TestRenderSemuaTemplateAdmin(t *testing.T) {
 			Tags             []models.Tag
 			SelectedTags     map[int64]bool
 			PublishedAtInput string
+			Media            []models.Media
+			Revisions        []models.PostRevision
 		}{b, post, []models.User{*user}, b.Categories,
 			[]models.Tag{{ID: 2, Slug: "go", Name: "Go"}},
-			map[int64]bool{2: true}, "2026-12-17T20:00"},
+			map[int64]bool{2: true}, "2026-12-17T20:00",
+			[]models.Media{{ID: 3, FileName: "uji.png", FilePath: "/uploads/uji.png",
+				WebPPath: "/uploads/uji.webp", ThumbPath: "/uploads/uji-thumb.webp",
+				AltText: "Gambar uji"}},
+			[]models.PostRevision{{ID: 5, PostID: 7, Title: "Judul Lama",
+				Status: "published", AuthorName: "Admin Junandia",
+				CreatedAt: time.Date(2026, 12, 17, 19, 0, 0, 0, time.UTC)}}},
+		"admin_media": struct {
+			base
+			Media []models.Media
+		}{b, []models.Media{{ID: 3, FileName: "uji.png", FilePath: "/uploads/uji.png",
+			WebPPath: "/uploads/uji.webp", ThumbPath: "/uploads/uji-thumb.webp",
+			FileSize: 2048, Width: 800, Height: 600, AltText: "Gambar uji",
+			CreatedAt: time.Date(2026, 12, 17, 19, 0, 0, 0, time.UTC)}}},
+		"admin_revision": struct {
+			base
+			Post     models.Post
+			Revision models.PostRevision
+		}{b, post, models.PostRevision{ID: 5, PostID: 7, Title: "Judul Lama",
+			Excerpt: "Ringkasan lama", ContentHTML: "<p>Isi lama</p>",
+			Status: "published", AuthorName: "Admin Junandia",
+			CreatedAt: time.Date(2026, 12, 17, 19, 0, 0, 0, time.UTC)}},
 		"admin_post_delete": struct {
 			base
 			Post models.Post

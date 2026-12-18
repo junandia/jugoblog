@@ -1,0 +1,157 @@
+package controllers
+
+import (
+	"errors"
+	"log"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
+
+	"github.com/junandia/jugoblog/internal/models"
+)
+
+type mediaData struct {
+	Page
+	Media []models.Media
+}
+
+// MediaLibrary halaman /admin/media: daftar gambar + upload baru.
+func (a *App) MediaLibrary(w http.ResponseWriter, r *http.Request) {
+	media, err := a.Store.ListMedia(r.Context(), 200)
+	if err != nil {
+		a.serverError(w, "media library", err)
+		return
+	}
+	page := a.page(w, r, "Media Library — JuGoBlog")
+	page.Active = "media"
+	a.render(w, "admin_media", mediaData{Page: page, Media: media}, http.StatusOK)
+}
+
+// UploadMedia upload gambar dari media library (file + alt text).
+// Turunan WebP + thumbnail dibuat otomatis oleh saveUpload.
+func (a *App) UploadMedia(w http.ResponseWriter, r *http.Request) {
+	if err := r.ParseMultipartForm(6 << 20); err != nil {
+		http.Error(w, "form tidak valid", http.StatusBadRequest)
+		return
+	}
+	file, header, err := r.FormFile("media_file")
+	if err != nil {
+		http.Redirect(w, r, "/admin/media?flash=Pilih+file+gambar+dulu", http.StatusSeeOther)
+		return
+	}
+	defer file.Close()
+	if _, _, err := a.saveUpload(r, file, header.Filename, header.Size,
+		strings.TrimSpace(r.FormValue("alt_text"))); err != nil {
+		page := a.page(w, r, "Media Library — JuGoBlog")
+		page.Active = "media"
+		page.Error = err.Error()
+		media, _ := a.Store.ListMedia(r.Context(), 200)
+		a.render(w, "admin_media", mediaData{Page: page, Media: media},
+			http.StatusUnprocessableEntity)
+		return
+	}
+	http.Redirect(w, r, "/admin/media?flash=Gambar+terupload", http.StatusSeeOther)
+}
+
+// UpdateMediaAlt edit alt text inline dari media library.
+func (a *App) UpdateMediaAlt(w http.ResponseWriter, r *http.Request) {
+	id, _ := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	if err := a.Store.UpdateMediaAlt(r.Context(), id,
+		strings.TrimSpace(r.FormValue("alt_text"))); err != nil {
+		a.serverError(w, "edit alt media", err)
+		return
+	}
+	http.Redirect(w, r, "/admin/media?flash=Alt+text+tersimpan", http.StatusSeeOther)
+}
+
+// DeleteMedia menghapus media (form meminta konfirmasi di browser).
+// Baris DB dihapus dulu (referensi featured/og lepas via FK SET
+// NULL), lalu file lokal original/WebP/thumb dihapus best-effort.
+// Media eksternal hasil impor hanya barisnya yang dihapus.
+func (a *App) DeleteMedia(w http.ResponseWriter, r *http.Request) {
+	id, _ := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	media, err := a.Store.GetMedia(r.Context(), id)
+	if errors.Is(err, models.ErrPostNotFound) {
+		a.NotFound(w, r)
+		return
+	}
+	if err != nil {
+		a.serverError(w, "hapus media", err)
+		return
+	}
+	if err := a.Store.DeleteMedia(r.Context(), id); err != nil {
+		a.serverError(w, "hapus media", err)
+		return
+	}
+	for _, path := range []string{media.FilePath, media.WebPPath, media.ThumbPath} {
+		a.removeUploadFile(path)
+	}
+	http.Redirect(w, r, "/admin/media?flash=Media+dihapus", http.StatusSeeOther)
+}
+
+// removeUploadFile menghapus satu file lokal /uploads/... dengan
+// pengaman path traversal; path eksternal/kosong dilewati.
+func (a *App) removeUploadFile(urlPath string) {
+	if !strings.HasPrefix(urlPath, "/uploads/") {
+		return
+	}
+	rel := strings.TrimPrefix(urlPath, "/uploads/")
+	abs := filepath.Join(a.Cfg.UploadDir, filepath.FromSlash(rel))
+	root := filepath.Clean(a.Cfg.UploadDir)
+	if abs != root && !strings.HasPrefix(abs, root+string(os.PathSeparator)) {
+		log.Printf("hapus media: path di luar upload dir ditolak: %s", urlPath)
+		return
+	}
+	if err := os.Remove(abs); err != nil && !errors.Is(err, os.ErrNotExist) {
+		log.Printf("hapus file media %s: %v", urlPath, err)
+	}
+}
+
+type revisionData struct {
+	Page
+	Post     models.Post
+	Revision models.PostRevision
+}
+
+// ViewRevision halaman lihat satu revisi artikel.
+func (a *App) ViewRevision(w http.ResponseWriter, r *http.Request) {
+	postID, _ := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	revID, _ := strconv.ParseInt(r.PathValue("revID"), 10, 64)
+	post, err := a.Store.GetPostAdmin(r.Context(), postID)
+	if err != nil {
+		a.NotFound(w, r)
+		return
+	}
+	rev, err := a.Store.GetRevision(r.Context(), postID, revID)
+	if err != nil {
+		a.NotFound(w, r)
+		return
+	}
+	page := a.page(w, r, "Revisi Artikel — JuGoBlog")
+	page.Active = "posts"
+	a.render(w, "admin_revision", revisionData{
+		Page: page, Post: post, Revision: rev,
+	}, http.StatusOK)
+}
+
+// RestoreRevision mengembalikan artikel ke revisi pilihan (POST +
+// CSRF lewat middleware admin). Keadaan sebelum restore tersimpan
+// sebagai revisi baru, jadi restore bisa dibatalkan.
+func (a *App) RestoreRevision(w http.ResponseWriter, r *http.Request) {
+	postID, _ := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	revID, _ := strconv.ParseInt(r.PathValue("revID"), 10, 64)
+	user, _ := a.currentUser(r)
+	if err := a.Store.RestoreRevision(r.Context(), postID, revID, user.ID); err != nil {
+		if errors.Is(err, models.ErrPostNotFound) {
+			a.NotFound(w, r)
+			return
+		}
+		a.serverError(w, "restore revisi", err)
+		return
+	}
+	http.Redirect(w, r,
+		"/admin/posts/"+strconv.FormatInt(postID, 10)+"/edit?flash=Revisi+dipulihkan",
+		http.StatusSeeOther)
+}

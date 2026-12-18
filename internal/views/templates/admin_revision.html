@@ -1,0 +1,42 @@
+{{define "content"}}
+<div class="content-header px-0 pt-0">
+  <div class="row align-items-center">
+    <div class="col-sm-8"><h1 class="m-0">Revisi Artikel</h1></div>
+    <div class="col-sm-4 text-sm-right mt-2 mt-sm-0">
+      <a href="/admin/posts/{{.Post.ID}}/edit" class="btn btn-outline-secondary"><i class="fas fa-arrow-left mr-1"></i>Kembali ke Editor</a>
+    </div>
+  </div>
+</div>
+
+<div class="alert alert-info">
+  <i class="fas fa-history mr-1"></i>Ini snapshot keadaan artikel <strong>sebelum</strong> satu update,
+  disimpan {{tanggalWaktu .Revision.CreatedAt}}{{if .Revision.AuthorName}} oleh {{.Revision.AuthorName}}{{end}}.
+  Restore menerapkan isi revisi ini; keadaan artikel saat ini otomatis tersimpan sebagai revisi baru,
+  jadi restore bisa dibatalkan. Slug, tipe, author, tanggal terbit, dan tag tidak ikut berubah.
+</div>
+
+<div class="card card-outline card-junandia">
+  <div class="card-header">
+    <h3 class="card-title">{{.Revision.Title}}</h3>
+    <div class="card-tools">
+      <span class="badge {{statusClass .Revision.Status}}">{{statusLabel .Revision.Status}}</span>
+      <form method="post" action="/admin/posts/{{.Post.ID}}/revisions/{{.Revision.ID}}/restore" class="d-inline"
+            onsubmit="return confirm('Pulihkan artikel ke revisi ini? Keadaan saat ini tersimpan sebagai revisi baru.');">
+        <input type="hidden" name="csrf" value="{{.CSRF}}">
+        <button type="submit" class="btn btn-sm btn-junandia"><i class="fas fa-undo mr-1"></i>Restore Revisi Ini</button>
+      </form>
+    </div>
+  </div>
+  <div class="card-body">
+    {{if .Revision.Excerpt}}<p class="lead">{{.Revision.Excerpt}}</p>{{end}}
+    <dl class="row small text-muted">
+      {{if .Revision.MetaTitle}}<dt class="col-sm-3">Meta Title</dt><dd class="col-sm-9">{{.Revision.MetaTitle}}</dd>{{end}}
+      {{if .Revision.MetaDescription}}<dt class="col-sm-3">Meta Description</dt><dd class="col-sm-9">{{.Revision.MetaDescription}}</dd>{{end}}
+      {{if .Revision.FocusKeyword}}<dt class="col-sm-3">Frasa Kunci</dt><dd class="col-sm-9">{{.Revision.FocusKeyword}}</dd>{{end}}
+      {{if .Revision.CanonicalURL}}<dt class="col-sm-3">Canonical URL</dt><dd class="col-sm-9">{{.Revision.CanonicalURL}}</dd>{{end}}
+    </dl>
+    <hr>
+    <div class="revision-content">{{safeHTML .Revision.ContentHTML}}</div>
+  </div>
+</div>
+{{end}}

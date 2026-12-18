@@ -130,9 +130,31 @@
         <div class="card-body">
           {{if .Post.FeaturedImageURL}}<img id="featured-preview" class="img-fluid rounded mb-2" src="{{.Post.FeaturedImageURL}}" alt="{{.Post.FeaturedImageAlt}}">{{else}}<img id="featured-preview" class="img-fluid rounded mb-2 d-none" src="" alt="">{{end}}
           <div class="form-group">
-            <label for="featured_image">Upload gambar (jpg/png/webp/gif, maks 5 MB)</label>
+            <label for="featured_image">Upload gambar baru (jpg/png/webp/gif, maks 5 MB)</label>
             <input id="featured_image" type="file" name="featured_image" class="form-control-file" accept="image/jpeg,image/png,image/webp,image/gif">
+            <small class="form-text text-muted">Otomatis dibuatkan versi WebP + thumbnail. Upload baru menang atas pilihan media library di bawah.</small>
           </div>
+          {{if .Media}}
+          <div class="form-group">
+            <label>Atau pilih dari Media Library</label>
+            <div class="media-picker">
+              <label class="media-pick">
+                <input type="radio" name="featured_media_id" value="" checked>
+                <span class="media-pick-label">Tidak diubah</span>
+              </label>
+              <label class="media-pick">
+                <input type="radio" name="featured_media_id" value="0">
+                <span class="media-pick-label">Tanpa featured</span>
+              </label>
+              {{range .Media}}
+              <label class="media-pick" title="{{.FileName}}{{if .AltText}} — {{.AltText}}{{end}}">
+                <input type="radio" name="featured_media_id" value="{{.ID}}">
+                <img src="{{.ThumbURL}}" alt="{{.AltText}}" loading="lazy">
+              </label>
+              {{end}}
+            </div>
+          </div>
+          {{end}}
           <div class="form-group mb-0">
             <label for="featured_alt">Alt Text</label>
             <input id="featured_alt" name="featured_alt" class="form-control" value="{{.Post.FeaturedImageAlt}}" placeholder="Deskripsi gambar untuk SEO &amp; aksesibilitas">
@@ -160,4 +182,34 @@
     </div>
   </div>
 </form>
+
+{{if .Revisions}}
+<div class="card card-outline card-junandia mt-3">
+  <div class="card-header"><h3 class="card-title"><i class="fas fa-history mr-1"></i>Revisi Artikel ({{len .Revisions}} terakhir, maks 20)</h3></div>
+  <div class="card-body table-responsive p-0">
+    <table class="table table-hover mb-0">
+      <thead><tr><th>Waktu</th><th>Penulis</th><th>Judul saat itu</th><th>Status</th><th class="text-right">Aksi</th></tr></thead>
+      <tbody>
+      {{range .Revisions}}
+        <tr>
+          <td class="text-nowrap">{{tanggalWaktu .CreatedAt}}</td>
+          <td>{{if .AuthorName}}{{.AuthorName}}{{else}}—{{end}}</td>
+          <td>{{.Title}}</td>
+          <td><span class="badge {{statusClass .Status}}">{{statusLabel .Status}}</span></td>
+          <td class="text-right text-nowrap">
+            <a href="/admin/posts/{{$.Post.ID}}/revisions/{{.ID}}" class="btn btn-sm btn-outline-secondary"><i class="fas fa-eye mr-1"></i>Lihat</a>
+            <form method="post" action="/admin/posts/{{$.Post.ID}}/revisions/{{.ID}}/restore" class="d-inline"
+                  onsubmit="return confirm('Pulihkan artikel ke revisi ini? Keadaan saat ini tersimpan sebagai revisi baru.');">
+              <input type="hidden" name="csrf" value="{{$.CSRF}}">
+              <button type="submit" class="btn btn-sm btn-outline-primary"><i class="fas fa-undo mr-1"></i>Restore</button>
+            </form>
+          </td>
+        </tr>
+      {{end}}
+      </tbody>
+    </table>
+  </div>
+  <div class="card-footer"><small class="text-muted">Revisi adalah snapshot keadaan sebelum tiap update dari editor ini. Restore menyimpan keadaan saat ini sebagai revisi baru, jadi bisa dibatalkan.</small></div>
+</div>
+{{end}}
 {{end}}

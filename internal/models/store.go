@@ -44,7 +44,8 @@ const postColumns = `p.id, p.author_id, u.display_name, u.slug,
 	COALESCE(p.category_id,0), COALESCE(c.slug,''), COALESCE(c.name,''),
 	p.type, p.title, p.slug, COALESCE(p.excerpt,''), p.content, p.status,
 	p.published_at, COALESCE(p.featured_image_id,0),
-	COALESCE(fm.file_path,''), COALESCE(fm.alt_text,''),
+	COALESCE(fm.file_path,''), COALESCE(fm.webp_path,''),
+	COALESCE(fm.thumb_path,''), COALESCE(fm.alt_text,''),
 	COALESCE(p.meta_title,''), COALESCE(p.meta_description,''),
 	COALESCE(p.focus_keyword,''), COALESCE(p.canonical_url,''),
 	COALESCE(p.og_image_id,0), COALESCE(om.file_path,''),
@@ -67,7 +68,8 @@ func scanPost(rows interface{ Scan(...any) error }) (Post, error) {
 	err := rows.Scan(&p.ID, &p.AuthorID, &p.AuthorName, &p.AuthorSlug,
 		&p.CategoryID, &p.CategorySlug, &p.CategoryName,
 		&p.Type, &p.Title, &p.Slug, &p.Excerpt, &p.ContentHTML, &p.Status,
-		&published, &p.FeaturedImageID, &p.FeaturedImageURL, &p.FeaturedImageAlt,
+		&published, &p.FeaturedImageID, &p.FeaturedImageURL,
+		&p.FeaturedImageWebPURL, &p.FeaturedImageThumbURL, &p.FeaturedImageAlt,
 		&p.MetaTitle, &p.MetaDescription, &p.FocusKeyword, &p.CanonicalURL,
 		&p.OGImageID, &p.OGImageURL, &p.CreatedAt, &p.UpdatedAt)
 	if published.Valid {
@@ -330,6 +332,14 @@ func (s *Store) SavePost(ctx context.Context, p Post) (int64, error) {
 		}
 		p.ID, _ = res.LastInsertId()
 	} else {
+		// Revisi: snapshot keadaan SEBELUM update (hanya jalur admin
+		// yang mengisi RevisionAuthorID), dalam transaksi yang sama
+		// supaya snapshot dan update berhasil/gagal bersama.
+		if p.RevisionAuthorID > 0 {
+			if err := snapshotRevisionTx(ctx, tx, p.ID, p.RevisionAuthorID); err != nil {
+				return 0, err
+			}
+		}
 		_, err := tx.ExecContext(ctx, `UPDATE posts SET author_id=?, category_id=?,
 			type=?, title=?, slug=?, excerpt=?, content=?, status=?, published_at=?,
 			featured_image_id=?, meta_title=?, meta_description=?, focus_keyword=?,
@@ -594,9 +604,24 @@ func (s *Store) CreateMedia(ctx context.Context, m Media, uploadedBy int64) (int
 	if uploadedBy > 0 {
 		by = uploadedBy
 	}
+	var webpPath, thumbPath, width, height any
+	if m.WebPPath != "" {
+		webpPath = m.WebPPath
+	}
+	if m.ThumbPath != "" {
+		thumbPath = m.ThumbPath
+	}
+	if m.Width > 0 {
+		width = m.Width
+	}
+	if m.Height > 0 {
+		height = m.Height
+	}
 	res, err := s.DB.ExecContext(ctx,
-		`INSERT INTO media (file_name, file_path, mime_type, file_size, alt_text, uploaded_by)
-		 VALUES (?,?,?,?,?,?)`, m.FileName, m.FilePath, m.MimeType, m.FileSize, m.AltText, by)
+		`INSERT INTO media (file_name, file_path, webp_path, thumb_path, mime_type,
+		 file_size, width, height, alt_text, uploaded_by)
+		 VALUES (?,?,?,?,?,?,?,?,?,?)`, m.FileName, m.FilePath, webpPath, thumbPath,
+		m.MimeType, m.FileSize, width, height, m.AltText, by)
 	if err != nil {
 		return 0, err
 	}

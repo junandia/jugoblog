@@ -224,3 +224,7 @@ img { max-width: 100%; }
   .footer-grid { grid-template-columns: 1fr; }
   .logo-text { font-size: 1.6rem; }
 }
+
+/* <picture> WebP featured image: wrapper transparan terhadap layout */
+.hero-thumb picture, .highlight-thumb picture, .thumb picture { display: contents; }
+.featured-figure picture { display: block; }

@@ -24,7 +24,7 @@
       <tbody>
       {{range .Posts}}
       <tr>
-        <td>{{if .FeaturedImageURL}}<img src="{{.FeaturedImageURL}}" alt="{{.FeaturedImageAlt}}" class="admin-thumb" loading="lazy">{{else}}<span class="admin-thumb admin-thumb-empty"><i class="fas fa-image"></i></span>{{end}}</td>
+        <td>{{if .FeaturedImageURL}}<img src="{{if .FeaturedImageThumbURL}}{{.FeaturedImageThumbURL}}{{else}}{{.FeaturedImageURL}}{{end}}" alt="{{.FeaturedImageAlt}}" class="admin-thumb" loading="lazy">{{else}}<span class="admin-thumb admin-thumb-empty"><i class="fas fa-image"></i></span>{{end}}</td>
         <td><a href="/admin/posts/{{.ID}}/edit"><strong>{{.Title}}</strong></a><br><small class="text-muted">/{{.Slug}}/</small></td>
         <td><span class="badge badge-light">{{if eq .Type "page"}}Halaman{{else}}Artikel{{end}}</span></td>
         <td><span class="badge {{statusClass .Status}}">{{statusLabel .Status}}</span></td>

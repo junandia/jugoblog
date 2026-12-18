@@ -1,8 +1,9 @@
 # Arsitektur JuGoBlog
 
 Satu binary Go (standard library `net/http` + `html/template`), MariaDB,
-server-side rendering, di belakang Nginx. Dependency eksternal hanya driver
-MySQL dan bcrypt.
+server-side rendering, di belakang Nginx. Dependency eksternal: driver
+MySQL, bcrypt, encoder WebP murni Go, dan `x/image/draw` untuk resize
+(lihat lisensi pihak ketiga di README).
 
 ## MVC
 
@@ -12,6 +13,7 @@ cmd/import-wordpress/  importer read-only dari WordPress
 cmd/parity-check/      cek paritas URL/konten
 internal/config/       config env + file installer, prioritas env menang
 internal/models/       Model: struct + repository database
+internal/imaging/      turunan gambar upload: WebP + thumbnail, tanpa cgo
 internal/views/        View: template HTML ter-embed (frontend, admin, login, installer)
 internal/controllers/  Controller: publik, admin, API, auth, installer, sistem
 internal/version/      versi aplikasi (ldflags saat release, default file VERSION)
@@ -38,8 +40,10 @@ Bentuk URL mengikuti WordPress persis: `/`, `/{slug}/`, `/kategori/{slug}/`,
 
 ## Database & migration
 
-Tabel inti: `users`, `categories`, `tags`, `media`, `posts`, `post_tags`,
-`redirects`, `settings`, `sessions`, `api_tokens`, `schema_migrations`.
+Tabel inti: `users`, `categories`, `tags`, `media` (termasuk `webp_path`/
+`thumb_path` turunan upload), `posts`, `post_tags`, `post_revisions`
+(snapshot sebelum tiap update admin, maks 20 per artikel), `redirects`,
+`settings`, `sessions`, `api_tokens`, `schema_migrations`.
 Migration file berversi di `migrations/` jalan otomatis saat start, urut,
 sekali saja per versi. Perubahan skema berikutnya wajib file migration
 baru, bukan mengedit file lama. Waktu artikel memakai zona Asia/Jakarta;

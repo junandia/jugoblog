@@ -31,7 +31,7 @@
 
     {{if .Post.FeaturedImageURL}}
     <figure class="featured-figure">
-      <img src="{{.Post.FeaturedImageURL}}" alt="{{.Post.FeaturedImageAlt}}">
+      {{if .Post.FeaturedImageWebPURL}}<picture><source type="image/webp" srcset="{{.Post.FeaturedImageWebPURL}}"><img src="{{.Post.FeaturedImageURL}}" alt="{{.Post.FeaturedImageAlt}}"></picture>{{else}}<img src="{{.Post.FeaturedImageURL}}" alt="{{.Post.FeaturedImageAlt}}">{{end}}
       {{if .Post.FeaturedImageAlt}}<figcaption>{{.Post.FeaturedImageAlt}}</figcaption>{{end}}
     </figure>
     {{end}}

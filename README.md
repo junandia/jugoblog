@@ -72,7 +72,11 @@ Sudah ada di kode:
   CRUD kategori/tag, sidebar + topbar responsif. Login bcrypt + session,
   CRUD artikel (draft / published / scheduled, slug unik, konfirmasi
   hapus), editor HTML dengan toolbar dan hitung kata, upload featured
-  image tervalidasi tipe/ukuran + alt text, pilihan author per artikel.
+  image tervalidasi tipe/ukuran + alt text, pilihan author per artikel,
+  media library (`/admin/media`: upload, edit alt, hapus, picker
+  featured image) dengan turunan WebP + thumbnail otomatis dan
+  `<picture>` WebP di frontend, serta revisi artikel (snapshot sebelum
+  tiap update editor, maks 20, lihat + restore satu klik).
 - **SEO per artikel** — meta title, meta description, frasa kunci, OG
   image, canonical; ter-render di `<head>`.
 - **Sitemap, robots, ads, RSS** — `/sitemap.xml` dari artikel published,
@@ -124,10 +128,12 @@ tercatat di tabel `schema_migrations`). Bootstrap sekali di staging:
 `.env` server. Importer WordPress: `cmd/import-wordpress` (read-only ke
 WordPress). Cek paritas: `cmd/parity-check`.
 
-Dependency hanya dua, standar dan terawat, versi dipin kompatibel
-Go 1.23: `github.com/go-sql-driver/mysql` (driver MySQL) dan
-`golang.org/x/crypto` (bcrypt). Sisanya standard library
-(`net/http`, `html/template`, `database/sql`).
+Dependency standar dan terawat, versi dipin kompatibel Go 1.23:
+`github.com/go-sql-driver/mysql` (driver MySQL), `golang.org/x/crypto`
+(bcrypt), `github.com/HugoSmits86/nativewebp` (encoder WebP murni Go,
+lossless VP8L, tanpa cgo/binary eksternal), dan `golang.org/x/image`
+(resize gambar). Sisanya standard library (`net/http`, `html/template`,
+`database/sql`).
 
 ## Struktur MVC
 
@@ -231,3 +237,11 @@ WordPress bila hasilnya benar-benar setara atau lebih baik.*
 Lisensi proyek JuGoBlog belum ditentukan. Komponen pihak ketiga yang
 di-vendor (AdminLTE, Bootstrap, Font Awesome, jQuery) tetap memakai
 lisensi MIT masing-masing, tercatat di `web/static/adminlte/`.
+
+Lisensi library Go pihak ketiga:
+
+- `github.com/HugoSmits86/nativewebp` — MIT License (encoder WebP
+  murni Go; lisensi terverifikasi dari repo modulnya).
+- `golang.org/x/image` dan `golang.org/x/crypto` — BSD 3-Clause License
+  (tim Go).
+- `github.com/go-sql-driver/mysql` — Mozilla Public License 2.0.

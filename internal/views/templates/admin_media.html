@@ -1,0 +1,63 @@
+{{define "content"}}
+<div class="content-header px-0 pt-0">
+  <div class="row align-items-center">
+    <div class="col-sm-8"><h1 class="m-0">Media Library</h1></div>
+    <div class="col-sm-4 text-sm-right mt-2 mt-sm-0"><span class="badge badge-light">{{len .Media}} gambar</span></div>
+  </div>
+</div>
+
+<div class="card card-outline card-junandia">
+  <div class="card-header"><h3 class="card-title"><i class="fas fa-upload mr-1"></i>Upload Gambar</h3></div>
+  <div class="card-body">
+    <form method="post" action="/admin/media" enctype="multipart/form-data">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <div class="row">
+        <div class="col-md-5"><div class="form-group">
+          <label for="media_file">File gambar (jpg/png/webp/gif, maks 5 MB)</label>
+          <input id="media_file" type="file" name="media_file" class="form-control-file" accept="image/jpeg,image/png,image/webp,image/gif" required>
+        </div></div>
+        <div class="col-md-5"><div class="form-group">
+          <label for="alt_text">Alt Text</label>
+          <input id="alt_text" name="alt_text" class="form-control" placeholder="Deskripsi gambar untuk SEO &amp; aksesibilitas">
+        </div></div>
+        <div class="col-md-2"><div class="form-group">
+          <label class="d-none d-md-block">&nbsp;</label>
+          <button type="submit" class="btn btn-junandia btn-block"><i class="fas fa-upload mr-1"></i>Upload</button>
+        </div></div>
+      </div>
+      <small class="form-text text-muted mb-0">Otomatis dibuatkan versi WebP (maks lebar 1600px) + thumbnail (maks lebar 400px). GIF animasi disimpan apa adanya tanpa turunan.</small>
+    </form>
+  </div>
+</div>
+
+<div class="card card-outline card-junandia">
+  <div class="card-header"><h3 class="card-title"><i class="fas fa-images mr-1"></i>Semua Media</h3></div>
+  <div class="card-body">
+    {{if .Media}}
+    <div class="media-grid">
+      {{range .Media}}
+      <div class="media-item">
+        <a href="{{.FilePath}}" target="_blank" rel="noopener"><img src="{{.ThumbURL}}" alt="{{.AltText}}" loading="lazy"></a>
+        <div class="media-meta">
+          <div class="media-name" title="{{.FileName}}">{{.FileName}}</div>
+          <small class="text-muted">{{printf "%.1f" .SizeKB}} KB{{if .Width}} · {{.Width}}×{{.Height}}{{end}} · {{tanggal .CreatedAt}}</small>
+          <small class="d-block">{{if .WebPPath}}<span class="badge badge-success">WebP</span>{{end}}{{if .ThumbPath}} <span class="badge badge-info">Thumb</span>{{end}}</small>
+        </div>
+        <form method="post" action="/admin/media/{{.ID}}/alt" class="media-alt-form">
+          <input type="hidden" name="csrf" value="{{$.CSRF}}">
+          <input name="alt_text" class="form-control form-control-sm" value="{{.AltText}}" placeholder="Alt text" aria-label="Alt text {{.FileName}}">
+          <button type="submit" class="btn btn-sm btn-outline-secondary" title="Simpan alt text"><i class="fas fa-save"></i></button>
+        </form>
+        <form method="post" action="/admin/media/{{.ID}}/delete" onsubmit="return confirm('Hapus media ini? File original, WebP, dan thumbnail ikut terhapus, dan featured image artikel yang memakainya dilepas.');">
+          <input type="hidden" name="csrf" value="{{$.CSRF}}">
+          <button type="submit" class="btn btn-sm btn-outline-danger btn-block"><i class="fas fa-trash mr-1"></i>Hapus</button>
+        </form>
+      </div>
+      {{end}}
+    </div>
+    {{else}}
+    <p class="text-muted mb-0">Belum ada media. Upload gambar pertama lewat form di atas, atau dari featured image di form artikel.</p>
+    {{end}}
+  </div>
+</div>
+{{end}}

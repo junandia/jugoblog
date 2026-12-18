@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -15,6 +16,7 @@ import (
 
 	"golang.org/x/crypto/bcrypt"
 
+	"github.com/junandia/jugoblog/internal/imaging"
 	"github.com/junandia/jugoblog/internal/models"
 )
 
@@ -143,12 +145,19 @@ type postFormData struct {
 	Tags             []models.Tag
 	SelectedTags     map[int64]bool
 	PublishedAtInput string
+	Media            []models.Media        // picker featured image
+	Revisions        []models.PostRevision // daftar revisi (edit saja)
 }
 
 func (a *App) renderPostForm(w http.ResponseWriter, r *http.Request, post models.Post, errMsg string, status int) {
 	users, _ := a.Store.Users(r.Context())
 	cats, _ := a.Store.Categories(r.Context())
 	tags, _ := a.Store.Tags(r.Context())
+	media, _ := a.Store.ListMedia(r.Context(), 100)
+	var revisions []models.PostRevision
+	if post.ID > 0 {
+		revisions, _ = a.Store.ListRevisions(r.Context(), post.ID)
+	}
 	selected := map[int64]bool{}
 	for _, t := range post.Tags {
 		selected[t.ID] = true
@@ -163,6 +172,7 @@ func (a *App) renderPostForm(w http.ResponseWriter, r *http.Request, post models
 	a.render(w, "admin_post_form", postFormData{
 		Page: p, Post: post, Users: users, Categories: cats, Tags: tags,
 		SelectedTags: selected, PublishedAtInput: input,
+		Media: media, Revisions: revisions,
 	}, status)
 }
 
@@ -243,8 +253,10 @@ func (a *App) SavePost(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
-	// Upload featured image (opsional).
-	if file, header, err := r.FormFile("featured_image"); err == nil {
+	// Featured image: upload baru menang atas picker media library.
+	// Picker featured_media_id: "" = tidak diubah, "0" = hapus
+	// featured, id lain = pakai media itu.
+	if file, header, err := r.FormFile("featured_image"); err == nil && header.Size > 0 {
 		defer file.Close()
 		mediaID, url, err := a.saveUpload(r, file, header.Filename, header.Size,
 			strings.TrimSpace(r.FormValue("featured_alt")))
@@ -255,12 +267,38 @@ func (a *App) SavePost(w http.ResponseWriter, r *http.Request) {
 		post.FeaturedImageID = mediaID
 		post.FeaturedImageURL = url
 		post.FeaturedImageAlt = strings.TrimSpace(r.FormValue("featured_alt"))
+	} else if picker := strings.TrimSpace(r.FormValue("featured_media_id")); picker != "" {
+		pickerID, _ := strconv.ParseInt(picker, 10, 64)
+		if pickerID == 0 {
+			post.FeaturedImageID = 0
+			post.FeaturedImageURL = ""
+			post.FeaturedImageWebPURL = ""
+			post.FeaturedImageThumbURL = ""
+			post.FeaturedImageAlt = ""
+		} else if media, err := a.Store.GetMedia(r.Context(), pickerID); err == nil {
+			post.FeaturedImageID = media.ID
+			post.FeaturedImageURL = media.FilePath
+			post.FeaturedImageWebPURL = media.WebPPath
+			post.FeaturedImageThumbURL = media.ThumbPath
+			if alt := strings.TrimSpace(r.FormValue("featured_alt")); alt != "" {
+				post.FeaturedImageAlt = alt
+				if alt != media.AltText {
+					_ = a.Store.UpdateMediaAlt(r.Context(), media.ID, alt)
+				}
+			} else {
+				post.FeaturedImageAlt = media.AltText
+			}
+		}
 	} else if post.FeaturedImageID > 0 {
 		alt := strings.TrimSpace(r.FormValue("featured_alt"))
 		if alt != post.FeaturedImageAlt {
 			_ = a.Store.UpdateMediaAlt(r.Context(), post.FeaturedImageID, alt)
 			post.FeaturedImageAlt = alt
 		}
+	}
+	// Revisi: update lewat admin menyimpan snapshot sebelum perubahan.
+	if user, ok := a.currentUser(r); ok {
+		post.RevisionAuthorID = user.ID
 	}
 	savedID, err := a.Store.SavePost(r.Context(), post)
 	if err != nil {
@@ -313,10 +351,38 @@ func (a *App) saveUpload(r *http.Request, file io.Reader, name string, size int6
 		return 0, "", err
 	}
 	url := "/uploads/" + filepath.ToSlash(filepath.Join(relDir, fileName))
+	// Turunan WebP (maks lebar 1600) + thumbnail (maks lebar 400).
+	// Gagal turunan (mis. GIF animasi, WebP lossy tak terdecode)
+	// bukan fatal: original tetap tersimpan, frontend fallback.
+	hasil := imaging.Proses(data, mime)
+	if hasil.Catatan != "" {
+		log.Printf("upload %s: turunan webp/thumb dilewati: %s", fileName, hasil.Catatan)
+	}
+	base := strings.TrimSuffix(fileName, ext)
+	webpURL, thumbURL := "", ""
+	if mime == "image/webp" {
+		webpURL = url // original sudah WebP
+	} else if len(hasil.WebP) > 0 {
+		webpName := base + ".webp"
+		if err := os.WriteFile(filepath.Join(absDir, webpName), hasil.WebP, 0o644); err == nil {
+			webpURL = "/uploads/" + filepath.ToSlash(filepath.Join(relDir, webpName))
+		} else {
+			log.Printf("upload %s: tulis webp gagal: %v", fileName, err)
+		}
+	}
+	if len(hasil.Thumb) > 0 {
+		thumbName := base + "-thumb.webp"
+		if err := os.WriteFile(filepath.Join(absDir, thumbName), hasil.Thumb, 0o644); err == nil {
+			thumbURL = "/uploads/" + filepath.ToSlash(filepath.Join(relDir, thumbName))
+		} else {
+			log.Printf("upload %s: tulis thumb gagal: %v", fileName, err)
+		}
+	}
 	user, _ := a.currentUser(r)
 	mediaID, err := a.Store.CreateMedia(r.Context(), models.Media{
-		FileName: fileName, FilePath: url, MimeType: mime,
-		FileSize: int64(len(data)), AltText: alt,
+		FileName: fileName, FilePath: url, WebPPath: webpURL, ThumbPath: thumbURL,
+		MimeType: mime, FileSize: int64(len(data)),
+		Width: hasil.Width, Height: hasil.Height, AltText: alt,
 	}, user.ID)
 	return mediaID, url, err
 }
