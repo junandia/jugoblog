@@ -7,7 +7,7 @@ Ada dua jalan resmi:
 2. **Manual via environment/CLI** — untuk staging/production yang dikelola
    operator (cara yang dipakai staging sekarang).
 
-Keduanya menghasilkan instalasi yang sama: migration jalan, kategori dan
+Keduanya menghasilkan instalasi yang sama: migration jalan, kategori generik **Umum** dan
 settings ter-seed, akun admin ada, token API awal dibuat.
 
 ## Syarat
@@ -96,9 +96,10 @@ ADMIN_USERNAME=admin ADMIN_PASSWORD='...' API_TOKEN='...' ./jugoblog -seed
 ```
 
 - `-migrate` menjalankan migration berversi lalu keluar.
-- `-seed` membuat admin dari `ADMIN_USERNAME`/`ADMIN_PASSWORD`, empat
-  author blog, token API dari `API_TOKEN`, dan artikel contoh. Flag ini
-  tetap ada dan tidak berubah oleh installer web.
+- `-seed` membuat admin dari `ADMIN_USERNAME`/`ADMIN_PASSWORD`, token API
+  dari `API_TOKEN`, kategori generik **Umum**, dan artikel pertama. Fresh
+  install tidak membawa kategori/halaman situs tertentu; kategori dan
+  halaman lain dibuat admin atau datang dari importer.
 - Begitu ada user admin di database, aplikasi dianggap terinstall dan
   wizard terkunci — instalasi env tidak akan tiba-tiba masuk mode installer.
 - Contoh lengkap variabel ada di `.env.example`. Env menang atas file

@@ -38,8 +38,8 @@ func TestFindPostBySlug(t *testing.T) {
 }
 
 func TestCategoryNameDariMap(t *testing.T) {
-	if got := CategoryName("pemrograman"); got != "Pemrograman" {
-		t.Errorf("CategoryName(pemrograman) = %q", got)
+	if got := CategoryName("umum"); got != "Umum" {
+		t.Errorf("CategoryName(umum) = %q", got)
 	}
 	if got := CategoryName("aneh"); got != "aneh" {
 		t.Errorf("CategoryName(aneh) = %q, mau slug itu sendiri", got)

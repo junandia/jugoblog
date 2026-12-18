@@ -4,7 +4,7 @@
   <article class="hero">
     <a class="hero-thumb" href="/{{.Hero.Slug}}/">
       {{if .Hero.FeaturedImageURL}}<img src="{{.Hero.FeaturedImageURL}}" alt="{{.Hero.FeaturedImageAlt}}">
-      {{else}}<span class="thumb-placeholder hero-placeholder"><span class="thumb-initial">{{if .Hero.CategoryName}}{{inisial .Hero.CategoryName}}{{else}}{{inisial .Hero.Title}}{{end}}</span><span class="thumb-brand">Junandia</span></span>{{end}}
+      {{else}}<span class="thumb-placeholder hero-placeholder"><span class="thumb-initial">{{if .Hero.CategoryName}}{{inisial .Hero.CategoryName}}{{else}}{{inisial .Hero.Title}}{{end}}</span><span class="thumb-brand">{{$.SiteTitle}}</span></span>{{end}}
       <span class="hero-overlay">
         {{if .Hero.CategoryName}}<span class="chip chip-light">{{.Hero.CategoryName}}</span>{{end}}
         <span class="hero-title">{{.Hero.Title}}</span>

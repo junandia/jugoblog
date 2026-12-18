@@ -15,15 +15,7 @@ import (
 )
 
 var seedCategories = [][2]string{
-	{"Tutorial HP", "tutorial-hp"},
-	{"Tutorial Laptop", "tutorial-laptop"},
-	{"Aplikasi", "aplikasi"},
-	{"Keamanan Akun", "keamanan-akun"},
-	{"Pemrograman", "pemrograman"},
-	{"Keamanan Siber", "keamanan-siber"},
-	{"Berita Indonesia", "berita-indonesia"},
-	{"CPNS 2026", "cpns-2026"},
-	{"Edukasi", "edukasi"},
+	{"Umum", "umum"},
 }
 
 // EnsureSeed memastikan kategori + settings dasar ada tanpa menimpa
@@ -40,8 +32,8 @@ func (s *Store) EnsureSeed(ctx context.Context) error {
 		}
 	}
 	defaults := map[string]string{
-		"site_title":       "Junandia",
-		"site_description": "Tutorial teknologi praktis untuk pemula",
+		"site_title":       "JuGoBlog",
+		"site_description": "Blog yang berjalan di JuGoBlog",
 		"timezone":         "Asia/Jakarta",
 	}
 	for k, v := range defaults {

@@ -85,6 +85,7 @@ type Page struct {
 	CSRF            string
 	User            *models.User
 	Categories      []models.Category // menu kategori frontend
+	Pages           []models.Post     // halaman statis terbit untuk menu/footer
 	SiteTitle       string
 	SiteDescription string
 	Today           string // "Kamis, 17 Desember 2026"
@@ -99,6 +100,9 @@ func (a *App) page(w http.ResponseWriter, r *http.Request, title string) Page {
 		SiteTitle: a.Cfg.SiteTitle, SiteDescription: a.Cfg.SiteDescription, Version: version.Current()}
 	if cats, err := a.Store.PublicCategories(r.Context()); err == nil {
 		p.Categories = cats
+	}
+	if pages, err := a.Store.PublicPages(r.Context()); err == nil {
+		p.Pages = pages
 	}
 	if u, ok := a.currentUser(r); ok {
 		p.User = &u
@@ -236,7 +240,7 @@ func (a *App) ShowPost(w http.ResponseWriter, r *http.Request) {
 	}
 	title := post.MetaTitle
 	if title == "" {
-		title = post.Title + " — Junandia"
+		title = post.Title + " — " + a.Cfg.SiteTitle
 	}
 	p := a.page(w, r, title)
 	p.MetaDescription = post.MetaDescription
@@ -284,8 +288,8 @@ func (a *App) Archive(kind string) http.HandlerFunc {
 			return
 		}
 		label := map[string]string{"kategori": "Kategori", "tag": "Tag", "author": "Author"}[kind]
-		p := a.page(w, r, title+" — Junandia")
-		p.MetaDescription = "Arsip " + strings.ToLower(label) + " " + title + " di Junandia."
+		p := a.page(w, r, title+" — "+a.Cfg.SiteTitle)
+		p.MetaDescription = "Arsip " + strings.ToLower(label) + " " + title + " di " + a.Cfg.SiteTitle + "."
 		p.Canonical = a.absURL("/" + kind + "/" + slug + "/")
 		a.render(w, "archive", archiveData{
 			Page: p, ArchiveTitle: label + ": " + title, Kind: kind,
@@ -316,13 +320,13 @@ func (a *App) Search(w http.ResponseWriter, r *http.Request) {
 		a.serverError(w, "pencarian", err)
 		return
 	}
-	title := "Pencarian — Junandia"
+	title := "Pencarian — " + a.Cfg.SiteTitle
 	if q != "" {
-		title = "Hasil pencarian: " + q + " — Junandia"
+		title = "Hasil pencarian: " + q + " — " + a.Cfg.SiteTitle
 	}
 	p := a.page(w, r, title)
 	p.NoIndex = true // halaman hasil pencarian tidak diindeks
-	p.MetaDescription = "Cari tutorial teknologi praktis di Junandia."
+	p.MetaDescription = "Cari artikel di " + a.Cfg.SiteTitle + "."
 	a.render(w, "search", searchData{
 		Page: p, Query: q, Posts: posts, Latest: a.latestPosts(r, "", 5),
 	}, http.StatusOK)
@@ -339,7 +343,7 @@ func (a *App) NotFound(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	a.render(w, "notfound", notFoundData{
-		Page: a.page(w, r, "404 — Junandia"), Latest: a.latestPosts(r, "", 5),
+		Page: a.page(w, r, "404 — "+a.Cfg.SiteTitle), Latest: a.latestPosts(r, "", 5),
 	}, http.StatusNotFound)
 }
 
@@ -427,8 +431,8 @@ func (a *App) Feed(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	feed := rssFeed{Version: "2.0", Channel: rssChannel{
-		Title: "Junandia", Link: a.Cfg.SiteURL + "/",
-		Description: "Tutorial teknologi praktis untuk pemula",
+		Title: a.Cfg.SiteTitle, Link: a.Cfg.SiteURL + "/",
+		Description: a.Cfg.SiteDescription,
 	}}
 	for _, p := range posts {
 		item := rssItem{

@@ -152,7 +152,7 @@ func (s *Store) PostBySlug(ctx context.Context, slug string) (Post, error) {
 		post, err := FindPostBySlug(slug)
 		if err == nil {
 			post.CategoryName = CategoryName(post.CategorySlug)
-			post.AuthorName = "Junandia"
+			post.AuthorName = "Admin"
 			post.AuthorSlug = "junandia"
 			if post.Type == "" {
 				post.Type = "post"
@@ -184,7 +184,7 @@ func (s *Store) Archive(ctx context.Context, kind, slug string) (string, []Post,
 			}
 		case "author":
 			if slug == "junandia" {
-				title = "Junandia"
+				title = "JuGoBlog"
 			}
 		}
 		if title == "" {
@@ -672,6 +672,19 @@ func (s *Store) PublicCategories(ctx context.Context) ([]Category, error) {
 		return DummyCategories, nil
 	}
 	return s.Categories(ctx)
+}
+
+// PublicPages halaman statis terbit untuk menu header/footer.
+// Fresh install tidak punya halaman bawaan, jadi hasilnya kosong
+// sampai admin membuat halaman atau importer membawa halaman sumber.
+func (s *Store) PublicPages(ctx context.Context) ([]Post, error) {
+	if s.DB == nil {
+		return nil, nil
+	}
+	now := s.now()
+	return s.queryPosts(ctx,
+		"p.type='page' AND "+visibleWhere+" ORDER BY p.title ASC",
+		now, now)
 }
 
 // RelatedPosts artikel terkait: kategori sama, tampil publik, bukan

@@ -13,7 +13,7 @@
 </head>
 <body class="hold-transition login-page admin-login-bg">
 <div class="login-box">
-  <div class="login-logo"><a href="/"><b>Junandia</b></a><div class="login-sub">Panel Admin JuGoBlog</div></div>
+  <div class="login-logo"><a href="/"><b>{{.SiteTitle}}</b></a><div class="login-sub">Panel Admin JuGoBlog</div></div>
   {{if .Flash}}<div class="alert alert-success" role="alert">{{.Flash}}</div>{{end}}
   {{if .Error}}<div class="alert alert-danger" role="alert"><i class="fas fa-exclamation-triangle mr-1"></i>{{.Error}}</div>{{end}}
   {{template "content" .}}

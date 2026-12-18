@@ -526,9 +526,20 @@ func (a *App) installRun(w http.ResponseWriter, r *http.Request, st *wizardState
 		"site_url": st.SiteURL, "timezone": st.Timezone, "language": st.Language,
 		"installed_at": now.Format(time.RFC3339), "installed_via": "web-installer",
 	})
+	// Seed generik: hanya kategori Umum (migration 0002) + artikel pertama.
+	// Tidak ada kategori/halaman bawaan situs tertentu di fresh install.
+	_ = store.EnsureSeed(ctx)
+	var umumID int64
+	if cats, err := store.Categories(ctx); err == nil {
+		for _, c := range cats {
+			if c.Slug == "umum" {
+				umumID = c.ID
+			}
+		}
+	}
 	// Artikel pertama seperti "Hello world!" WordPress.
 	if _, err := store.SavePost(ctx, models.Post{
-		AuthorID: adminID, Type: "post", Status: "published", PublishedAt: now,
+		AuthorID: adminID, CategoryID: umumID, Type: "post", Status: "published", PublishedAt: now,
 		Title: "Halo dari JuGoBlog", Slug: "halo-dari-jugoblog",
 		Excerpt:     "Artikel pertama situs ini, dibuat otomatis oleh installer JuGoBlog.",
 		ContentHTML: fmt.Sprintf("<p>Selamat datang di <strong>%s</strong>. Situs ini berjalan di JuGoBlog, CMS blog Golang. Masuk ke <a href=\"/admin/\">panel admin</a> untuk menulis artikel pertama Anda, lalu hapus atau ubah artikel contoh ini.</p>", st.SiteTitle),

@@ -9,7 +9,7 @@
 //
 //	-migrate        jalankan migration lalu keluar
 //	-seed           seed admin (env ADMIN_USERNAME/ADMIN_PASSWORD),
-//	                4 author blog, token API (env API_TOKEN), artikel contoh
+//	                token API (env API_TOKEN), kategori Umum, artikel pertama
 package main
 
 import (
@@ -31,7 +31,7 @@ import (
 
 func main() {
 	migrateOnly := flag.Bool("migrate", false, "jalankan migration lalu keluar")
-	seed := flag.Bool("seed", false, "seed admin/author/token/artikel contoh lalu keluar")
+	seed := flag.Bool("seed", false, "seed admin/token/kategori Umum/artikel pertama lalu keluar")
 	flag.Parse()
 
 	cfg := config.Load()
@@ -119,9 +119,9 @@ func main() {
 	log.Fatal(srv.ListenAndServe())
 }
 
-// runSeed membuat admin + 4 author + token API + artikel contoh staging.
-// Password admin dan token mentah hanya dibaca dari environment server,
-// yang tersimpan di database hanya hash-nya.
+// runSeed bootstrap generik: admin (env ADMIN_USERNAME/ADMIN_PASSWORD/
+// ADMIN_EMAIL), token API (env API_TOKEN), kategori Umum, artikel pertama.
+// Author/kategori/halaman situs tertentu datang dari importer, bukan seed.
 func runSeed(ctx context.Context, store *models.Store) error {
 	if store.DB == nil {
 		return models.ErrNoDB
@@ -130,84 +130,56 @@ func runSeed(ctx context.Context, store *models.Store) error {
 	if adminUser == "" {
 		adminUser = "admin"
 	}
-	authors := []models.User{
-		{Username: adminUser, Email: "admin@junandia.my.id", DisplayName: "Admin Junandia", Slug: "admin", Role: "admin"},
-		{Username: "nenden-penulis", Email: "n-widiyawati@junandia.my.id", DisplayName: "N Widiyawati", Slug: "nenden-penulis", Role: "author"},
-		{Username: "nenden", Email: "r-junandia@junandia.my.id", DisplayName: "R Junandia", Slug: "nenden", Role: "author"},
-		{Username: "ukkasya", Email: "uz-junandia@junandia.my.id", DisplayName: "U Z Junandia", Slug: "ukkasya", Role: "author"},
-		{Username: "profesor", Email: "profesor@junandia.my.id", DisplayName: "Profesor", Slug: "profesor", Role: "author"},
+	adminEmail := os.Getenv("ADMIN_EMAIL")
+	if adminEmail == "" {
+		adminEmail = "admin@example.com"
 	}
-	var adminID int64
-	for i, u := range authors {
-		if i == 0 {
-			if pw := os.Getenv("ADMIN_PASSWORD"); pw != "" {
-				hash, err := controllers.HashPassword(pw)
-				if err != nil {
-					return err
-				}
-				u.PasswordHash = hash
-			}
-		} else {
-			// Author belum bisa login sampai password-nya diatur admin;
-			// hash acak dari token server membuat akun terkunci aman.
-			hash, err := controllers.HashPassword("terkunci-" + u.Username + "-" + os.Getenv("API_TOKEN"))
-			if err != nil {
-				return err
-			}
-			u.PasswordHash = hash
-		}
-		id, err := store.UpsertUser(ctx, u)
+	admin := models.User{Username: adminUser, Email: adminEmail,
+		DisplayName: "Admin", Slug: "admin", Role: "admin"}
+	if pw := os.Getenv("ADMIN_PASSWORD"); pw != "" {
+		hash, err := controllers.HashPassword(pw)
 		if err != nil {
 			return err
 		}
-		if i == 0 {
-			adminID = id
-		}
-		log.Printf("user siap: %s (%s)", u.DisplayName, u.Role)
+		admin.PasswordHash = hash
 	}
+	adminID, err := store.UpsertUser(ctx, admin)
+	if err != nil {
+		return err
+	}
+	log.Printf("user siap: %s (%s)", admin.DisplayName, admin.Role)
 	if token := os.Getenv("API_TOKEN"); token != "" {
 		if err := store.UpsertAPIToken(ctx, "publikasi-otomatis", controllers.TokenHash(token)); err != nil {
 			return err
 		}
 		log.Print("token API siap (hash tersimpan)")
 	}
-	// Artikel contoh staging agar halaman publik terbukti dari database.
+	if err := store.EnsureSeed(ctx); err != nil {
+		return err
+	}
 	cats, err := store.Categories(ctx)
 	if err != nil {
 		return err
 	}
 	var catID int64
 	for _, c := range cats {
-		if c.Slug == "pemrograman" {
+		if c.Slug == "umum" {
 			catID = c.ID
 		}
 	}
-	examples := []models.Post{
-		{
-			AuthorID: adminID, CategoryID: catID, Type: "post",
-			Title: "[Seed Staging] Halo dari Database JuGoBlog", Slug: "seed-staging-halo-dari-database",
-			Excerpt:     "Artikel contoh staging untuk membuktikan halaman publik tampil dari database.",
-			ContentHTML: "<p>Ini artikel contoh <strong>seed staging</strong> JuGoBlog. Isinya tersimpan di MariaDB staging dan tampil lewat repository Go.</p><p>Artikel ini akan tergantikan data impor WordPress.</p>",
-			Status:      "published", PublishedAt: time.Now().In(models.Jakarta),
-			MetaTitle: "Seed Staging JuGoBlog", MetaDescription: "Artikel contoh staging JuGoBlog dari database.",
-			FocusKeyword: "jugoblog staging",
-		},
-		{
-			AuthorID: adminID, CategoryID: catID, Type: "page",
-			Title: "Tentang Kami", Slug: "tentang",
-			Excerpt:     "Halaman contoh staging.",
-			ContentHTML: "<p>Halaman statis contoh dari database staging JuGoBlog.</p>",
-			Status:      "published", PublishedAt: time.Now().In(models.Jakarta),
-		},
+	welcome := models.Post{
+		AuthorID: adminID, CategoryID: catID, Type: "post",
+		Title: "Halo dari JuGoBlog", Slug: "halo-dari-jugoblog",
+		Excerpt:     "Artikel pertama situs ini, dibuat otomatis oleh JuGoBlog.",
+		ContentHTML: "<p>Selamat datang. Situs ini berjalan di JuGoBlog, CMS bikinan Junandia dari Golang. Masuk ke <a href=\"/admin/\">panel admin</a> untuk menulis artikel pertama Anda, lalu hapus atau ubah artikel contoh ini.</p>",
+		Status:      "published", PublishedAt: time.Now().In(models.Jakarta),
 	}
-	for _, p := range examples {
-		if existing, err := store.PostBySlug(ctx, p.Slug); err == nil {
-			p.ID = existing.ID
-		}
-		if _, err := store.SavePost(ctx, p); err != nil {
-			return err
-		}
-		log.Printf("artikel contoh siap: /%s/", p.Slug)
+	if existing, err := store.PostBySlug(ctx, welcome.Slug); err == nil {
+		welcome.ID = existing.ID
 	}
+	if _, err := store.SavePost(ctx, welcome); err != nil {
+		return err
+	}
+	log.Printf("artikel pertama siap: /%s/", welcome.Slug)
 	return nil
 }

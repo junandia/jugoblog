@@ -1,18 +1,11 @@
--- Migration 0002: seed kategori blog sekarang + settings dasar.
+-- Migration 0002: seed generik fresh install: satu kategori Umum + settings dasar.
+-- Kategori/halaman situs tertentu (mis. hasil impor WordPress) tidak di-seed di sini.
 INSERT INTO categories (name, slug) VALUES
-  ('Tutorial HP', 'tutorial-hp'),
-  ('Tutorial Laptop', 'tutorial-laptop'),
-  ('Aplikasi', 'aplikasi'),
-  ('Keamanan Akun', 'keamanan-akun'),
-  ('Pemrograman', 'pemrograman'),
-  ('Keamanan Siber', 'keamanan-siber'),
-  ('Berita Indonesia', 'berita-indonesia'),
-  ('CPNS 2026', 'cpns-2026'),
-  ('Edukasi', 'edukasi')
+  ('Umum', 'umum')
 ON DUPLICATE KEY UPDATE name = VALUES(name);
 
 INSERT INTO settings (setting_key, setting_value) VALUES
-  ('site_title', 'Junandia'),
-  ('site_description', 'Tutorial teknologi praktis untuk pemula'),
+  ('site_title', 'JuGoBlog'),
+  ('site_description', 'Blog yang berjalan di JuGoBlog'),
   ('timezone', 'Asia/Jakarta')
 ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value);

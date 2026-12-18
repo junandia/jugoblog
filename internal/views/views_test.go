@@ -17,6 +17,8 @@ type base struct {
 	Year                                                             int
 	User                                                             *models.User
 	Categories                                                       []models.Category
+	Pages                                                            []models.Post
+	SiteTitle, SiteDescription, Version                              string
 }
 
 func TestRenderSemuaTemplateAdmin(t *testing.T) {
@@ -25,7 +27,7 @@ func TestRenderSemuaTemplateAdmin(t *testing.T) {
 		t.Fatalf("views.New(): %v", err)
 	}
 	user := &models.User{ID: 1, DisplayName: "Admin Junandia", Slug: "admin", Role: "admin", Username: "admin"}
-	b := base{Title: "Tes", CSRF: "token", User: user, Active: "dashboard",
+	b := base{Title: "Tes", SiteTitle: "Situs Tes", SiteDescription: "Deskripsi tes", Version: "0.1.0", CSRF: "token", User: user, Active: "dashboard",
 		Today: "Kamis, 17 Desember 2026", Year: 2026,
 		Categories: []models.Category{{ID: 1, Slug: "pemrograman", Name: "Pemrograman"}}}
 	post := models.Post{ID: 7, Title: "Artikel Tes", Slug: "artikel-tes",

@@ -53,7 +53,7 @@ func TestHalamanArtikelBySlug(t *testing.T) {
 		t.Fatalf("GET slug valid status %d, mau 200", rec.Code)
 	}
 	body := rec.Body.String()
-	for _, want := range []string{"Halo dari JuGoBlog", "Kategori:", ">Pemrograman</a>"} {
+	for _, want := range []string{"Halo dari JuGoBlog", "Kategori:", ">Umum</a>"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("halaman artikel tidak berisi %q", want)
 		}
@@ -96,11 +96,11 @@ func TestSlugTanpaSlashRedirect(t *testing.T) {
 func TestSEOFilesDummy(t *testing.T) {
 	h := testMux(t)
 	for path, want := range map[string]string{
-		"/sitemap.xml":           "halo-dari-jugoblog",
-		"/robots.txt":            "Sitemap:",
-		"/ads.txt":               "google.com, pub-",
-		"/feed/":                 "<rss",
-		"/kategori/pemrograman/": "Kategori: Pemrograman",
+		"/sitemap.xml":    "halo-dari-jugoblog",
+		"/robots.txt":     "Sitemap:",
+		"/ads.txt":        "google.com, pub-",
+		"/feed/":          "<rss",
+		"/kategori/umum/": "Kategori: Umum",
 	} {
 		rec := get(t, h, path)
 		if rec.Code != http.StatusOK {
@@ -139,9 +139,14 @@ func TestSecurityHeaders(t *testing.T) {
 func TestFrontendBeritaDanPencarian(t *testing.T) {
 	h := testMux(t)
 	home := get(t, h, "/").Body.String()
-	for _, want := range []string{"Sorotan", "Terbaru", "/kategori/pemrograman/", "Junandia"} {
+	for _, want := range []string{"Sorotan", "Terbaru", "/kategori/umum/", "Cari artikel", "RSS Feed", "Sitemap"} {
 		if !strings.Contains(home, want) {
 			t.Errorf("homepage tidak berisi %q", want)
+		}
+	}
+	for _, banned := range []string{"Tutorial HP", "Berita Indonesia", "CPNS 2026", "Tentang Kami", "Kebijakan Privasi", "Disclaimer", "Cari tutorial"} {
+		if strings.Contains(home, banned) {
+			t.Errorf("homepage fresh generik masih berisi %q", banned)
 		}
 	}
 	post := get(t, h, "/halo-dari-jugoblog/")

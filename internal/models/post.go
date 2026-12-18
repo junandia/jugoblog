@@ -12,7 +12,7 @@ import (
 // Controller mengeceknya dengan errors.Is untuk membalas halaman 404.
 var ErrPostNotFound = errors.New("artikel tidak ditemukan")
 
-// Category adalah satu kategori blog, mengikuti kategori junandia.my.id.
+// Category adalah satu kategori blog.
 type Category struct {
 	ID          int64
 	Slug        string
@@ -49,29 +49,15 @@ type Media struct {
 	AltText  string
 }
 
-// Categories adalah map slug -> kategori. Map dipakai untuk lookup cepat
-// nama kategori dari slug-nya, mirip array asosiatif di PHP.
+// Categories adalah map slug -> kategori bawaan generik (mode dummy).
+// Kategori situs nyata selalu dari tabel categories (installer/impor/admin).
 var Categories = map[string]Category{
-	"tutorial-hp":      {Slug: "tutorial-hp", Name: "Tutorial HP"},
-	"tutorial-laptop":  {Slug: "tutorial-laptop", Name: "Tutorial Laptop"},
-	"pemrograman":      {Slug: "pemrograman", Name: "Pemrograman"},
-	"aplikasi":         {Slug: "aplikasi", Name: "Aplikasi"},
-	"keamanan-akun":    {Slug: "keamanan-akun", Name: "Keamanan Akun"},
-	"keamanan-siber":   {Slug: "keamanan-siber", Name: "Keamanan Siber"},
-	"berita-indonesia": {Slug: "berita-indonesia", Name: "Berita Indonesia"},
-	"cpns-2026":        {Slug: "cpns-2026", Name: "CPNS 2026"},
-	"edukasi":          {Slug: "edukasi", Name: "Edukasi"},
+	"umum": {Slug: "umum", Name: "Umum"},
 }
 
 // DummyCategories urutan menu kategori mode dummy (tanpa database).
 // Di mode database menu selalu dari tabel categories.
-var DummyCategories = []Category{
-	Categories["tutorial-hp"], Categories["tutorial-laptop"],
-	Categories["pemrograman"], Categories["aplikasi"],
-	Categories["keamanan-akun"], Categories["keamanan-siber"],
-	Categories["berita-indonesia"], Categories["cpns-2026"],
-	Categories["edukasi"],
-}
+var DummyCategories = []Category{Categories["umum"]}
 
 // CategoryName mengembalikan nama kategori dari slug-nya.
 // Slug tak dikenal mengembalikan slug itu sendiri.
@@ -137,10 +123,10 @@ var dummyPosts = []Post{
 		Slug:    "halo-dari-jugoblog",
 		Excerpt: "Artikel dummy pertama dari struktur MVC JuGoBlog.",
 		Content: []string{
-			"Ini artikel dummy pertama JuGoBlog, CMS blog Golang yang sedang dibangun untuk junandia.my.id.",
+			"Ini artikel dummy pertama JuGoBlog, CMS bikinan Junandia dari Golang.",
 			"Strukturnya MVC: routes menerima URL, controller mengambil data dari models, lalu views me-render template HTML.",
 		},
-		CategorySlug: "pemrograman",
+		CategorySlug: "umum",
 		Status:       "published",
 		PublishedAt:  time.Date(2026, 12, 17, 20, 0, 0, 0, time.Local),
 	},
@@ -153,7 +139,7 @@ var dummyPosts = []Post{
 			"Sejak Go 1.22, net/http ServeMux bisa menangkap segmen URL dengan pola seperti GET /{slug}/{$}.",
 			"Slug yang ditangkap dibaca controller lewat r.PathValue, lalu dicari ke models. Tidak ketemu berarti halaman 404.",
 		},
-		CategorySlug: "pemrograman",
+		CategorySlug: "umum",
 		Status:       "published",
 		PublishedAt:  time.Date(2026, 12, 17, 20, 30, 0, 0, time.Local),
 	},
@@ -166,7 +152,7 @@ var dummyPosts = []Post{
 			"html/template mendukung define dan template, jadi layout bersama cukup ditulis sekali.",
 			"Template di-embed ke binary dengan go:embed, sehingga deploy JuGoBlog cukup satu file executable.",
 		},
-		CategorySlug: "aplikasi",
+		CategorySlug: "umum",
 		Status:       "published",
 		PublishedAt:  time.Date(2026, 12, 17, 21, 0, 0, 0, time.Local),
 	},
@@ -176,7 +162,7 @@ var dummyPosts = []Post{
 		Slug:         "draft-yang-belum-terbit",
 		Excerpt:      "Artikel draft tidak boleh tampil di homepage maupun halaman artikel.",
 		Content:      []string{"Draft ini hanya untuk membuktikan filter status published bekerja."},
-		CategorySlug: "tutorial-laptop",
+		CategorySlug: "umum",
 		Status:       "draft",
 		PublishedAt:  time.Date(2026, 12, 17, 21, 30, 0, 0, time.Local),
 	},
@@ -189,8 +175,8 @@ func PublishedPosts() []Post {
 	for _, post := range dummyPosts {
 		if post.Status == "published" {
 			post.CategoryName = CategoryName(post.CategorySlug)
-			post.AuthorName = "Junandia"
-			post.AuthorSlug = "junandia"
+			post.AuthorName = "Admin"
+			post.AuthorSlug = "admin"
 			if post.Type == "" {
 				post.Type = "post"
 			}
