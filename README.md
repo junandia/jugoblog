@@ -1,19 +1,20 @@
-![JuGoBlog — CMS Blog Golang, pengganti WordPress untuk junandia.my.id](docs/assets/jugoblog-banner.jpg)
+![JuGoBlog — CMS bikinan Junandia dari Golang](docs/assets/jugoblog-banner.jpg)
 
 # JuGoBlog
 
-**CMS blog Golang pengganti WordPress jangka panjang untuk [junandia.my.id](https://junandia.my.id).**
+**JuGoBlog adalah CMS bikinan Junandia dari Golang, dibuat untuk [junandia.my.id](https://junandia.my.id).**
 
 ![Go 1.23](https://img.shields.io/badge/Go-1.23-00ADD8?logo=go&logoColor=white)
 ![MariaDB](https://img.shields.io/badge/MariaDB-11-003545?logo=mariadb&logoColor=white)
 ![Status](https://img.shields.io/badge/status-pengembangan%20%2F%20staging-orange)
-![Lisensi](https://img.shields.io/badge/lisensi-privat-lightgrey)
+![Lisensi](https://img.shields.io/badge/lisensi-belum%20ditentukan-lightgrey)
 
 Satu binary Go, server-side rendering, tanpa runtime PHP dan tanpa tumpukan
-plugin. JuGoBlog dibangun untuk menggantikan WordPress di junandia.my.id
-dengan syarat yang tidak bisa ditawar: **URL artikel tetap sama persis**
-(`/{slug}/`), struktur kategori/tag/author tetap sama, dan SEO yang sudah
-terbangun tidak hilang di tengah jalan.
+plugin. JuGoBlog adalah CMS bikinan Junandia dari Golang untuk
+junandia.my.id, dengan syarat yang tidak bisa ditawar: **URL artikel tetap
+sama persis** (`/{slug}/`), struktur kategori/tag/author tetap sama, dan SEO
+yang sudah terbangun tidak hilang di tengah jalan. Konten yang sudah ada
+bisa dimigrasi dari WordPress lewat importer bawaan.
 
 > **Status saat ini: pengembangan / staging.** Blog live junandia.my.id
 > masih berjalan di WordPress dan tidak disentuh. Kode fitur di bawah sudah
@@ -188,6 +189,12 @@ Rencana rollback migrasi ada di `docs/rencana-rollback-migrasi.md`.
 Keputusan live tidak diambil sebelum paritas URL/konten/SEO terbukti
 di staging.
 
+## Versi
+
+Versi saat ini **0.1.0** (file `VERSION`; build release menanam versi
+lewat ldflags). Admin bisa memeriksa release terbaru di GitHub dari
+menu **Sistem / Update**; update dipasang manual oleh operator.
+
 ## Dokumentasi
 
 Dokumentasi lengkap bahasa Indonesia ada di [docs/README.md](docs/README.md):
@@ -218,3 +225,9 @@ resminya ada di [docs/roadmap-jangka-panjang.md](docs/roadmap-jangka-panjang.md)
 *JuGoBlog adalah proyek serius jangka panjang untuk junandia.my.id —
 dibangun bertahap, dibuktikan di staging, dan hanya menggantikan
 WordPress bila hasilnya benar-benar setara atau lebih baik.*
+
+## Lisensi
+
+Lisensi proyek JuGoBlog belum ditentukan. Komponen pihak ketiga yang
+di-vendor (AdminLTE, Bootstrap, Font Awesome, jQuery) tetap memakai
+lisensi MIT masing-masing, tercatat di `web/static/adminlte/`.

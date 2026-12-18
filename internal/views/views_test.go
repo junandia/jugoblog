@@ -61,6 +61,13 @@ func TestRenderSemuaTemplateAdmin(t *testing.T) {
 			base
 			Post models.Post
 		}{b, post},
+		"admin_system": struct {
+			base
+			Version, Repo, UpdateStatus, LatestVersion string
+			ReleaseName, ReleaseURL, ReleaseNotes      string
+			CheckedAt, LastRefresh, LastReinstall      string
+			HasGitHubToken                             bool
+		}{b, "0.1.0", "junandia/jugoblog", "ada-baru", "0.2.0", "Rilis", "https://example.test", "catatan", "", "", "", false},
 		"admin_taxonomy": struct {
 			base
 			Categories []models.Category

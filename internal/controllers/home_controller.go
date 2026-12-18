@@ -14,6 +14,7 @@ import (
 
 	"github.com/junandia/jugoblog/internal/config"
 	"github.com/junandia/jugoblog/internal/models"
+	"github.com/junandia/jugoblog/internal/version"
 	"github.com/junandia/jugoblog/internal/views"
 )
 
@@ -88,13 +89,14 @@ type Page struct {
 	SiteDescription string
 	Today           string // "Kamis, 17 Desember 2026"
 	Year            int
+	Version         string
 }
 
 func (a *App) page(w http.ResponseWriter, r *http.Request, title string) Page {
 	now := time.Now().In(models.Jakarta)
 	p := Page{Title: title, NoIndex: a.Cfg.NoIndex, CSRF: ensureCSRF(w, r),
 		Today: views.HariTanggalID(now), Year: now.Year(),
-		SiteTitle: a.Cfg.SiteTitle, SiteDescription: a.Cfg.SiteDescription}
+		SiteTitle: a.Cfg.SiteTitle, SiteDescription: a.Cfg.SiteDescription, Version: version.Current()}
 	if cats, err := a.Store.PublicCategories(r.Context()); err == nil {
 		p.Categories = cats
 	}

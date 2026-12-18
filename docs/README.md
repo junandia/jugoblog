@@ -1,7 +1,6 @@
 # Dokumentasi JuGoBlog
 
-JuGoBlog adalah CMS blog Golang pengganti WordPress jangka panjang untuk
-junandia.my.id. Dokumentasi ini bahasa Indonesia dan hanya menjelaskan
+JuGoBlog adalah CMS bikinan Junandia dari Golang untuk junandia.my.id. Dokumentasi ini bahasa Indonesia dan hanya menjelaskan
 perilaku yang benar-benar ada di kode.
 
 | Dokumen | Isi |

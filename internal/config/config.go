@@ -43,6 +43,11 @@ type Config struct {
 	// databasenya tidak terjangkau adalah error operator, bukan alasan
 	// membuka installer.
 	DBFromEnv bool
+	// GitHubToken opsional untuk cek release GitHub (repo public; token opsional untuk rate limit); tidak pernah
+	// ditampilkan. GitHubRepo/GITHUB_API_URL bisa diganti (test/mirror).
+	GitHubToken  string
+	GitHubRepo   string
+	GitHubAPIURL string
 }
 
 // FilePath menentukan lokasi file config installer:
@@ -90,6 +95,9 @@ func Load() Config {
 		DBName:          get("DB_NAME", ""),
 		DBUser:          get("DB_USER", ""),
 		DBPass:          get("DB_PASSWORD", ""),
+		GitHubToken:     get("GITHUB_TOKEN", ""),
+		GitHubRepo:      get("GITHUB_REPO", "junandia/jugoblog"),
+		GitHubAPIURL:    get("GITHUB_API_URL", "https://api.github.com"),
 	}
 	cfg.InstalledMarker = fileVals["INSTALLED"] == "1"
 	cfg.DBFromEnv = os.Getenv("DB_HOST") != "" && os.Getenv("DB_NAME") != "" && os.Getenv("DB_USER") != ""
@@ -189,4 +197,34 @@ func WritableDir(dir string) bool {
 	f.Close()
 	os.Remove(name)
 	return true
+}
+
+// InstalledLockPath adalah file penanda ganda instalasi di folder data.
+// Penanda utama tetap user admin + settings installed_at di database;
+// file ini bukti kedua di sisi filesystem. Dihapus saat reinstall bersih.
+func (c Config) InstalledLockPath() string {
+	return filepath.Join(c.DataDir, "installed.lock")
+}
+
+// WriteInstalledLock menulis penanda installed (izin 600, folder 700).
+func (c Config) WriteInstalledLock(content string) error {
+	if err := os.MkdirAll(c.DataDir, 0o700); err != nil {
+		return err
+	}
+	return os.WriteFile(c.InstalledLockPath(), []byte(content), 0o600)
+}
+
+// HasInstalledLock melaporkan file penanda installed ada.
+func (c Config) HasInstalledLock() bool {
+	_, err := os.Stat(c.InstalledLockPath())
+	return err == nil
+}
+
+// RemoveInstalledLock menghapus penanda installed (reinstall bersih).
+func (c Config) RemoveInstalledLock() error {
+	err := os.Remove(c.InstalledLockPath())
+	if os.IsNotExist(err) {
+		return nil
+	}
+	return err
 }

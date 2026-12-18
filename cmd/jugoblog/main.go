@@ -25,6 +25,7 @@ import (
 	"github.com/junandia/jugoblog/internal/database"
 	"github.com/junandia/jugoblog/internal/models"
 	"github.com/junandia/jugoblog/internal/routes"
+	"github.com/junandia/jugoblog/internal/version"
 	"github.com/junandia/jugoblog/internal/views"
 )
 
@@ -114,7 +115,7 @@ func main() {
 		Handler:           routes.New(app),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
-	log.Printf("JuGoBlog jalan di http://localhost:%s (env=%s noindex=%v)", cfg.Port, cfg.Env, cfg.NoIndex)
+	log.Printf("JuGoBlog %s jalan di http://localhost:%s (env=%s noindex=%v installed=%v lock=%v)", version.Current(), cfg.Port, cfg.Env, cfg.NoIndex, installed, cfg.HasInstalledLock())
 	log.Fatal(srv.ListenAndServe())
 }
 

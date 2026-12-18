@@ -130,7 +130,38 @@ subdomain staging harus **Proxied** di Cloudflare agar bisa diakses dan
 sertifikat bisa diterbitkan lewat challenge HTTP yang diteruskan proxy.
 Untuk live nanti, vhost live tidak boleh membawa header noindex staging.
 
+## Keamanan setelah install: tidak perlu menghapus folder
+
+Berbeda dengan WordPress/PHP, installer JuGoBlog ter-embed di dalam
+binary — **tidak ada folder `install/` fisik yang perlu (atau bisa)
+dihapus**. Begitu instalasi selesai, route installer dinonaktifkan
+total secara otomatis:
+
+- `GET /install/` redirect ke beranda.
+- `POST`/`PUT`/`DELETE` dan semua subpath `/install/*` ditolak 403,
+  kecuali `GET /install/status` yang hanya menjawab status terinstall.
+- Setiap percobaan akses installer setelah terinstall dicatat di log
+  server (method, path, IP) untuk audit.
+- Penanda terinstall ganda: user admin + `installed_at` di settings
+  database, dan file `data/installed.lock` di folder data.
+- Satu-satunya jalan membuka wizard lagi adalah **reinstall bersih**
+  dari menu admin Sistem oleh admin yang login (backup otomatis +
+  konfirmasi ketik `REINSTALL` + password admin), atau reset manual
+  operator seperti bagian Reset install untuk dev di bawah.
+
 ## Update versi
+
+Versi terpasang tampil di footer admin dan halaman **Sistem**.
+Di halaman yang sama ada tombol **Cek Update** yang memeriksa release
+terbaru di GitHub (`junandia/jugoblog`): hasil di-cache 6 jam, tombol
+selalu memaksa cek baru. Repo bersifat public, jadi cek update tidak
+butuh token; `GITHUB_TOKEN` opsional boleh diisi di config server untuk
+menghindari rate limit GitHub API dan tidak pernah ditampilkan di admin.
+Bila belum ada release yang diterbitkan, halaman menampilkan pesan jujur
+bahwa versi terbaru belum bisa dipastikan.
+JuGoBlog **tidak** mengunduh/mengganti binary sendiri — update tetap
+manual oleh operator:
+
 
 1. Backup dulu (`scripts/backup.sh`, lihat [Arsitektur](arsitektur.md)).
 2. Pull kode baru, build binary/image baru.
@@ -143,7 +174,8 @@ Untuk live nanti, vhost live tidak boleh membawa header noindex staging.
 Hanya untuk environment dev/test, dan dilakukan secara sadar:
 
 1. Hentikan aplikasi.
-2. Hapus file config: `rm data/config.env` (atau path `$JUGOBLOG_CONFIG`).
+2. Hapus file config dan penanda: `rm data/config.env data/installed.lock`
+   (atau path `$JUGOBLOG_CONFIG`).
 3. Hapus/kosongkan database JuGoBlog dev tersebut, **atau** hapus semua
    user admin di dalamnya. Selama masih ada admin, installer tetap terkunci
    walaupun config dihapus — itu memang pengamannya.

@@ -12,8 +12,10 @@ package controllers
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"log"
 	"net/http"
 	"net/mail"
 	"net/url"
@@ -150,8 +152,37 @@ func (a *App) renderInstall(w http.ResponseWriter, r *http.Request, step int, st
 }
 
 // InstallForm menampilkan wizard (GET /install/).
+// logInstallAttempt mencatat percobaan akses installer setelah
+// terinstall (method, path, IP) untuk audit keamanan.
+func (a *App) logInstallAttempt(r *http.Request) {
+	ip := r.Header.Get("CF-Connecting-IP")
+	if ip == "" {
+		ip = r.RemoteAddr
+	}
+	log.Printf("installer terkunci: percobaan %s %s dari %s ditolak", r.Method, r.URL.Path, ip)
+}
+
+// InstallStatus menjawab status instalasi (satu-satunya subpath
+// installer yang tetap boleh diakses setelah terinstall).
+func (a *App) InstallStatus(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(map[string]any{"installed": a.Installed()})
+}
+
+// InstallLocked menolak semua method/subpath installer lain.
+// Setelah terinstall: 403 + log. Sebelum terinstall: arahkan ke wizard.
+func (a *App) InstallLocked(w http.ResponseWriter, r *http.Request) {
+	if a.Installed() {
+		a.logInstallAttempt(r)
+		http.Error(w, "JuGoBlog sudah terinstall. Installer terkunci.", http.StatusForbidden)
+		return
+	}
+	http.Redirect(w, r, "/install/", http.StatusSeeOther)
+}
+
 func (a *App) InstallForm(w http.ResponseWriter, r *http.Request) {
 	if a.Installed() {
+		a.logInstallAttempt(r)
 		http.Redirect(w, r, "/", http.StatusSeeOther)
 		return
 	}
@@ -166,6 +197,7 @@ func (a *App) InstallForm(w http.ResponseWriter, r *http.Request) {
 // InstallPost memproses tiap langkah wizard (POST /install/).
 func (a *App) InstallPost(w http.ResponseWriter, r *http.Request) {
 	if a.Installed() {
+		a.logInstallAttempt(r)
 		http.Error(w, "JuGoBlog sudah terinstall. Installer terkunci.", http.StatusForbidden)
 		return
 	}
@@ -505,6 +537,8 @@ func (a *App) installRun(w http.ResponseWriter, r *http.Request, st *wizardState
 		a.serverError(w, "artikel pertama", err)
 		return
 	}
+	// Penanda ganda: settings installed_at (di atas) + file lock.
+	_ = newCfg.WriteInstalledLock("installed_at=" + now.Format(time.RFC3339) + "\ninstalled_via=web-installer\n")
 	// Tukar state aplikasi tanpa restart, lalu kunci installer.
 	a.mu.Lock()
 	oldDB := a.Store.DB

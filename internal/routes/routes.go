@@ -36,6 +36,9 @@ func New(app *controllers.App) http.Handler {
 	})
 	mux.HandleFunc("POST /install/{$}", app.InstallPost)
 	mux.HandleFunc("POST /install", app.InstallPost)
+	// Status installer boleh ditanya kapan pun; subpath/method lain
+	// di bawah /install/ ditolak total setelah terinstall (tercatat log).
+	mux.HandleFunc("GET /install/status", app.InstallStatus)
 
 	admin := func(h http.HandlerFunc) http.HandlerFunc {
 		return app.RequireAuth(app.RequireCSRF(h))
@@ -59,6 +62,10 @@ func New(app *controllers.App) http.Handler {
 	mux.HandleFunc("POST /admin/categories/{id}/delete", admin(app.DeleteCategory))
 	mux.HandleFunc("POST /admin/tags", admin(app.CreateTag))
 	mux.HandleFunc("POST /admin/tags/{id}/delete", admin(app.DeleteTag))
+	mux.HandleFunc("GET /admin/system", admin(app.System))
+	mux.HandleFunc("POST /admin/system/check-update", admin(app.CheckUpdate))
+	mux.HandleFunc("POST /admin/system/refresh", admin(app.RefreshInstall))
+	mux.HandleFunc("POST /admin/system/reinstall", admin(app.ReinstallClean))
 
 	mux.HandleFunc("GET /{slug}/{$}", app.ShowPost)
 	mux.HandleFunc("GET /{slug}", app.RedirectToSlash)
@@ -79,11 +86,19 @@ func New(app *controllers.App) http.Handler {
 		// Request biasa memegang RLock supaya pergantian Store/Cfg saat
 		// installer selesai tidak balapan dengan handler lain. POST
 		// installer sendiri mengambil Lock di dalam handler.
-		if !(isInstall && r.Method == http.MethodPost) {
+		isReinstall := r.URL.Path == "/admin/system/reinstall" && r.Method == http.MethodPost
+		if !(isInstall && r.Method == http.MethodPost) && !isReinstall {
 			app.RLock()
 			defer app.RUnlock()
 		}
+		// Subpath/method installer selain wizard + status ditolak di
+		// middleware (pola wildcard mux konflik dengan /{slug}/).
+		isInstallExact := (r.URL.Path == "/install/" || r.URL.Path == "/install") &&
+			(r.Method == http.MethodGet || r.Method == http.MethodPost)
+		isInstallStatus := r.URL.Path == "/install/status" && r.Method == http.MethodGet
 		switch {
+		case isInstall && !isInstallExact && !isInstallStatus:
+			app.InstallLocked(w, r)
 		case strings.HasPrefix(r.URL.Path, "/static/"):
 			static.ServeHTTP(w, r)
 		case strings.HasPrefix(r.URL.Path, "/uploads/"):

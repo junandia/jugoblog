@@ -13,7 +13,9 @@ cmd/parity-check/      cek paritas URL/konten
 internal/config/       config env + file installer, prioritas env menang
 internal/models/       Model: struct + repository database
 internal/views/        View: template HTML ter-embed (frontend, admin, login, installer)
-internal/controllers/  Controller: publik, admin, API, auth, installer
+internal/controllers/  Controller: publik, admin, API, auth, installer, sistem
+internal/version/      versi aplikasi (ldflags saat release, default file VERSION)
+internal/updatecheck/  cek release GitHub + perbandingan semver
 internal/routes/       daftar URL + middleware (security header, gate installer)
 internal/database/     koneksi MySQL + migration runner
 migrations/            migration SQL berversi, ter-embed
@@ -59,7 +61,11 @@ terinstall dan wizard terkunci; database kosong tanpa admin masuk wizard.
 - CSRF double-submit cookie di semua form admin dan installer.
 - Rate-limit login gagal dan percobaan installer (tes koneksi/install).
 - Token API tersimpan sebagai hash SHA-256; token mentah tampil sekali.
-- Installer terkunci permanen setelah ada admin; menolak database yang
+- Installer ter-embed di binary (tidak ada folder install fisik);
+  terkunci total setelah terinstall — semua method/subpath ditolak
+  403 dan dicatat di log, penanda ganda settings `installed_at` +
+  file `data/installed.lock`. Reinstall hanya lewat admin Sistem
+  (backup otomatis + konfirmasi + password) dan menolak database yang
   sudah berisi instalasi; nama database/user/host divalidasi whitelist
   sebelum dipakai; password tidak pernah di-log atau ditampilkan ulang.
 - Security header: CSP, X-Content-Type-Options, X-Frame-Options,

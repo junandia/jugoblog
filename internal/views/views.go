@@ -15,6 +15,8 @@ import (
 	"net/http"
 	"strings"
 	"time"
+
+	"github.com/junandia/jugoblog/internal/version"
 )
 
 //go:embed templates/*.html
@@ -60,12 +62,14 @@ func New() (*Views, error) {
 		"admin_post_form":   "admin_layout",
 		"admin_post_delete": "admin_layout",
 		"admin_taxonomy":    "admin_layout",
+		"admin_system":      "admin_layout",
 	}
 	funcs := template.FuncMap{
 		// safeHTML me-render isi artikel HTML bersih dari editor/impor WP.
 		// Isi hanya bisa ditulis admin/API ber-token, bukan publik.
 		"safeHTML": func(s string) template.HTML { return template.HTML(s) },
 		"join":     strings.Join,
+		"versi":    version.Current,
 		"tanggal":  TanggalID,
 		"tanggalWaktu": func(t time.Time) string {
 			if t.IsZero() {

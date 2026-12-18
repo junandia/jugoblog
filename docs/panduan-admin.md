@@ -55,6 +55,25 @@ Yang tersimpan di database hanya hash SHA-256 token. Token baru dibuat
 operator server dengan `API_TOKEN=... ./jugoblog -seed`; token lama dengan
 nama yang sama tergantikan.
 
+## Sistem: versi, update, refresh, reinstall
+
+Menu **Sistem / Update** (hanya admin) berisi:
+
+- **Versi & Update** — versi terpasang dan tombol Cek Update ke
+  GitHub Releases. Bila ada versi baru, catatan rilis dan tautannya
+  tampil di sini; pemasangan update tetap manual oleh operator server.
+  Repo public, token tidak wajib; `GITHUB_TOKEN` opsional untuk rate limit.
+- **Perbaiki / Refresh Instalasi** — menjalankan ulang migration dan
+  memastikan kategori/settings dasar lengkap. Artikel dan user tidak
+  dihapus; aman diulang, misalnya setelah update versi.
+- **Reinstall Bersih (Reset Situs)** — mengembalikan situs ke wizard
+  instalasi dari nol. Wajib backup database otomatis dulu (tersimpan
+  di `data/backups/` server; bila backup gagal reinstall dibatalkan),
+  wajib ketik `REINSTALL` dan memasukkan ulang password admin.
+  Setelahnya sesi admin berakhir dan `/install/` terbuka kembali.
+  Installer sendiri tidak perlu dihapus manual: ia ter-embed di binary
+  dan terkunci otomatis setelah terinstall.
+
 ## Kebiasaan aman
 
 - Password admin unik dan kuat; jangan pakai ulang password layanan lain.

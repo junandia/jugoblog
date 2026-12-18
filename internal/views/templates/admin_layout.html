@@ -52,6 +52,7 @@
           <li class="nav-item"><a href="/admin/posts" class="nav-link{{if eq .Active "posts"}} active{{end}}"><i class="nav-icon fas fa-newspaper"></i><p>Artikel &amp; Halaman</p></a></li>
           <li class="nav-item"><a href="/admin/posts/new" class="nav-link"><i class="nav-icon fas fa-pen"></i><p>Artikel Baru</p></a></li>
           <li class="nav-item"><a href="/admin/taxonomy" class="nav-link{{if eq .Active "taxonomy"}} active{{end}}"><i class="nav-icon fas fa-folder-open"></i><p>Kategori / Tag / Author</p></a></li>
+          <li class="nav-item"><a href="/admin/system" class="nav-link{{if eq .Active "system"}} active{{end}}"><i class="nav-icon fas fa-cogs"></i><p>Sistem / Update</p></a></li>
           <li class="nav-header">SITUS</li>
           <li class="nav-item"><a href="/" class="nav-link" target="_blank" rel="noopener"><i class="nav-icon fas fa-globe"></i><p>junandia.my.id</p></a></li>
           <li class="nav-item"><a href="/feed/" class="nav-link" target="_blank" rel="noopener"><i class="nav-icon fas fa-rss"></i><p>RSS Feed</p></a></li>
@@ -71,7 +72,7 @@
   </div>
 
   <footer class="main-footer">
-    <strong>JuGoBlog</strong> — CMS blog Golang untuk junandia.my.id
+    <strong>JuGoBlog {{versi}}</strong> — CMS blog Golang untuk junandia.my.id
     <div class="float-right d-none d-sm-inline-block">AdminLTE 3.2.0</div>
   </footer>
 </div>

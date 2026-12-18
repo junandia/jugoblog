@@ -1,0 +1,78 @@
+{{define "content"}}
+<div class="content-header"><h1>Sistem</h1></div>
+
+<div class="row">
+  <div class="col-lg-6">
+    <div class="card card-primary card-outline">
+      <div class="card-header"><h3 class="card-title"><i class="fas fa-sync-alt mr-1"></i>Versi &amp; Update</h3></div>
+      <div class="card-body">
+        <p>Versi terpasang: <strong>JuGoBlog {{.Version}}</strong><br>
+        <small class="text-muted">Sumber release: github.com/{{.Repo}}{{if .HasGitHubToken}} (token GitHub terkonfigurasi){{else}} (repo public, tanpa token){{end}}</small></p>
+        {{if eq .UpdateStatus "ada-baru"}}
+          <div class="alert alert-info"><strong>Ada versi baru: {{.LatestVersion}}</strong>{{if .ReleaseName}} — {{.ReleaseName}}{{end}}
+          {{if .ReleaseURL}}<br><a href="{{.ReleaseURL}}" target="_blank" rel="noopener">Lihat release di GitHub</a>{{end}}</div>
+          {{if .ReleaseNotes}}<h4 class="h6">Catatan rilis</h4><pre class="bg-light p-2" style="white-space:pre-wrap">{{.ReleaseNotes}}</pre>{{end}}
+          <p class="text-muted">Update dilakukan manual oleh operator server (ganti binary/image lalu restart); JuGoBlog tidak mengunduh atau mengganti dirinya sendiri. Lihat dokumentasi instalasi bagian Update versi.</p>
+        {{else if eq .UpdateStatus "terbaru"}}
+          <div class="alert alert-success">Sudah versi terbaru{{if .LatestVersion}} (release terakhir {{.LatestVersion}}){{end}}.</div>
+        {{else if eq .UpdateStatus "tidak-diketahui"}}
+          <div class="alert alert-warning">Belum bisa memastikan versi terbaru. Belum ada release yang diterbitkan, atau GitHub sedang tidak terjangkau/rate-limit.</div>
+        {{end}}
+        {{if .CheckedAt}}<p><small class="text-muted">Terakhir dicek: {{.CheckedAt}} (hasil di-cache 6 jam)</small></p>{{end}}
+        <form method="post" action="/admin/system/check-update">
+          <input type="hidden" name="csrf" value="{{.CSRF}}">
+          <button class="btn btn-primary" type="submit"><i class="fas fa-cloud-download-alt mr-1"></i>Cek Update</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="card card-success card-outline">
+      <div class="card-header"><h3 class="card-title"><i class="fas fa-tools mr-1"></i>Perbaiki / Refresh Instalasi</h3></div>
+      <div class="card-body">
+        <p>Menjalankan ulang migration dan memastikan data dasar (kategori &amp; settings) lengkap.
+        <strong>Artikel dan user tidak dihapus.</strong> Aman diulang kapan pun, misalnya setelah update versi.</p>
+        {{if .LastRefresh}}<p><small class="text-muted">Refresh terakhir: {{.LastRefresh}}</small></p>{{end}}
+        <form method="post" action="/admin/system/refresh">
+          <input type="hidden" name="csrf" value="{{.CSRF}}">
+          <button class="btn btn-success" type="submit"><i class="fas fa-wrench mr-1"></i>Refresh Instalasi</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card card-danger card-outline">
+      <div class="card-header"><h3 class="card-title"><i class="fas fa-exclamation-triangle mr-1"></i>Reinstall Bersih (Reset Situs)</h3></div>
+      <div class="card-body">
+        <div class="alert alert-danger">
+          <strong>Peringatan keras.</strong> Semua artikel, user, kategori, tag, dan pengaturan
+          akan dihapus dan situs kembali ke wizard instalasi dari nol, seperti install pertama kali.
+          Backup database otomatis dibuat dulu di folder data server; bila backup gagal, reinstall dibatalkan.
+        </div>
+        <form method="post" action="/admin/system/reinstall" onsubmit="return confirm('Yakin reinstall bersih? Semua data situs akan dihapus setelah backup otomatis.')">
+          <input type="hidden" name="csrf" value="{{.CSRF}}">
+          <div class="form-group">
+            <label for="confirm">Ketik <code>REINSTALL</code> untuk konfirmasi</label>
+            <input id="confirm" name="confirm" class="form-control" autocomplete="off" required>
+          </div>
+          <div class="form-group">
+            <label for="password">Password admin Anda</label>
+            <input id="password" name="password" type="password" class="form-control" autocomplete="current-password" required>
+          </div>
+          <button class="btn btn-danger" type="submit"><i class="fas fa-trash-alt mr-1"></i>Backup lalu Reinstall Bersih</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="card card-secondary card-outline">
+      <div class="card-header"><h3 class="card-title"><i class="fas fa-lock mr-1"></i>Keamanan Installer</h3></div>
+      <div class="card-body">
+        <p>Installer JuGoBlog ter-embed di dalam binary, <strong>tidak ada folder install fisik yang perlu dihapus</strong>
+        seperti di PHP/WordPress. Begitu situs terinstall, route <code>/install/</code> dinonaktifkan total:
+        semua percobaan akses ditolak dan dicatat di log server. Satu-satunya jalan membuka wizard lagi
+        adalah reinstall bersih di halaman ini oleh admin yang login.</p>
+      </div>
+    </div>
+  </div>
+</div>
+{{end}}

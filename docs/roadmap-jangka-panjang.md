@@ -1,7 +1,7 @@
 # Roadmap Jangka Panjang JuGoBlog
 
 Dokumen ini adalah rencana resmi pengembangan JuGoBlog setelah MVP.
-JuGoBlog adalah CMS blog Golang pengganti WordPress jangka panjang untuk
+JuGoBlog adalah CMS bikinan Junandia dari Golang untuk
 junandia.my.id: blog tutorial teknologi berbahasa Indonesia dengan banyak
 author, artikel terjadwal setiap hari, monetisasi AdSense, dan produk
 digital. Semua fitur di dokumen ini adalah **rencana** — belum ada yang
@@ -9,7 +9,7 @@ diklaim selesai sebelum dibuktikan di staging dan di-review.
 
 ## Visi
 
-Satu binary Go yang ringan dan cepat menggantikan WordPress tanpa
+Satu binary Go yang ringan dan cepat sebagai CMS blog Junandia tanpa
 mengorbankan URL, SEO, dan alur publikasi yang sudah berjalan, lalu
 tumbuh menjadi platform penerbitan yang aman, mudah dioperasikan satu
 orang, dan siap mendukung pertumbuhan trafik, AdSense, serta penjualan

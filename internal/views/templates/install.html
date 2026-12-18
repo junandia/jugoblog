@@ -1,8 +1,10 @@
 {{define "content"}}
 {{if .Success}}
   <h2><i class="fas fa-check-circle text-success mr-1"></i>Instalasi Selesai</h2>
-  <p><strong>{{.Form.SiteTitle}}</strong> sudah terinstall dan installer sekarang terkunci.
-     Masuk ke panel admin dengan username <strong>{{.AdminUser}}</strong> dan password yang baru Anda buat.</p>
+  <p><strong>{{.Form.SiteTitle}}</strong> sudah terinstall dan installer sekarang terkunci otomatis.
+     Tidak ada folder install yang perlu dihapus — installer ter-embed di binary dan route-nya
+     dinonaktifkan total. Masuk ke panel admin dengan username <strong>{{.AdminUser}}</strong>
+     dan password yang baru Anda buat.</p>
   <div class="alert alert-warning">
     <strong>Simpan token API ini sekarang.</strong> Token hanya ditampilkan sekali di halaman ini
     dan dipakai untuk publikasi otomatis lewat <code>POST /api/posts</code>.
