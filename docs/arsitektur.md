@@ -34,10 +34,32 @@ di-vendor ke `web/static/adminlte/` dan ter-embed ke binary.
 ## URL
 
 Bentuk URL mengikuti WordPress persis: `/`, `/{slug}/`, `/kategori/{slug}/`,
-`/tag/{slug}/`, `/author/{slug}/`, `/sitemap.xml`, `/robots.txt`,
+`/tag/{slug}/`, `/author/{slug}/`, `/sitemap.xml`, `/sitemap-images.xml`,
+`/robots.txt`,
 `/ads.txt`, `/feed/`, plus `/cari/`, `/admin/` (termasuk `/admin/profile`, `/admin/audit`,
 `/admin/login/2fa`), `/api/posts`, `/install/`
 (hanya sebelum terinstall), `/healthz`.
+
+## Structured data & sitemap gambar
+
+JSON-LD schema.org dibangkitkan otomatis di `<head>` dari struct Go
+(`internal/controllers/structured_data.go`, marshal `encoding/json`
+dengan HTML escaping aktif sehingga judul berisi `</script>` aman):
+beranda `WebSite` + `SearchAction` (`/cari/?q={search_term_string}`),
+artikel `BlogPosting` + `BreadcrumbList`, halaman `WebPage` +
+breadcrumb, arsip kategori/tag/author `CollectionPage` + breadcrumb.
+Publisher `Organization` memakai judul situs (settings `site_title`/
+config). `FAQPage` hanya terbit bila konten benar-benar berpola
+tanya-jawab jelas: minimal 2 heading h2/h3 berakhiran "?" diikuti
+paragraf jawaban, atau section "FAQ"/"Tanya Jawab" berisi pasangan
+heading tanya + paragraf — deteksi konservatif, tidak mengarang.
+
+`/sitemap-images.xml` memuat artikel/halaman tampil publik yang punya
+gambar: featured image (title/caption dari alt text) plus `<img>` di
+konten, URL absolut, dedupe, maks 100 gambar per artikel. Mode normal
+robots.txt mengumumkan kedua sitemap; mode noindex (staging) tetap
+`Disallow: /` tanpa menyebut sitemap. Sitemap news dan RSS per
+kategori belum dikerjakan.
 
 ## Database & migration
 

@@ -79,6 +79,17 @@ OG image, dan canonical URL. Semuanya ter-render di `<head>` halaman
 artikel. Sitemap (`/sitemap.xml`), robots, ads.txt, dan RSS (`/feed/`)
 dibangkitkan otomatis dari artikel terbit.
 
+Structured data JSON-LD juga otomatis, tanpa isian tambahan: artikel
+mendapat `BlogPosting` + breadcrumb (judul, deskripsi, featured image,
+tanggal terbit/ubah, author, kategori, tag), beranda `WebSite` +
+pencarian, halaman dan arsip sesuai jenisnya. `FAQPage` hanya muncul
+bila isi artikel memang berpola tanya-jawab jelas — minimal dua
+heading (H2/H3) berakhiran tanda tanya yang masing-masing diikuti
+paragraf jawaban, atau section berjudul FAQ/Tanya Jawab dengan
+pasangan serupa. Sitemap gambar di `/sitemap-images.xml` memuat
+featured image dan gambar di dalam konten artikel terbit; isi alt
+text gambar supaya ikut terbawa sebagai title/caption.
+
 ## Kategori, tag, author
 
 Menu **Kategori & Tag**: tambah/hapus kategori dan tag. Author dipilih per

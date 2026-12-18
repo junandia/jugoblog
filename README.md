@@ -86,6 +86,10 @@ Sudah ada di kode:
   image, canonical; ter-render di `<head>`.
 - **Sitemap, robots, ads, RSS** — `/sitemap.xml` dari artikel published,
   `/robots.txt`, `/ads.txt`, dan `/feed/`.
+- **Structured data & sitemap gambar** — JSON-LD schema.org otomatis
+  (`WebSite`+`SearchAction`, `BlogPosting`, `WebPage`, `CollectionPage`,
+  `BreadcrumbList`, `FAQPage` hanya untuk pola tanya-jawab yang jelas)
+  dan `/sitemap-images.xml` (featured image + gambar konten).
 - **Penjadwalan** — artikel tampil sendiri saat `published_at` tercapai
   (zona waktu Asia/Jakarta), tanpa cron terpisah.
 - **API publikasi ber-token** — `POST /api/posts` untuk membuat artikel

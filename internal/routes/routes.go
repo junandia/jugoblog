@@ -18,6 +18,7 @@ func New(app *controllers.App) http.Handler {
 	mux.HandleFunc("GET /{$}", app.Index)
 	mux.HandleFunc("GET /healthz", app.Health)
 	mux.HandleFunc("GET /sitemap.xml", app.Sitemap)
+	mux.HandleFunc("GET /sitemap-images.xml", app.SitemapImages)
 	mux.HandleFunc("GET /robots.txt", app.Robots)
 	mux.HandleFunc("GET /ads.txt", app.AdsTxt)
 	mux.HandleFunc("GET /feed/{$}", app.Feed)

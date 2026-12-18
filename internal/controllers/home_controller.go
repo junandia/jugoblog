@@ -5,6 +5,7 @@ import (
 	"encoding/xml"
 	"errors"
 	"fmt"
+	"html/template"
 	"log"
 	"net/http"
 	"strings"
@@ -91,6 +92,7 @@ type Page struct {
 	Today           string // "Kamis, 17 Desember 2026"
 	Year            int
 	Version         string
+	JSONLD          []template.JS // structured data schema.org (marshal server, lihat structured_data.go)
 }
 
 func (a *App) page(w http.ResponseWriter, r *http.Request, title string) Page {
@@ -126,7 +128,7 @@ func (a *App) absURL(path string) string {
 var reservedSlugs = map[string]bool{
 	"kategori": true, "tag": true, "author": true, "admin": true,
 	"static": true, "uploads": true, "healthz": true, "feed": true, "api": true,
-	"sitemap.xml": true, "robots.txt": true, "ads.txt": true,
+	"sitemap.xml": true, "sitemap-images.xml": true, "robots.txt": true, "ads.txt": true,
 	"wp-admin": true, "wp-login.php": true, "cari": true, "install": true,
 }
 
@@ -154,6 +156,7 @@ func (a *App) Index(w http.ResponseWriter, r *http.Request) {
 	p := a.page(w, r, a.Cfg.SiteTitle+" — "+a.Cfg.SiteDescription)
 	p.MetaDescription = a.Cfg.SiteDescription
 	p.Canonical = a.Cfg.SiteURL + "/"
+	p.JSONLD = a.homeJSONLD()
 	data := homeData{Page: p, Posts: posts}
 	if len(posts) > 0 {
 		data.Hero = &posts[0]
@@ -260,6 +263,7 @@ func (a *App) ShowPost(w http.ResponseWriter, r *http.Request) {
 		p.OGImage = a.absURL(og)
 	}
 	p.OGType = "article"
+	p.JSONLD = a.postJSONLD(post, p.Canonical, p.MetaDescription)
 	related, _ := a.Store.RelatedPosts(r.Context(), post, 3)
 	a.render(w, "post", postData{
 		Page: p, Post: post, Related: related,
@@ -291,6 +295,7 @@ func (a *App) Archive(kind string) http.HandlerFunc {
 		p := a.page(w, r, title+" — "+a.Cfg.SiteTitle)
 		p.MetaDescription = "Arsip " + strings.ToLower(label) + " " + title + " di " + a.Cfg.SiteTitle + "."
 		p.Canonical = a.absURL("/" + kind + "/" + slug + "/")
+		p.JSONLD = a.archiveJSONLD(title, p.Canonical, p.MetaDescription)
 		a.render(w, "archive", archiveData{
 			Page: p, ArchiveTitle: label + ": " + title, Kind: kind,
 			Posts: posts, Latest: a.latestPosts(r, "", 5),
@@ -395,7 +400,7 @@ func (a *App) Robots(w http.ResponseWriter, r *http.Request) {
 		fmt.Fprint(w, "User-agent: *\nDisallow: /\n")
 		return
 	}
-	fmt.Fprintf(w, "User-agent: *\nAllow: /\nDisallow: /admin/\n\nSitemap: %s/sitemap.xml\n", a.Cfg.SiteURL)
+	fmt.Fprintf(w, "User-agent: *\nAllow: /\nDisallow: /admin/\n\nSitemap: %s/sitemap.xml\nSitemap: %s/sitemap-images.xml\n", a.Cfg.SiteURL, a.Cfg.SiteURL)
 }
 
 // AdsTxt isinya sama persis dengan ads.txt live junandia.my.id
