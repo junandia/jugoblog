@@ -7,7 +7,7 @@
 ![Go 1.23](https://img.shields.io/badge/Go-1.23-00ADD8?logo=go&logoColor=white)
 ![MariaDB](https://img.shields.io/badge/MariaDB-11-003545?logo=mariadb&logoColor=white)
 ![Status](https://img.shields.io/badge/status-pengembangan%20%2F%20staging-orange)
-![Lisensi](https://img.shields.io/badge/lisensi-belum%20ditentukan-lightgrey)
+[![Lisensi: MIT](https://img.shields.io/badge/lisensi-MIT-green)](LICENSE)
 
 Satu binary Go, server-side rendering, tanpa runtime PHP dan tanpa tumpukan
 plugin. JuGoBlog adalah CMS bikinan Junandia dari Golang untuk
@@ -250,14 +250,16 @@ WordPress bila hasilnya benar-benar setara atau lebih baik.*
 
 ## Lisensi
 
-Lisensi proyek JuGoBlog belum ditentukan. Komponen pihak ketiga yang
-di-vendor (AdminLTE, Bootstrap, Font Awesome, jQuery) tetap memakai
-lisensi MIT masing-masing, tercatat di `web/static/adminlte/`.
+JuGoBlog dilisensikan di bawah **MIT License** — lihat [LICENSE](LICENSE)
+(Copyright (c) 2026 Junandia).
 
-Lisensi library Go pihak ketiga:
-
-- `github.com/HugoSmits86/nativewebp` — MIT License (encoder WebP
-  murni Go; lisensi terverifikasi dari repo modulnya).
-- `golang.org/x/image` dan `golang.org/x/crypto` — BSD 3-Clause License
-  (tim Go).
-- `github.com/go-sql-driver/mysql` — Mozilla Public License 2.0.
+Komponen pihak ketiga tetap memakai lisensi masing-masing dan tidak ikut
+menjadi MIT: dependensi Go (`github.com/go-sql-driver/mysql` MPL-2.0,
+`github.com/HugoSmits86/nativewebp` dan `github.com/skip2/go-qrcode` MIT,
+`golang.org/x/crypto`, `golang.org/x/image`, dan
+`filippo.io/edwards25519` BSD-3-Clause) serta aset admin yang di-vendor
+(AdminLTE, Bootstrap, Popper.js, dan jQuery MIT; Font Awesome Free dengan
+ikon CC BY 4.0, font SIL OFL 1.1, dan kode MIT). Atribusi, versi, copyright,
+dan kewajiban tiap komponen tercatat di
+[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md); file lisensi aset vendored
+juga ada di `web/static/adminlte/`.

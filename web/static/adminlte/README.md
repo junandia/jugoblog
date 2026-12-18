@@ -20,6 +20,10 @@ dari CSS AdminLTE.
 Lisensi: AdminLTE, Bootstrap, dan jQuery MIT; Font Awesome Free sesuai
 `LICENSE-fontawesome`. File lisensi masing-masing ada di folder ini
 (`LICENSE`, `LICENSE-bootstrap`, `LICENSE-jquery`, `LICENSE-fontawesome`).
+`bootstrap.bundle.min.js` juga memuat Popper.js 1.16.1 (MIT, Copyright (c)
+2016 Federico Zivolo and contributors). Atribusi lengkap semua komponen
+pihak ketiga ada di `THIRD-PARTY-NOTICES.md` di root repo; JuGoBlog sendiri
+MIT (file `LICENSE` di root repo).
 
 Override brand navy-teal Junandia ada di `web/static/css/admin.css`,
 JS admin kecil di `web/static/js/admin.js` — jangan edit file minified di sini.

@@ -3,7 +3,8 @@
 Satu binary Go (standard library `net/http` + `html/template`), MariaDB,
 server-side rendering, di belakang Nginx. Dependency eksternal: driver
 MySQL, bcrypt, encoder WebP murni Go, dan `x/image/draw` untuk resize
-(lihat lisensi pihak ketiga di README).
+(JuGoBlog MIT, lihat `LICENSE`; lisensi pihak ketiga di
+`THIRD-PARTY-NOTICES.md`).
 
 ## MVC
 
