@@ -213,13 +213,13 @@ di staging.
 
 ## Versi
 
-Versi saat ini **0.1.0** (file `VERSION`; build release menanam versi
-lewat ldflags). Admin bisa memeriksa release terbaru di GitHub dari
+Versi saat ini **1.0.0** (file `VERSION`; build release menanam versi
+lewat ldflags). Binary release tersedia di
+[GitHub Releases](https://github.com/junandia/jugoblog/releases).
+Admin bisa memeriksa release terbaru di GitHub dari
 menu **Sistem / Update** dan memasangnya dengan upgrade satu klik
 (unduh asset resmi + verifikasi sha256 + backup + restart + rollback
 otomatis bila binary baru gagal sehat; linux/amd64 dan windows/amd64).
-Belum ada release yang diterbitkan, jadi upgrade baru aktif setelah
-release pertama terbit.
 
 ## Dokumentasi
 
