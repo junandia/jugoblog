@@ -19,12 +19,13 @@ internal/views/        View: template HTML ter-embed (frontend, admin, login, in
 internal/controllers/  Controller: publik, admin, API, auth, installer, sistem
 internal/version/      versi aplikasi (ldflags saat release, default file VERSION)
 internal/updatecheck/  cek release GitHub + perbandingan semver
+internal/upgrade/      upgrade satu klik: unduh+verifikasi asset, ganti binary atomik, penanda rollback
 internal/routes/       daftar URL + middleware (security header, gate installer)
 internal/database/     koneksi MySQL + migration runner
 migrations/            migration SQL berversi, ter-embed
 web/static/            CSS/JS/AdminLTE ter-embed, tanpa CDN
 deploy/                Dockerfile, compose staging, Nginx staging
-scripts/               backup & restore
+scripts/               backup, restore, entrypoint Docker (binary persisten + supervisor rollback)
 docs/                  dokumentasi ini
 ```
 

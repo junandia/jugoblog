@@ -50,8 +50,11 @@ services:
     ports:
       - "127.0.0.1:18081:8080"
     volumes:
-      # /data menampung config.env hasil installer (bila dipakai) dan
-      # harus persisten; uploads bind mount bersarang di dalamnya.
+      # /data menampung config.env hasil installer (bila dipakai),
+      # binary persisten hasil upgrade satu klik (/data/bin/jugoblog,
+      # dikelola entrypoint image), backup, dan penanda rollback;
+      # harus persisten agar upgrade bertahan saat container
+      # di-recreate. Uploads bind mount bersarang di dalamnya.
       - /opt/jugoblog-staging/data:/data
       - /opt/jugoblog-staging/uploads:/data/uploads
     networks:

@@ -122,9 +122,16 @@ nama yang sama tergantikan.
 Menu **Sistem / Update** (hanya admin) berisi:
 
 - **Versi & Update** — versi terpasang dan tombol Cek Update ke
-  GitHub Releases. Bila ada versi baru, catatan rilis dan tautannya
-  tampil di sini; pemasangan update tetap manual oleh operator server.
-  Repo public, token tidak wajib; `GITHUB_TOKEN` opsional untuk rate limit.
+  GitHub Releases. Bila ada versi baru, catatan rilis, tautannya, dan
+  form **Upgrade ke vX** tampil di sini: centang konfirmasi + password
+  admin ulang, lalu JuGoBlog mengunduh asset resmi, memverifikasi
+  sha256, backup database + binary lama, memasang binary baru, dan
+  restart sendiri; gagal sehat = rollback otomatis ke versi lama.
+  Platform selain linux/amd64 dan windows/amd64 tidak didukung upgrade
+  satu klik (update manual oleh operator). Repo public, token tidak
+  wajib; `GITHUB_TOKEN` opsional untuk rate limit. Detail dan
+  keterbatasan Windows/service manager ada di dokumentasi instalasi
+  bagian Update versi.
 - **Perbaiki / Refresh Instalasi** — menjalankan ulang migration dan
   memastikan kategori/settings dasar lengkap. Artikel dan user tidak
   dihapus; aman diulang, misalnya setelah update versi.
@@ -160,7 +167,8 @@ Menu **Audit Log** (`/admin/audit`, hanya admin) mencatat siapa melakukan
 apa: login sukses/gagal, login 2FA, logout, artikel dibuat/diubah/
 diterbitkan/dihapus, restore revisi, media upload/hapus/edit alt,
 kategori/tag dibuat/dihapus, perubahan keamanan akun (2FA aktif/mati,
-regenerasi kode pemulihan), cek update, dan refresh instalasi. Tabel bisa
+regenerasi kode pemulihan), cek update, upgrade satu klik
+(mulai/sukses/gagal/rollback), dan refresh instalasi. Tabel bisa
 difilter per aksi dan dicari berdasarkan username/objek/detail, 50 baris
 per halaman. Password, secret 2FA, dan kode pemulihan tidak pernah masuk
 audit log. Catatan jujur: **reinstall bersih** menghapus seluruh database

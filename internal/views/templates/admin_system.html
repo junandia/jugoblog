@@ -12,13 +12,36 @@
           <div class="alert alert-info"><strong>Ada versi baru: {{.LatestVersion}}</strong>{{if .ReleaseName}} — {{.ReleaseName}}{{end}}
           {{if .ReleaseURL}}<br><a href="{{.ReleaseURL}}" target="_blank" rel="noopener">Lihat release di GitHub</a>{{end}}</div>
           {{if .ReleaseNotes}}<h4 class="h6">Catatan rilis</h4><pre class="bg-light p-2" style="white-space:pre-wrap">{{.ReleaseNotes}}</pre>{{end}}
-          <p class="text-muted">Update dilakukan manual oleh operator server (ganti binary/image lalu restart); JuGoBlog tidak mengunduh atau mengganti dirinya sendiri. Lihat dokumentasi instalasi bagian Update versi.</p>
+          {{if .UpgradeSupported}}
+          <p>Upgrade satu klik mengunduh asset resmi <code>{{.UpgradeAsset}}</code> dari release GitHub,
+          memverifikasi sha256-nya, membuat backup database + binary lama, lalu memasang binary baru dan
+          restart. Bila binary baru gagal start/health check, JuGoBlog otomatis rollback ke versi lama.
+          Syarat: folder binary bisa ditulis user aplikasi.</p>
+          <form method="post" action="/admin/system/upgrade" onsubmit="return confirm('Upgrade ke v{{.LatestVersion}} sekarang? Server akan restart sebentar.')">
+            <input type="hidden" name="csrf" value="{{.CSRF}}">
+            <div class="form-group">
+              <div class="custom-control custom-checkbox">
+                <input type="checkbox" class="custom-control-input" id="upgrade-confirm" name="confirm" value="1" required>
+                <label class="custom-control-label" for="upgrade-confirm">Saya paham server akan restart dan versi berubah dari {{.Version}} ke {{.LatestVersion}}</label>
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="upgrade-password">Password admin Anda</label>
+              <input id="upgrade-password" name="password" type="password" class="form-control" autocomplete="current-password" required>
+            </div>
+            <button class="btn btn-warning" type="submit"><i class="fas fa-rocket mr-1"></i>Upgrade ke v{{.LatestVersion}}</button>
+          </form>
+          {{else}}
+          <p class="text-muted">Upgrade satu klik tidak didukung di platform {{.Platform}} (asset rilis baku hanya
+          linux/amd64 dan windows/amd64). Update dilakukan manual oleh operator server; lihat dokumentasi instalasi bagian Update versi.</p>
+          {{end}}
         {{else if eq .UpdateStatus "terbaru"}}
           <div class="alert alert-success">Sudah versi terbaru{{if .LatestVersion}} (release terakhir {{.LatestVersion}}){{end}}.</div>
         {{else if eq .UpdateStatus "tidak-diketahui"}}
           <div class="alert alert-warning">Belum bisa memastikan versi terbaru. Belum ada release yang diterbitkan, atau GitHub sedang tidak terjangkau/rate-limit.</div>
         {{end}}
         {{if .CheckedAt}}<p><small class="text-muted">Terakhir dicek: {{.CheckedAt}} (hasil di-cache 6 jam)</small></p>{{end}}
+        {{if .LastUpgrade}}<p><small class="text-muted">Upgrade terakhir berhasil: {{.LastUpgrade}}</small></p>{{end}}
         <form method="post" action="/admin/system/check-update">
           <input type="hidden" name="csrf" value="{{.CSRF}}">
           <button class="btn btn-primary" type="submit"><i class="fas fa-cloud-download-alt mr-1"></i>Cek Update</button>

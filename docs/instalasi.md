@@ -119,7 +119,9 @@ docker compose -f deploy/docker-compose.staging.yml up -d --build
 
 Untuk install baru murni Docker, jalankan image tanpa env database dan
 dengan volume `/data`, lalu selesaikan wizard seperti di atas. Volume
-`/data` wajib persisten: di sanalah `config.env` dan uploads tinggal.
+`/data` wajib persisten: di sanalah `config.env`, uploads, backup, dan
+binary persisten `/data/bin/jugoblog` hasil upgrade satu klik tinggal
+(entrypoint image mengelolanya; lihat bagian Update versi).
 
 ## Nginx + HTTPS
 
@@ -152,20 +154,97 @@ total secara otomatis:
 
 ## Update versi
 
-Versi terpasang tampil di footer admin dan halaman **Sistem**.
-Di halaman yang sama ada tombol **Cek Update** yang memeriksa release
-terbaru di GitHub (`junandia/jugoblog`): hasil di-cache 6 jam, tombol
-selalu memaksa cek baru. Repo bersifat public, jadi cek update tidak
-butuh token; `GITHUB_TOKEN` opsional boleh diisi di config server untuk
-menghindari rate limit GitHub API dan tidak pernah ditampilkan di admin.
-Bila belum ada release yang diterbitkan, halaman menampilkan pesan jujur
+Versi terpasang tampil di footer admin dan halaman **Sistem**
+(`./jugoblog -version` juga mencetaknya). Di halaman yang sama ada
+tombol **Cek Update** yang memeriksa release terbaru di GitHub
+(`junandia/jugoblog`): hasil di-cache 6 jam, tombol selalu memaksa cek
+baru. Repo bersifat public, jadi cek update tidak butuh token;
+`GITHUB_TOKEN` opsional boleh diisi di config server untuk menghindari
+rate limit GitHub API dan tidak pernah ditampilkan di admin. Bila
+belum ada release yang diterbitkan, halaman menampilkan pesan jujur
 bahwa versi terbaru belum bisa dipastikan.
-JuGoBlog **tidak** mengunduh/mengganti binary sendiri — update tetap
-manual oleh operator:
 
+### Upgrade satu klik dari admin
+
+Bila cek update menemukan versi lebih baru, halaman **Sistem**
+menampilkan form **Upgrade ke vX** (khusus admin): wajib centang
+konfirmasi, memasukkan ulang password admin, dan lolos CSRF. Yang
+terjadi berurutan:
+
+1. Asset resmi release diunduh dari GitHub: `jugoblog-linux-amd64`
+   atau `jugoblog-windows-amd64.exe` sesuai platform, plus
+   `checksums.txt` dari release yang sama. URL asset divalidasi ketat
+   (https, host `github.com`, path `/junandia/jugoblog/releases/download/`;
+   redirect hanya ke `*.githubusercontent.com`). Batas unduhan 100 MB.
+   Platform lain (mis. linux/arm64, macOS) tidak didukung upgrade satu
+   klik dan halaman Sistem menyatakannya apa adanya — pakai update
+   manual di bawah.
+2. sha256 binary diverifikasi terhadap `checksums.txt`. Tidak ada
+   asset/checksum atau hash tidak cocok = upgrade batal, versi tidak
+   berubah, kegagalan tercatat di audit log.
+3. Backup wajib: dump database ke `data/backups/` (izin 600) dan salin
+   binary lama ke `data/backups/`. Salah satu gagal = batal.
+4. Penanda `data/upgrade-pending.json` ditulis, binary diganti atomik
+   (temp di folder executable yang sama, chmod +x, fsync, rename;
+   Windows: binary berjalan di-rename ke `.old` dulu), lalu aplikasi
+   restart sendiri (Unix `exec`, Windows spawn proses baru).
+5. Binary baru menjalankan migration lalu self health check
+   `/healthz` (batas 60 detik). Sehat = penanda dihapus, audit
+   `system.upgrade_success`. Gagal start/migration/health = rollback
+   otomatis ke binary lama dari backup, audit
+   `system.upgrade_rollback`. Binary baru yang crash berulang juga
+   di-rollback (anti loop). Semua tahap tercatat di audit log
+   (`system.upgrade_started/success/failed/rollback`) tanpa secret.
+
+Syarat: **folder binary harus bisa ditulis** user aplikasi (di Docker
+sudah diatur entrypoint, lihat di bawah). Bila tidak bisa, form upgrade
+menolak dengan pesan jujur sebelum mengunduh apa pun.
+
+Di Docker, image membawa binary di `/app/jugoblog`, tetapi entrypoint
+(`scripts/docker-entrypoint.sh`) menyalinnya ke binary persisten
+`/data/bin/jugoblog` hanya bila belum ada atau versi image lebih baru
+(dibandingkan lewat `-version`), lalu menjalankan binary persisten
+itu. Upgrade satu klik mengganti `/data/bin/jugoblog`, jadi versi
+hasil upgrade bertahan saat container di-recreate dengan image lama;
+sebaliknya deploy image yang lebih baru tetap menang. Entrypoint juga
+berperan supervisor: bila binary baru keluar/hang melewati batas
+watchdog (default 120 detik, `UPGRADE_ENTRYPOINT_TIMEOUT_SECONDS`)
+selagi penanda pending masih ada, binary lama dipulihkan dari backup
+dan dijalankan lagi — termasuk binary baru yang bahkan tidak bisa
+start sama sekali. Volume `/data` karena itu wajib persisten dan
+bisa ditulis uid 10001.
+
+Keterbatasan jujur:
+
+- Windows di bawah service manager (NSSM/Task Scheduler): restart
+  upgrade men-spawn proses baru sebagai anak proses lama, bukan
+  service itu sendiri; service manager bisa menganggap service
+  berhenti dan/atau menjalankan binary lagi sehingga dua proses
+  berebut port. Untuk Windows production, jadwalkan restart service
+  manual setelah upgrade, atau jalankan tanpa service manager.
+  File `.old` dibersihkan otomatis pada start sehat berikutnya.
+- Di luar Docker, binary baru yang hang tanpa pernah exit dan tanpa
+  menjawab health check tidak di-rollback otomatis (tidak ada
+  supervisor); yang ter-rollback otomatis adalah gagal
+  start/migration/health check dari proses yang benar-benar jalan,
+  crash berulang, dan semua kasus di Docker lewat entrypoint.
+- Rollback memulihkan binary, bukan database. Migration JuGoBlog
+  bersifat aditif; backup database sebelum upgrade tetap tersedia di
+  `data/backups/` bila operator perlu restore manual.
+- `GITHUB_API_URL`/`GITHUB_REPO` bisa dioverride di config server
+  (mirror/test). Bila API dioverride, host asset boleh sama dengan
+  host API tersebut — itu memang disengaja untuk server mock lokal
+  saat test; jangan override di production kecuali mirror tepercaya.
+
+### Update manual (operator)
 
 1. Backup dulu (`scripts/backup.sh`, lihat [Arsitektur](arsitektur.md)).
-2. Pull kode baru, build binary/image baru.
+2. Pull kode baru, build binary/image baru. Di Docker, image baru yang
+   versinya lebih tinggi otomatis menggantikan binary persisten saat
+   container start; binary persisten yang lebih baru dari image
+   dipertahankan, jadi menurunkan versi lewat image lama saja tidak
+   cukup — hapus `/data/bin/jugoblog` di volume bila memang ingin
+   kembali ke binary image.
 3. Restart aplikasi. Migration baru jalan otomatis saat start dan tercatat
    di tabel `schema_migrations`; migration lama tidak dijalankan ulang.
 4. Cek `/healthz`, beranda, dan `/admin/login`.

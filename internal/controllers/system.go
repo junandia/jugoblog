@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 	"time"
@@ -21,6 +22,7 @@ import (
 	"github.com/junandia/jugoblog/internal/database"
 	"github.com/junandia/jugoblog/internal/models"
 	"github.com/junandia/jugoblog/internal/updatecheck"
+	"github.com/junandia/jugoblog/internal/upgrade"
 	"github.com/junandia/jugoblog/internal/version"
 )
 
@@ -41,6 +43,11 @@ type systemData struct {
 	CheckedAt      string
 	LastRefresh    string
 	LastReinstall  string
+	// Upgrade satu klik: platform didukung + nama asset rilisnya.
+	UpgradeSupported bool
+	UpgradeAsset     string
+	Platform         string
+	LastUpgrade      string
 }
 
 // requireAdmin memastikan user login berperan admin.
@@ -60,18 +67,23 @@ func (a *App) requireAdmin(w http.ResponseWriter, r *http.Request) (models.User,
 func (a *App) systemPageData(r *http.Request) systemData {
 	ctx := r.Context()
 	get := func(k string) string { v, _ := a.Store.GetSetting(ctx, k); return v }
+	asset, supported := upgrade.CurrentAssetName()
 	return systemData{
-		Version:        version.Current(),
-		Repo:           a.Cfg.GitHubRepo,
-		HasGitHubToken: a.Cfg.GitHubToken != "",
-		UpdateStatus:   get("update_status"),
-		LatestVersion:  get("update_latest_version"),
-		ReleaseName:    get("update_release_name"),
-		ReleaseURL:     get("update_release_url"),
-		ReleaseNotes:   get("update_release_notes"),
-		CheckedAt:      get("update_checked_at"),
-		LastRefresh:    get("last_refresh_at"),
-		LastReinstall:  get("last_reinstall_at"),
+		UpgradeSupported: supported,
+		UpgradeAsset:     asset,
+		Platform:         runtime.GOOS + "/" + runtime.GOARCH,
+		LastUpgrade:      get("last_upgrade_at"),
+		Version:          version.Current(),
+		Repo:             a.Cfg.GitHubRepo,
+		HasGitHubToken:   a.Cfg.GitHubToken != "",
+		UpdateStatus:     get("update_status"),
+		LatestVersion:    get("update_latest_version"),
+		ReleaseName:      get("update_release_name"),
+		ReleaseURL:       get("update_release_url"),
+		ReleaseNotes:     get("update_release_notes"),
+		CheckedAt:        get("update_checked_at"),
+		LastRefresh:      get("last_refresh_at"),
+		LastReinstall:    get("last_reinstall_at"),
 	}
 }
 
@@ -257,12 +269,20 @@ func (a *App) ReinstallClean(w http.ResponseWriter, r *http.Request) {
 // backupBeforeReinstall menulis dump SQL ke DataDir/backups dengan
 // izin 600 dan mengembalikan nama filenya.
 func (a *App) backupBeforeReinstall(ctx context.Context) (string, error) {
+	_, name, err := a.backupDatabase(ctx, "backup-sebelum-reinstall-")
+	return name, err
+}
+
+// backupDatabase menulis dump SQL murni Go ke DataDir/backups/<prefix>
+// <timestamp>.sql (izin 600, folder 700) dan mengembalikan path +
+// keterangan "nama (N byte)". Dipakai reinstall dan upgrade satu klik;
+// kegagalan apa pun membatalkan aksi pemanggilnya.
+func (a *App) backupDatabase(ctx context.Context, prefix string) (string, string, error) {
 	dir := filepath.Join(a.Cfg.DataDir, "backups")
 	if err := os.MkdirAll(dir, 0o700); err != nil {
-		return "", err
+		return "", "", err
 	}
-	name := "backup-sebelum-reinstall-" +
-		time.Now().In(models.Jakarta).Format("20060102-150405") + ".sql"
+	name := prefix + time.Now().In(models.Jakarta).Format("20060102-150405") + ".sql"
 	path := filepath.Join(dir, name)
 	f, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
 	if err != nil {
@@ -271,22 +291,22 @@ func (a *App) backupBeforeReinstall(ctx context.Context) (string, error) {
 		path = filepath.Join(dir, name)
 		f, err = os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
 		if err != nil {
-			return "", err
+			return "", "", err
 		}
 	}
 	if err := a.Store.DumpDatabase(ctx, f); err != nil {
 		f.Close()
 		os.Remove(path)
-		return "", err
+		return "", "", err
 	}
 	if err := f.Close(); err != nil {
 		os.Remove(path)
-		return "", err
+		return "", "", err
 	}
 	info, err := os.Stat(path)
 	if err != nil || info.Size() == 0 {
 		os.Remove(path)
-		return "", fmt.Errorf("file backup kosong")
+		return "", "", fmt.Errorf("file backup kosong")
 	}
-	return name + " (" + strconv.FormatInt(info.Size(), 10) + " byte)", nil
+	return path, name + " (" + strconv.FormatInt(info.Size(), 10) + " byte)", nil
 }

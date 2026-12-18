@@ -35,6 +35,8 @@ type App struct {
 	installLimiter *loginLimiter
 	wizardMu       sync.Mutex
 	wizardSessions map[string]*wizardState
+	// upgradeMu mencegah dua upgrade satu klik berjalan bersamaan.
+	upgradeMu sync.Mutex
 }
 
 // HomeController adalah nama lama App (kompatibilitas test Sprint 2).

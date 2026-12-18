@@ -92,7 +92,9 @@ func TestRenderSemuaTemplateAdmin(t *testing.T) {
 			ReleaseName, ReleaseURL, ReleaseNotes      string
 			CheckedAt, LastRefresh, LastReinstall      string
 			HasGitHubToken                             bool
-		}{b, "0.1.0", "junandia/jugoblog", "ada-baru", "0.2.0", "Rilis", "https://example.test", "catatan", "", "", "", false},
+			UpgradeSupported                           bool
+			UpgradeAsset, Platform, LastUpgrade        string
+		}{b, "0.1.0", "junandia/jugoblog", "ada-baru", "0.2.0", "Rilis", "https://example.test", "catatan", "", "", "", false, true, "jugoblog-linux-amd64", "linux/amd64", ""},
 		"admin_taxonomy": struct {
 			base
 			Categories []models.Category

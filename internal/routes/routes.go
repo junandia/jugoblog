@@ -80,6 +80,7 @@ func New(app *controllers.App) http.Handler {
 	mux.HandleFunc("GET /admin/audit", admin(app.AuditLog))
 	mux.HandleFunc("GET /admin/system", admin(app.System))
 	mux.HandleFunc("POST /admin/system/check-update", admin(app.CheckUpdate))
+	mux.HandleFunc("POST /admin/system/upgrade", admin(app.Upgrade))
 	mux.HandleFunc("POST /admin/system/refresh", admin(app.RefreshInstall))
 	mux.HandleFunc("POST /admin/system/reinstall", admin(app.ReinstallClean))
 

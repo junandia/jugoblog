@@ -1,6 +1,8 @@
 // Package updatecheck memeriksa release terbaru JuGoBlog di GitHub.
 //
-// Hanya cek + info: tidak pernah mengunduh/mengganti binary sendiri.
+// Cek + info release; pengunduhan/penggantian binary untuk upgrade
+// satu klik ada di internal/upgrade (asset release ikut dikembalikan
+// di sini agar satu panggilan API cukup).
 // Repo junandia/jugoblog bersifat public, jadi cek release tidak butuh
 // token; token opsional (env GITHUB_TOKEN) hanya untuk rate limit
 // dan tidak pernah ditampilkan ke pengguna.
@@ -17,6 +19,13 @@ import (
 	"time"
 )
 
+// Asset adalah satu file lampiran release GitHub.
+type Asset struct {
+	Name               string
+	BrowserDownloadURL string
+	Size               int64
+}
+
 // Release adalah hasil cek release terbaru.
 type Release struct {
 	Version     string // tanpa awalan v, mis. "0.2.0"
@@ -25,6 +34,17 @@ type Release struct {
 	URL         string
 	Notes       string
 	PublishedAt time.Time
+	Assets      []Asset
+}
+
+// AssetByName mencari asset berdasarkan nama persis.
+func (r Release) AssetByName(name string) (Asset, bool) {
+	for _, a := range r.Assets {
+		if a.Name == name {
+			return a, true
+		}
+	}
+	return Asset{}, false
 }
 
 // ErrNoRelease berarti API tidak memberi release: belum ada release
@@ -90,6 +110,11 @@ func (c Checker) Latest(ctx context.Context) (Release, error) {
 		HTMLURL     string    `json:"html_url"`
 		Body        string    `json:"body"`
 		PublishedAt time.Time `json:"published_at"`
+		Assets      []struct {
+			Name               string `json:"name"`
+			BrowserDownloadURL string `json:"browser_download_url"`
+			Size               int64  `json:"size"`
+		} `json:"assets"`
 	}
 	if err := json.NewDecoder(resp.Body).Decode(&payload); err != nil {
 		return Release{}, fmt.Errorf("respons GitHub tidak terbaca: %w", err)
@@ -97,14 +122,20 @@ func (c Checker) Latest(ctx context.Context) (Release, error) {
 	if payload.TagName == "" {
 		return Release{}, ErrNoRelease
 	}
-	return Release{
+	rel := Release{
 		Version:     strings.TrimPrefix(payload.TagName, "v"),
 		Tag:         payload.TagName,
 		Name:        payload.Name,
 		URL:         payload.HTMLURL,
 		Notes:       payload.Body,
 		PublishedAt: payload.PublishedAt,
-	}, nil
+	}
+	for _, a := range payload.Assets {
+		rel.Assets = append(rel.Assets, Asset{
+			Name: a.Name, BrowserDownloadURL: a.BrowserDownloadURL, Size: a.Size,
+		})
+	}
+	return rel, nil
 }
 
 // CompareSemver membandingkan dua versi semver (awalan v boleh ada):

@@ -23,8 +23,17 @@ COPY go.mod go.sum* ./
 RUN go mod download
 
 COPY . .
-RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" \
-      -o /out/jugoblog ./cmd/jugoblog
+# JUGOBLOG_VERSION opsional menanam versi lewat ldflags (build release/
+# test); kosong berarti versi dari file VERSION yang ter-embed.
+ARG JUGOBLOG_VERSION=""
+RUN if [ -n "$JUGOBLOG_VERSION" ]; then \
+      CGO_ENABLED=0 GOOS=linux go build -trimpath \
+        -ldflags="-s -w -X github.com/junandia/jugoblog/internal/version.Version=$JUGOBLOG_VERSION" \
+        -o /out/jugoblog ./cmd/jugoblog; \
+    else \
+      CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" \
+        -o /out/jugoblog ./cmd/jugoblog; \
+    fi
 
 # ---- Stage runtime ----
 FROM alpine:3.20
@@ -39,6 +48,12 @@ RUN apk add --no-cache ca-certificates tzdata \
 
 WORKDIR /app
 COPY --from=build /out/jugoblog /app/jugoblog
+# Entrypoint menyalin binary image ke /data/bin/jugoblog (persisten di
+# volume) hanya bila belum ada atau versi image lebih baru, lalu
+# menjalankan binary persisten itu sebagai supervisor rollback
+# upgrade satu klik. Lihat scripts/docker-entrypoint.sh.
+COPY scripts/docker-entrypoint.sh /usr/local/bin/jugoblog-entrypoint
+RUN chmod 755 /usr/local/bin/jugoblog-entrypoint && mkdir -p /data/bin && chown app:app /data/bin
 
 # Jalan sebagai user non-root. Folder uploads bind mount di host harus
 # bisa ditulis uid 10001 (lihat komentar di docker-compose.staging.yml).
@@ -53,4 +68,4 @@ EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=5s --retries=3 --start-period=10s \
   CMD wget -q -O /dev/null http://127.0.0.1:8080/healthz || exit 1
 
-ENTRYPOINT ["/app/jugoblog"]
+ENTRYPOINT ["/usr/local/bin/jugoblog-entrypoint"]
