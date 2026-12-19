@@ -69,6 +69,7 @@ func New() (*Views, error) {
 		"admin_profile":     "admin_layout",
 		"admin_audit":       "admin_layout",
 		"admin_redirects":   "admin_layout",
+		"admin_monitoring":  "admin_layout",
 	}
 	funcs := template.FuncMap{
 		// safeHTML me-render isi artikel HTML bersih dari editor/impor WP.

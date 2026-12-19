@@ -16,6 +16,7 @@ import (
 
 	"github.com/junandia/jugoblog/internal/config"
 	"github.com/junandia/jugoblog/internal/models"
+	"github.com/junandia/jugoblog/internal/monitoring"
 	"github.com/junandia/jugoblog/internal/version"
 	"github.com/junandia/jugoblog/internal/views"
 )
@@ -40,6 +41,24 @@ type App struct {
 	// cache HTML halaman publik + peta redirect (page_cache.go).
 	cache     *pageCache
 	redirects *redirectMap
+	// monitor metrik request + state alert webhook (monitoring.go).
+	monitor *monitoring.Monitor
+	alertMu sync.Mutex
+	// alertLastSent cooldown per jenis alert; alertCfgOverride hanya
+	// untuk test (konfigurasi tanpa database).
+	alertLastSent    map[string]time.Time
+	alertCfgOverride *alertConfig
+	// alertCfgCached salinan konfigurasi alert terakhir yang berhasil
+	// dibaca dari DB: wajib ada supaya alert "database mati" tetap bisa
+	// terkirim saat settings tidak bisa dibaca dari database yang mati.
+	alertCfgCached *alertConfig
+	alertClient    *http.Client
+	dbHealthy      bool
+	dbHealthKnown  bool
+	// cache setting site_noindex (TTL pendek, monitoring.go).
+	noindexMu      sync.Mutex
+	noindexSetting bool
+	noindexExpiry  time.Time
 }
 
 // HomeController adalah nama lama App (kompatibilitas test Sprint 2).
@@ -51,7 +70,8 @@ func NewApp(v *views.Views, store *models.Store, cfg config.Config) *App {
 	}
 	app := &App{Views: v, Store: store, Cfg: cfg, limiter: newLoginLimiter(),
 		installLimiter: newLoginLimiter(), wizardSessions: map[string]*wizardState{},
-		cache: newPageCache(), redirects: &redirectMap{}}
+		cache: newPageCache(), redirects: &redirectMap{},
+		monitor: monitoring.New(), alertLastSent: map[string]time.Time{}}
 	// Default terinstall bila store punya database; main() menurunkan
 	// status ini bila database kosong/belum ada admin. Test lama yang
 	// memakai NewHomeController (dummy) tetap berperilaku seperti dulu
@@ -104,7 +124,7 @@ type Page struct {
 
 func (a *App) page(w http.ResponseWriter, r *http.Request, title string) Page {
 	now := time.Now().In(models.Jakarta)
-	p := Page{Title: title, NoIndex: a.Cfg.NoIndex, CSRF: ensureCSRF(w, r),
+	p := Page{Title: title, NoIndex: a.EffectiveNoIndex(r.Context()), CSRF: ensureCSRF(w, r),
 		Today: views.HariTanggalID(now), Year: now.Year(),
 		SiteTitle: a.Cfg.SiteTitle, SiteDescription: a.Cfg.SiteDescription, Version: version.Current()}
 	if cats, err := a.Store.PublicCategories(r.Context()); err == nil {
@@ -431,7 +451,7 @@ func (a *App) Sitemap(w http.ResponseWriter, r *http.Request) {
 
 func (a *App) Robots(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-	if a.Cfg.NoIndex {
+	if a.EffectiveNoIndex(r.Context()) {
 		fmt.Fprint(w, "User-agent: *\nDisallow: /\n")
 		return
 	}

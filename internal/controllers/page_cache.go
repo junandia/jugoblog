@@ -179,7 +179,7 @@ func redirectExcludedPath(path string) bool {
 		}
 	}
 	switch path {
-	case "/healthz", "/sitemap.xml", "/sitemap-images.xml",
+	case "/healthz", "/healthz/detail", "/sitemap.xml", "/sitemap-images.xml",
 		"/robots.txt", "/ads.txt", "/feed", "/feed/", "/cari", "/cari/":
 		return true
 	}

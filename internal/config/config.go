@@ -48,6 +48,9 @@ type Config struct {
 	GitHubToken  string
 	GitHubRepo   string
 	GitHubAPIURL string
+	// HealthToken opsional (env HEALTH_TOKEN): membuka /healthz/detail
+	// untuk monitor eksternal tanpa sesi admin. Tidak pernah ditampilkan.
+	HealthToken string
 }
 
 // FilePath menentukan lokasi file config installer:
@@ -98,6 +101,7 @@ func Load() Config {
 		GitHubToken:     get("GITHUB_TOKEN", ""),
 		GitHubRepo:      get("GITHUB_REPO", "junandia/jugoblog"),
 		GitHubAPIURL:    get("GITHUB_API_URL", "https://api.github.com"),
+		HealthToken:     get("HEALTH_TOKEN", ""),
 	}
 	cfg.InstalledMarker = fileVals["INSTALLED"] == "1"
 	cfg.DBFromEnv = os.Getenv("DB_HOST") != "" && os.Getenv("DB_NAME") != "" && os.Getenv("DB_USER") != ""

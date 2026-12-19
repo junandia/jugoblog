@@ -1,0 +1,138 @@
+{{define "content"}}
+<div class="content-header"><h1>Monitoring</h1></div>
+
+<div class="row">
+  <div class="col-lg-6">
+    <div class="card card-primary card-outline">
+      <div class="card-header"><h3 class="card-title"><i class="fas fa-heartbeat mr-1"></i>Status Aplikasi</h3></div>
+      <div class="card-body">
+        <table class="table table-sm">
+          <tr><th style="width:45%">Versi JuGoBlog</th><td>{{.Version}}</td></tr>
+          <tr><th>Environment</th><td>{{.Env}}</td></tr>
+          <tr><th>Database</th><td>{{if .DBOK}}<span class="badge badge-success">terhubung</span>{{else}}<span class="badge badge-danger">gagal</span> <small>{{.DBError}}</small>{{end}}</td></tr>
+          <tr><th>Uptime proses</th><td>{{.Uptime}} <small class="text-muted">(sejak {{.StartedAt}})</small></td></tr>
+          <tr><th>Noindex (staging)</th><td>{{if .NoIndexEffective}}<span class="badge badge-warning">aktif</span>{{else}}<span class="badge badge-secondary">nonaktif</span>{{end}}
+            {{if .NoIndexFromEnv}}<small class="text-muted">dipaksa environment staging</small>{{else if .NoIndexSetting}}<small class="text-muted">dari pengaturan admin</small>{{end}}</td></tr>
+          <tr><th>Health detail</th><td><code>GET /healthz/detail</code> {{if .HealthTokenSet}}<small class="text-muted">(HEALTH_TOKEN terkonfigurasi untuk monitor eksternal)</small>{{else}}<small class="text-muted">(hanya admin login; set env HEALTH_TOKEN untuk monitor eksternal)</small>{{end}}</td></tr>
+        </table>
+        <p><small class="text-muted"><code>/healthz</code> polos tetap ringan untuk monitor eksternal.
+        Bila proses aplikasi mati total, alert dari dalam aplikasi tidak bisa terkirim — untuk deteksi
+        "blog down" tetap pasang monitor eksternal yang memukul <code>/healthz</code> dari luar server.</small></p>
+      </div>
+    </div>
+
+    <div class="card card-info card-outline">
+      <div class="card-header"><h3 class="card-title"><i class="fas fa-chart-line mr-1"></i>Metrik Request</h3></div>
+      <div class="card-body">
+        <table class="table table-sm">
+          <thead><tr><th>Jendela</th><th>Request</th><th>Error 5xx</th><th>Error rate</th><th>Rata-rata</th><th>p95*</th></tr></thead>
+          <tbody>
+            <tr><td>1 jam terakhir</td><td>{{.Last1h.Requests}}</td><td>{{.Last1h.Errors5xx}}</td><td>{{.Rate1h}}</td><td>{{.Avg1h}} ms</td><td>{{.P95_1h}} ms</td></tr>
+            <tr><td>24 jam terakhir</td><td>{{.Last24h.Requests}}</td><td>{{.Last24h.Errors5xx}}</td><td>{{.Rate24h}}</td><td>{{.Avg24h}} ms</td><td>{{.P95_24h}} ms</td></tr>
+          </tbody>
+        </table>
+        <p><small class="text-muted">*p95 perkiraan dari histogram latensi (batas bin), bukan hitungan eksak per request.
+        Agregat per jam disimpan di database (tabel <code>monitor_hourly</code>) sehingga angka 24 jam bertahan melewati restart.</small></p>
+        <h4 class="h6">Request 5xx terakhir (proses ini)</h4>
+        {{if .Recent}}
+        <table class="table table-sm">
+          <thead><tr><th>Waktu</th><th>Method</th><th>Path</th><th>Status</th><th>Latensi</th></tr></thead>
+          <tbody>
+          {{range .Recent}}<tr><td>{{.At.Format "02 Jan 15:04:05"}}</td><td>{{.Method}}</td><td><code>{{.Path}}</code></td><td>{{.Status}}</td><td>{{.LatencyMs}} ms</td></tr>{{end}}
+          </tbody>
+        </table>
+        {{else}}<p class="text-muted">Belum ada error 5xx sejak proses ini start.</p>{{end}}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card card-warning card-outline">
+      <div class="card-header"><h3 class="card-title"><i class="fas fa-bell mr-1"></i>Alert Webhook</h3></div>
+      <div class="card-body">
+        <p>Alert dikirim sebagai <code>POST</code> JSON ke URL webhook pilihan Anda (mis. layanan
+        notifikasi/chat yang menerima webhook generik) saat error 5xx melewati ambang atau health
+        check database gagal. Cooldown mencegah spam. Kegagalan pengiriman dicatat di Audit Log.</p>
+        {{if .AlertLastSent}}<p><small class="text-muted">Alert terakhir terkirim: {{.AlertLastSent}} ({{.AlertLastEvent}})</small></p>{{end}}
+        <form method="post" action="/admin/monitoring/alert">
+          <input type="hidden" name="csrf" value="{{.CSRF}}">
+          <div class="form-group">
+            <div class="custom-control custom-checkbox">
+              <input type="checkbox" class="custom-control-input" id="alert-enabled" name="alert_enabled" value="1" {{if .AlertEnabled}}checked{{end}}>
+              <label class="custom-control-label" for="alert-enabled">Aktifkan alert otomatis</label>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="alert-url">URL webhook (https disarankan)</label>
+            <input id="alert-url" name="alert_webhook_url" type="url" class="form-control" value="{{.AlertWebhookURL}}" placeholder="https://contoh-layanan/webhook/..." autocomplete="off">
+            <small class="text-muted">Hanya URL yang Anda isi di sini yang akan dituju. Perlakukan URL webhook seperti password bila mengandung token.</small>
+          </div>
+          <div class="form-group">
+            <label for="alert-secret">Secret header <code>X-JuGoBlog-Alert-Secret</code> (opsional)</label>
+            <input id="alert-secret" name="alert_webhook_secret" type="password" class="form-control" autocomplete="new-password"
+              placeholder="{{if .AlertHasSecret}}sudah tersimpan — kosongkan bila tidak diubah{{else}}belum ada secret{{end}}">
+            <small class="text-muted">Secret tersimpan di database dan tidak pernah ditampilkan ulang.</small>
+            {{if .AlertHasSecret}}
+            <div class="custom-control custom-checkbox mt-1">
+              <input type="checkbox" class="custom-control-input" id="alert-clear-secret" name="alert_clear_secret" value="1">
+              <label class="custom-control-label" for="alert-clear-secret">Hapus secret tersimpan</label>
+            </div>
+            {{end}}
+          </div>
+          <div class="form-row">
+            <div class="form-group col-md-4">
+              <label for="alert-threshold">Ambang error 5xx</label>
+              <input id="alert-threshold" name="alert_threshold_5xx" type="number" min="1" max="1000" class="form-control" value="{{.AlertThreshold}}">
+            </div>
+            <div class="form-group col-md-4">
+              <label for="alert-window">dalam (menit)</label>
+              <input id="alert-window" name="alert_window_minutes" type="number" min="1" max="1440" class="form-control" value="{{.AlertWindow}}">
+            </div>
+            <div class="form-group col-md-4">
+              <label for="alert-cooldown">Cooldown (menit)</label>
+              <input id="alert-cooldown" name="alert_cooldown_minutes" type="number" min="0" max="10080" class="form-control" value="{{.AlertCooldown}}">
+            </div>
+          </div>
+          <button class="btn btn-warning" type="submit"><i class="fas fa-save mr-1"></i>Simpan Pengaturan Alert</button>
+        </form>
+        <form method="post" action="/admin/monitoring/alert/test" class="mt-2">
+          <input type="hidden" name="csrf" value="{{.CSRF}}">
+          <button class="btn btn-outline-secondary" type="submit"><i class="fas fa-paper-plane mr-1"></i>Tes Alert</button>
+          <small class="text-muted">Mengirim satu alert tes ke webhook tersimpan (jalan walau alert otomatis nonaktif).</small>
+        </form>
+      </div>
+    </div>
+
+    <div class="card card-secondary card-outline">
+      <div class="card-header"><h3 class="card-title"><i class="fas fa-eye-slash mr-1"></i>Staging &amp; Noindex</h3></div>
+      <div class="card-body">
+        <p>Status noindex saat ini: {{if .NoIndexEffective}}<strong>aktif</strong> — <code>robots.txt</code> berisi
+        <code>Disallow: /</code> dan setiap respons membawa header <code>X-Robots-Tag: noindex, nofollow</code>,
+        sehingga mesin pencari tidak mengindeks situs ini (mode staging).{{else}}<strong>nonaktif</strong> —
+        situs boleh diindeks mesin pencari.{{end}}</p>
+        {{if .NoIndexFromEnv}}
+        <div class="alert alert-warning">Environment aplikasi adalah staging (<code>APP_ENV=staging</code>/<code>NOINDEX=1</code>),
+        jadi noindex <strong>dipaksa aktif</strong> dan tidak bisa dimatikan dari halaman ini. Ini pengaman agar
+        staging tidak pernah terindeks. Toggle di bawah hanya berpengaruh di environment non-staging.</div>
+        {{end}}
+        <form method="post" action="/admin/monitoring/noindex" onsubmit="return confirm('Ubah pengaturan noindex? Ini memengaruhi apakah mesin pencari boleh mengindeks situs.')">
+          <input type="hidden" name="csrf" value="{{.CSRF}}">
+          <div class="form-group">
+            <div class="custom-control custom-checkbox">
+              <input type="checkbox" class="custom-control-input" id="site-noindex" name="site_noindex" value="1" {{if .NoIndexSetting}}checked{{end}}>
+              <label class="custom-control-label" for="site-noindex">Nyalakan noindex dari pengaturan admin (mode staging)</label>
+            </div>
+            <small class="text-muted">Peringatan: menyalakan ini di situs live membuat situs hilang dari hasil pencarian.
+            Mematikannya di staging sejati tidak berpengaruh selama environment memaksa noindex.</small>
+          </div>
+          <button class="btn btn-secondary" type="submit"><i class="fas fa-save mr-1"></i>Simpan Noindex</button>
+        </form>
+        <p class="mt-3"><small class="text-muted">Deploy staging satu perintah untuk operator server:
+        <code>./scripts/deploy-staging.sh</code> di repo (build + backup + up + verifikasi health/noindex).
+        Skrip itu tidak menyalin data production — JuGoBlog belum live, jadi staging saat ini adalah
+        instalasi tersendiri yang selalu noindex.</small></p>
+      </div>
+    </div>
+  </div>
+</div>
+{{end}}

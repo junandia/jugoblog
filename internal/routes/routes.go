@@ -17,6 +17,7 @@ func New(app *controllers.App) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /{$}", app.Index)
 	mux.HandleFunc("GET /healthz", app.Health)
+	mux.HandleFunc("GET /healthz/detail", app.HealthDetail)
 	mux.HandleFunc("GET /sitemap.xml", app.Sitemap)
 	mux.HandleFunc("GET /sitemap-images.xml", app.SitemapImages)
 	mux.HandleFunc("GET /robots.txt", app.Robots)
@@ -83,6 +84,10 @@ func New(app *controllers.App) http.Handler {
 	mux.HandleFunc("POST /admin/redirects/{id}/edit", admin(app.SaveRedirect))
 	mux.HandleFunc("POST /admin/redirects/{id}/delete", admin(app.DeleteRedirect))
 	mux.HandleFunc("GET /admin/audit", admin(app.AuditLog))
+	mux.HandleFunc("GET /admin/monitoring", admin(app.Monitoring))
+	mux.HandleFunc("POST /admin/monitoring/alert", admin(app.SaveAlertSettings))
+	mux.HandleFunc("POST /admin/monitoring/alert/test", admin(app.TestAlert))
+	mux.HandleFunc("POST /admin/monitoring/noindex", admin(app.SaveNoIndexSetting))
 	mux.HandleFunc("GET /admin/system", admin(app.System))
 	mux.HandleFunc("POST /admin/system/check-update", admin(app.CheckUpdate))
 	mux.HandleFunc("POST /admin/system/upgrade", admin(app.Upgrade))
@@ -96,12 +101,12 @@ func New(app *controllers.App) http.Handler {
 	static := http.StripPrefix("/static/", web.StaticHandler())
 	uploads := http.StripPrefix("/uploads/",
 		http.FileServer(http.Dir(filepath.Clean(app.Cfg.UploadDir))))
-	return securityHeaders(app, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	return app.MonitoringMiddleware(securityHeaders(app, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		isInstall := r.URL.Path == "/install" || strings.HasPrefix(r.URL.Path, "/install/")
 		// Belum terinstall: semua route (kecuali installer, aset statis,
 		// healthz) diarahkan ke wizard seperti wp-install WordPress.
 		if !app.Installed() && !isInstall &&
-			!strings.HasPrefix(r.URL.Path, "/static/") && r.URL.Path != "/healthz" {
+			!strings.HasPrefix(r.URL.Path, "/static/") && r.URL.Path != "/healthz" && r.URL.Path != "/healthz/detail" {
 			http.Redirect(w, r, "/install/", http.StatusFound)
 			return
 		}
@@ -130,7 +135,7 @@ func New(app *controllers.App) http.Handler {
 			// middleware sendiri mengecualikan admin/install/API/login.
 			app.PublicMiddleware(mux).ServeHTTP(w, r)
 		}
-	}))
+	})))
 }
 
 func securityHeaders(app *controllers.App, next http.Handler) http.Handler {
@@ -144,7 +149,7 @@ func securityHeaders(app *controllers.App, next http.Handler) http.Handler {
 		if r.TLS != nil || strings.EqualFold(r.Header.Get("X-Forwarded-Proto"), "https") {
 			h.Set("Strict-Transport-Security", "max-age=31536000")
 		}
-		if app.Cfg.NoIndex {
+		if app.EffectiveNoIndex(r.Context()) {
 			h.Set("X-Robots-Tag", "noindex, nofollow")
 		}
 		next.ServeHTTP(w, r)

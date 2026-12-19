@@ -194,6 +194,19 @@ audit log. Catatan jujur: **reinstall bersih** menghapus seluruh database
 termasuk audit log, jadi kejadian itu dicatat di log server (beserta nama
 file backup), bukan di tabel audit.
 
+## Monitoring & Alert
+
+Menu **Monitoring / Alert** (`/admin/monitoring`, hanya admin) menampilkan
+status database, versi, uptime, error rate 1 jam/24 jam, latensi
+rata-rata/p95 perkiraan, dan request 5xx terakhir. Di halaman yang sama
+admin mengatur **alert webhook** (POST JSON ke URL pilihan sendiri, secret
+header opsional yang tidak pernah ditampilkan ulang, ambang default 5 error
+5xx dalam 5 menit, cooldown anti-spam, tombol Tes Alert) dan toggle
+**noindex** untuk mode staging. Environment staging selalu memaksa noindex
+apa pun toggle itu. Bila proses aplikasi mati total, alert internal tidak
+bisa terkirim — pasang monitor eksternal yang memukul `/healthz` untuk
+deteksi down. Detail lengkap: `docs/monitoring-alert-staging.md`.
+
 ## Kebiasaan aman
 
 - Password admin unik dan kuat; jangan pakai ulang password layanan lain.
