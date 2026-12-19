@@ -18,17 +18,11 @@ sama persis** (`/{slug}/`), struktur kategori/tag/author tetap sama, dan SEO
 yang sudah terbangun tidak hilang di tengah jalan. Konten yang sudah ada
 bisa dimigrasi dari WordPress lewat importer bawaan.
 
-> **Status saat ini: rilis v1.0.1, terbukti di staging.** Binary resmi
-> tersedia di [GitHub Releases](https://github.com/junandia/jugoblog/releases),
-> paket launcher resmi sudah terbit di
+> **Versi saat ini: v1.0.1.** Binary resmi tersedia di
+> [GitHub Releases](https://github.com/junandia/jugoblog/releases), dan paket
+> launcher resmi sudah terbit di
 > [npm `jugoblog`](https://www.npmjs.com/package/jugoblog) dan
 > [Packagist `junandia/jugoblog`](https://packagist.org/packages/junandia/jugoblog).
-> Di staging sudah terbukti: installer web, importer WordPress dan cek
-> paritas URL/konten, upgrade satu klik 1.0.0 → 1.0.1 lewat menu Sistem,
-> redirect manager + cache halaman, monitoring + alert, dan SEO checker
-> editor. Blog live junandia.my.id masih berjalan di WordPress dan tidak
-> disentuh; migrasi live adalah keputusan terpisah, diambil hanya setelah
-> AdSense beres dan Nenden memutuskan.
 
 ## Kenapa JuGoBlog
 
@@ -47,7 +41,6 @@ bisa dimigrasi dari WordPress lewat importer bawaan.
 
 ## Fitur
 
-Sudah ada di kode:
 
 - **Installer web `/install/`** — wizard lima langkah seperti wp-install:
   cek kebutuhan, koneksi database (tes koneksi + buat database), informasi
@@ -133,18 +126,25 @@ Sudah ada di kode:
   WordPress secara read-only: artikel, halaman, kategori, tag, author,
   featured image + alt, dan field SEO Yoast.
 - **Cek paritas** — `cmd/parity-check` membandingkan jumlah dan sampel
-  URL lama terhadap staging, termasuk redirect 301 untuk URL yang berubah.
+  URL lama terhadap instalasi JuGoBlog, termasuk redirect 301 untuk URL
+  yang berubah.
 - **Backup & restore** — script di `scripts/` untuk dump database +
   uploads dan restore ke environment bersih.
-- **Deploy staging** — `Dockerfile`, compose, dan config Nginx staging
-  (noindex) di `deploy/`.
+- **Monitoring & alert** — halaman admin Monitoring (status database,
+  error rate, latensi), alert webhook, dan `/healthz` untuk monitor
+  eksternal.
+- **Docker** — `Dockerfile` dan contoh compose + Nginx di `deploy/`.
 
-Fitur di atas sudah dibuktikan di staging (migration + seed, smoke test
-admin/API end-to-end, importer sungguhan dengan angka paritas, deploy
-staging yang hidup, backup/restore, dan uji beban); kartu fitur masuk
-Selesai setelah review Nenden di board.
+## Install
 
-## Menjalankan
+### Binary langsung (tanpa PHP/Node)
+
+Unduh binary sesuai sistem operasi dari
+[GitHub Releases](https://github.com/junandia/jugoblog/releases)
+(`jugoblog-linux-amd64` atau `jugoblog-windows-amd64.exe`), verifikasi
+dengan `checksums.txt`, lalu jalankan. Siapkan database MariaDB/MySQL
+kosong dan user-nya, buka http://localhost:8080, dan ikuti wizard
+installer di `/install/`. Panduan lengkap: [docs/instalasi.md](docs/instalasi.md).
 
 ### Via npm
 
@@ -205,13 +205,13 @@ go test ./...   # unit test
 ```
 
 Test integrasi database: `JUGOBLOG_TEST_DB=1 go test ./...` dengan env
-`DB_*` menunjuk database staging.
+`DB_*` menunjuk database test.
 
 Migration jalan otomatis saat aplikasi start (folder `migrations/`,
-tercatat di tabel `schema_migrations`). Bootstrap sekali di staging:
-`./jugoblog -seed` dengan env `ADMIN_PASSWORD` + `API_TOKEN` dari
-`.env` server. Importer WordPress: `cmd/import-wordpress` (read-only ke
-WordPress). Cek paritas: `cmd/parity-check`.
+tercatat di tabel `schema_migrations`). Bootstrap manual:
+`./jugoblog -seed` dengan env `ADMIN_PASSWORD` + `API_TOKEN`.
+Importer WordPress: `cmd/import-wordpress` (read-only ke WordPress).
+Cek paritas: `cmd/parity-check`.
 
 Dependency standar dan terawat, versi dipin kompatibel Go 1.23:
 `github.com/go-sql-driver/mysql` (driver MySQL), `golang.org/x/crypto`
@@ -234,9 +234,9 @@ internal/controllers/           Controller: logika HTTP per halaman
 internal/routes/                daftar URL -> controller
 web/static/                     CSS/JS/gambar (di-embed ke binary)
 migrations/                     migration SQL berversi
-deploy/                         Dockerfile, compose, Nginx staging
+deploy/                         Dockerfile, contoh compose + Nginx
 scripts/                        backup & restore
-docs/                           dokumen proyek, termasuk rencana rollback
+docs/                           dokumentasi pengguna
 ```
 
 Alur satu request: routes menerima URL → controller ambil data dari
@@ -245,40 +245,6 @@ models → controller kirim data ke views → template tampil di browser.
 Menambah halaman baru: buat model (kalau perlu data), buat template di
 `internal/views/templates/`, daftarkan namanya di `views.New()`, buat
 method controller, lalu daftarkan URL-nya di `internal/routes/`.
-
-## Database staging
-
-Database staging (MariaDB) berjalan di server production, tetapi hanya
-bind ke `127.0.0.1:3307` di server — tidak dibuka ke internet, dan
-terpisah total dari database WordPress live. Akses dari mana pun lewat
-SSH tunnel:
-
-```bash
-ssh -L 3307:127.0.0.1:3307 ubuntu@<IP-server>
-```
-
-Biarkan jendela tunnel terbuka, lalu aplikasi lokal konek ke
-`127.0.0.1:3307`, database dan user `jugoblog_staging`. Password ada di
-`/opt/jugoblog-staging/.env` di server (ambil lewat SSH, simpan di
-`.env` lokal — file itu sudah diblokir `.gitignore`). Contoh
-konfigurasi: lihat `.env.example`. Password dan token tidak pernah
-ditulis ke repo, kanban, atau chat.
-
-## Roadmap
-
-| Sprint | Fokus | Status |
-| --- | --- | --- |
-| 0 | Persiapan: spec MVP, repo, skema database | Selesai |
-| 1–2 | Fondasi Go + web pertama (routing slug, template, homepage) | Selesai |
-| 3 | Database & halaman publik dari data asli | Terbukti di staging |
-| 4 | Admin: login, CRUD, editor, upload, taksonomi | Terbukti di staging |
-| 5 | SEO, sitemap/robots/ads/RSS, jadwal, API | Terbukti di staging |
-| 6 | Importer, paritas, deploy staging, backup, keamanan | Terbukti di staging |
-| 7 | Keputusan migrasi live + rollback | Menunggu AdSense & keputusan Nenden |
-
-Rencana rollback migrasi ada di `docs/rencana-rollback-migrasi.md`.
-Paritas URL/konten/SEO sudah terbukti di staging; keputusan live tetap
-menunggu AdSense beres dan keputusan Nenden.
 
 ## Versi
 
@@ -297,31 +263,9 @@ otomatis bila binary baru gagal sehat; linux/amd64 dan windows/amd64).
 Dokumentasi lengkap bahasa Indonesia ada di [docs/README.md](docs/README.md):
 [Instalasi](docs/instalasi.md) (wizard, manual, Docker, Nginx, update, reset),
 [Panduan Admin](docs/panduan-admin.md), [API](docs/api.md),
-[Migrasi WordPress](docs/migrasi-wordpress.md), dan
+[Migrasi WordPress](docs/migrasi-wordpress.md),
+[Monitoring & Alert](docs/monitoring.md), dan
 [Arsitektur](docs/arsitektur.md).
-
-## Roadmap jangka panjang
-
-Setelah MVP, JuGoBlog tumbuh bertahap: penguat inti, keamanan dan
-operasional, pertumbuhan, monetisasi dan produk, lalu platform.
-Admin memakai AdminLTE dan frontend dibangun sendiri seperti situs
-berita — keputusan desain terkunci sebelum migrasi live. Rencana
-resminya ada di [docs/roadmap-jangka-panjang.md](docs/roadmap-jangka-panjang.md).
-
-## Cara kerja
-
-- **Junandia** mengerjakan coding dan database (skema, migration,
-  staging, seed, backup), mengikuti board Kanban JuGoBlog, dan melapor
-  tiap kartu selesai dengan bukti test + commit.
-- **Nenden** me-review kartu di kolom Review, memberi keputusan, dan
-  membantu edit serta menambah fitur. Kartu masuk Selesai hanya setelah
-  review Nenden.
-
----
-
-*JuGoBlog adalah proyek serius jangka panjang untuk junandia.my.id —
-dibangun bertahap, dibuktikan di staging, dan hanya menggantikan
-WordPress bila hasilnya benar-benar setara atau lebih baik.*
 
 ## Lisensi
 

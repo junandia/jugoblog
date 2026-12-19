@@ -1,11 +1,24 @@
 # Instalasi JuGoBlog
 
-Ada dua jalan resmi:
+Jalan resmi memasang JuGoBlog:
+
+1. **Binary langsung** dari [GitHub Releases](https://github.com/junandia/jugoblog/releases)
+   (Linux/Windows x64), tanpa PHP/Node.
+2. **npm**: `npx jugoblog` atau `npm install -g jugoblog`
+   (paket resmi [`jugoblog`](https://www.npmjs.com/package/jugoblog),
+   butuh Node.js 18+ hanya untuk launcher yang mengunduh binary resmi
+   dan memverifikasi sha256-nya).
+3. **Composer**: `composer global require junandia/jugoblog` lalu
+   `jugoblog` (paket resmi
+   [`junandia/jugoblog`](https://packagist.org/packages/junandia/jugoblog),
+   butuh PHP 8.0+ hanya untuk launcher yang sama).
+4. **Dari source** dengan Go 1.23+: `go run ./cmd/jugoblog`.
+
+Setelah binary jalan, ada dua cara konfigurasi:
 
 1. **Wizard web `/install/`** (seperti wp-install WordPress) — untuk install
    baru dari nol, tanpa menyentuh file config manual.
-2. **Manual via environment/CLI** — untuk staging/production yang dikelola
-   operator (cara yang dipakai staging sekarang).
+2. **Manual via environment/CLI** — untuk server yang dikelola operator.
 
 Keduanya menghasilkan instalasi yang sama: migration jalan, kategori generik **Umum** dan
 settings ter-seed, akun admin ada, token API awal dibuat.
@@ -33,7 +46,7 @@ settings ter-seed, akun admin ada, token API awal dibuat.
 
    ```bash
    docker run -d --name jugoblog -p 127.0.0.1:8080:8080 \
-     -v jugoblog-data:/data jugoblog:staging
+     -v jugoblog-data:/data jugoblog:latest
    ```
 
 2. Buka `http://localhost:8080/`. Karena belum terinstall, semua halaman
@@ -83,13 +96,13 @@ dan tidak boleh dibagikan: isinya password database.
 
 ## Install manual via env/CLI
 
-Untuk server yang dikelola operator (staging sekarang memakai cara ini):
+Untuk server yang dikelola operator:
 
 ```bash
-export APP_ENV=staging APP_PORT=8080 NOINDEX=1
-export SITE_URL=https://stgjugoblog.junandia.my.id
-export DB_HOST=127.0.0.1 DB_PORT=3306 DB_NAME=jugoblog_staging
-export DB_USER=jugoblog_staging DB_PASSWORD='...'
+export APP_PORT=8080
+export SITE_URL=https://blog.example.com
+export DB_HOST=127.0.0.1 DB_PORT=3306 DB_NAME=jugoblog
+export DB_USER=jugoblog DB_PASSWORD='...'
 ./jugoblog -migrate   # migration saja, lalu keluar
 ADMIN_USERNAME=admin ADMIN_PASSWORD='...' API_TOKEN='...' ./jugoblog -seed
 ./jugoblog            # jalan sebagai server
@@ -103,15 +116,18 @@ ADMIN_USERNAME=admin ADMIN_PASSWORD='...' API_TOKEN='...' ./jugoblog -seed
 - Begitu ada user admin di database, aplikasi dianggap terinstall dan
   wizard terkunci — instalasi env tidak akan tiba-tiba masuk mode installer.
 - Contoh lengkap variabel ada di `.env.example`. Env menang atas file
-  config installer, jadi staging yang sudah jalan tidak terpengaruh file
-  config apa pun.
+  config installer, jadi instalasi yang dikelola env tidak terpengaruh
+  file config apa pun.
+- Untuk environment uji yang tidak boleh terindeks mesin pencari, set
+  `APP_ENV=staging` dan/atau `NOINDEX=1`: robots.txt, header
+  `X-Robots-Tag`, dan meta robots memaksa noindex.
 
 ## Docker / Compose
 
-Staging memakai `deploy/docker-compose.staging.yml`: app bind
-`127.0.0.1:18081`, database di network Docker internal, uploads dan data
-bind mount dari host, `env_file` dari file server di luar repo. Jalankan
-dari server:
+Contoh compose ada di `deploy/docker-compose.staging.yml` (app bind
+localhost, database di network Docker internal, uploads dan data bind
+mount dari host, `env_file` dari file server di luar repo). Sesuaikan
+port, domain, dan env dengan server Anda, lalu jalankan:
 
 ```bash
 docker compose -f deploy/docker-compose.staging.yml up -d --build
@@ -125,13 +141,12 @@ binary persisten `/data/bin/jugoblog` hasil upgrade satu klik tinggal
 
 ## Nginx + HTTPS
 
-Pola staging: Nginx reverse-proxy ke `127.0.0.1:18081`, sertifikat
-Let's Encrypt, header `X-Robots-Tag: noindex` khusus staging. Contoh
-config ada di `deploy/nginx-staging.conf`. Catatan dari staging nyata:
-firewall server hanya menerima 80/443 dari range IP Cloudflare, jadi
-subdomain staging harus **Proxied** di Cloudflare agar bisa diakses dan
-sertifikat bisa diterbitkan lewat challenge HTTP yang diteruskan proxy.
-Untuk live nanti, vhost live tidak boleh membawa header noindex staging.
+Pola umumnya: Nginx reverse-proxy ke port aplikasi di localhost,
+sertifikat Let's Encrypt, dan header `X-Robots-Tag: noindex` hanya untuk
+environment uji. Contoh config ada di `deploy/nginx-staging.conf`.
+Pastikan vhost situs publik tidak membawa header noindex. Bila memakai
+Cloudflare, sesuaikan mode proxy dan firewall origin dengan kebutuhan
+server Anda.
 
 ## Keamanan setelah install: tidak perlu menghapus folder
 
@@ -261,7 +276,7 @@ Hanya untuk environment dev/test, dan dilakukan secara sadar:
    walaupun config dihapus — itu memang pengamannya.
 4. Jalankan lagi aplikasi; wizard `/install/` muncul kembali.
 
-Jangan lakukan ini di staging/production yang datanya dipakai.
+Jangan lakukan ini di server yang datanya dipakai.
 
 ## Troubleshooting
 
@@ -273,6 +288,6 @@ Jangan lakukan ini di staging/production yang datanya dipakai.
 | Tes koneksi: "database belum ada" | Centang "Buat database bila belum ada" (butuh hak CREATE) atau buat manual. |
 | Langkah 1 ada yang "Gagal" | Folder data/uploads tidak bisa ditulis user aplikasi. Perbaiki kepemilikan folder (Docker: uid 10001). |
 | `/install/` redirect ke beranda | Sudah terinstall. Itu perilaku benar; installer terkunci. |
-| Aplikasi berhenti: "database: ..." saat start | Env staging/production menunjuk database yang tidak terjangkau. Ini disengaja: perbaiki env/database, installer tidak dibuka untuk env production. |
+| Aplikasi berhenti: "database: ..." saat start | Env menunjuk database yang tidak terjangkau. Ini disengaja: perbaiki env/database, installer tidak dibuka untuk instalasi yang dikelola env. |
 | Lupa password admin | Belum ada fitur reset via email. Atur ulang hash lewat akses database oleh operator, atau seed ulang admin di dev. |
 | Lupa token API | Token hanya tampil sekali. Buat token baru dengan seed CLI (`API_TOKEN=... ./jugoblog -seed`) oleh operator server. |

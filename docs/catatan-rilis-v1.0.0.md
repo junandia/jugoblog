@@ -65,6 +65,3 @@ lihat `LICENSE`). Komponen pihak ketiga (AdminLTE, Bootstrap, jQuery, Font
 Awesome, dependensi Go, dan lain-lain) tetap memakai lisensi masing-masing;
 atribusi lengkapnya ada di `THIRD-PARTY-NOTICES.md`.
 
----
-
-Catatan: situs staging pengembang (noindex) bukan bagian dari rilis ini.

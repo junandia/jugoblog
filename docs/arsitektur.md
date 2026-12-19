@@ -24,7 +24,7 @@ internal/routes/       daftar URL + middleware (security header, gate installer)
 internal/database/     koneksi MySQL + migration runner
 migrations/            migration SQL berversi, ter-embed
 web/static/            CSS/JS/AdminLTE ter-embed, tanpa CDN
-deploy/                Dockerfile, compose staging, Nginx staging
+deploy/                Dockerfile, contoh compose + Nginx
 scripts/               backup, restore, entrypoint Docker (binary persisten + supervisor rollback)
 docs/                  dokumentasi ini
 ```
@@ -39,7 +39,9 @@ Bentuk URL mengikuti WordPress persis: `/`, `/{slug}/`, `/kategori/{slug}/`,
 `/tag/{slug}/`, `/author/{slug}/`, `/sitemap.xml`, `/sitemap-images.xml`,
 `/robots.txt`,
 `/ads.txt`, `/feed/`, plus `/cari/`, `/admin/` (termasuk `/admin/profile`, `/admin/audit`,
-`/admin/login/2fa`), `/api/posts`, `/install/`
+`/admin/login/2fa`, `/admin/media`, `/admin/redirects`,
+`/admin/monitoring`, `/admin/audit`, `/admin/system`), `/api/posts`,
+`/install/`
 (hanya sebelum terinstall), `/healthz`.
 
 ## Structured data & sitemap gambar
@@ -59,7 +61,7 @@ heading tanya + paragraf — deteksi konservatif, tidak mengarang.
 `/sitemap-images.xml` memuat artikel/halaman tampil publik yang punya
 gambar: featured image (title/caption dari alt text) plus `<img>` di
 konten, URL absolut, dedupe, maks 100 gambar per artikel. Mode normal
-robots.txt mengumumkan kedua sitemap; mode noindex (staging) tetap
+robots.txt mengumumkan kedua sitemap; mode noindex (environment uji) tetap
 `Disallow: /` tanpa menyebut sitemap. Sitemap news dan RSS per
 kategori belum dikerjakan.
 
@@ -136,6 +138,7 @@ update admin, maks 20 per artikel), `redirects`, `settings`, `sessions`,
 `api_tokens`, `totp_recovery_codes` (hash SHA-256 kode pemulihan sekali
 pakai), `login_challenges` (hash token penantian kode 2FA, 5 menit, maks
 5 percobaan), `audit_logs` (kejadian admin + snapshot username),
+`monitor_hourly` (agregat monitoring per jam, migration 0008),
 `schema_migrations`.
 Migration file berversi di `migrations/` jalan otomatis saat start, urut,
 sekali saja per versi. Perubahan skema berikutnya wajib file migration
@@ -146,7 +149,7 @@ filter query, tanpa cron.
 ## Config: env vs file installer
 
 Prioritas: default < file config installer (`data/config.env`, 600) <
-**environment variable**. Staging/production dikelola env dan tidak berubah
+**environment variable**. Instalasi yang dikelola env tidak berubah
 perilaku oleh file config. Status terinstall ditentukan keberadaan user
 admin di database, bukan sekadar file: instalasi env lama otomatis
 terinstall dan wizard terkunci; database kosong tanpa admin masuk wizard.
@@ -174,8 +177,8 @@ terinstall dan wizard terkunci; database kosong tanpa admin masuk wizard.
   kategori/tag, keamanan akun, cek update, refresh instalasi, restore
   revisi, pembuatan artikel via API. Helper audit tidak menggagalkan
   aksi utama bila insert gagal (hanya log server). IP diambil dari
-  `CF-Connecting-IP` bila valid (konsisten login limiter; staging di
-  belakang Cloudflare + UFW), fallback alamat koneksi — header itu bisa
+  `CF-Connecting-IP` bila valid (konsisten login limiter, untuk
+  deployment di belakang Cloudflare), fallback alamat koneksi — header itu bisa
   dipalsu bila origin bisa diakses langsung tanpa proxy tepercaya, jadi
   di deployment seperti itu IP audit adalah petunjuk, bukan bukti.
   Reinstall bersih ikut menghapus tabel audit; kejadiannya dicatat di
@@ -189,8 +192,8 @@ terinstall dan wizard terkunci; database kosong tanpa admin masuk wizard.
   sudah berisi instalasi; nama database/user/host divalidasi whitelist
   sebelum dipakai; password tidak pernah di-log atau ditampilkan ulang.
 - Security header: CSP, X-Content-Type-Options, X-Frame-Options,
-  Referrer-Policy, HSTS di HTTPS. Staging menambah `X-Robots-Tag: noindex`
-  dan robots disallow.
+  Referrer-Policy, HSTS di HTTPS. Mode noindex menambah
+  `X-Robots-Tag: noindex` dan robots disallow.
 - Port database tidak dibuka ke internet; akses operator lewat SSH tunnel
   atau network Docker internal. Upload gambar divalidasi tipe/ukuran.
 
@@ -198,6 +201,5 @@ terinstall dan wizard terkunci; database kosong tanpa admin masuk wizard.
 
 `scripts/backup.sh` membuat satu arsip `.tar.gz` (dump database + uploads)
 plus `.sha256`, izin 600. `scripts/restore.sh` memulihkan ke container
-database bersih dengan pengaman `CONFIRM=ya` dan penolakan container
-WordPress live. Backup dianggap ada hanya setelah restore-nya teruji ke
+database bersih dengan pengaman `CONFIRM=ya`. Backup dianggap ada hanya setelah restore-nya teruji ke
 environment bersih dan aplikasi jalan dari hasil restore.

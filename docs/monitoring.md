@@ -1,7 +1,7 @@
-# Monitoring, Alert, dan Staging Satu Perintah
+# Monitoring & Alert
 
-Kartu #39: monitoring internal, alert webhook, update aman, dan
-staging satu klik/perintah.
+Monitoring internal, alert webhook, health check, dan mode noindex
+untuk environment uji.
 
 ## Monitoring internal
 
@@ -51,16 +51,9 @@ uptime di luar server) yang memukul `/healthz` secara berkala; pakai
 `/healthz/detail` + `HEALTH_TOKEN` bila monitor itu perlu membedakan
 "proses hidup tapi database mati" (status `degraded`, HTTP 503).
 
-## Update aman
+## Deploy environment uji satu perintah + noindex
 
-Sudah terbukti di kartu #52: upgrade satu klik via admin Sistem
-dengan backup database+binary, verifikasi sha256, self health check
-`/healthz`, dan rollback otomatis ke versi lama bila binary baru
-tidak sehat. Kartu ini tidak mengubah jalur itu.
-
-## Staging satu perintah + noindex
-
-Di server, dari root repo:
+Untuk operator yang memakai contoh deploy di repo ini, dari root repo:
 
 ```bash
 ./scripts/deploy-staging.sh            # backup -> build -> up -> health -> verifikasi noindex
@@ -68,7 +61,7 @@ Di server, dari root repo:
 DRY_RUN=1 ./scripts/deploy-staging.sh  # cetak perintah saja
 ```
 
-Skrip gagal keras bila file env staging tidak ada, `/healthz` tidak
+Skrip gagal keras bila file env environment uji tidak ada, `/healthz` tidak
 sehat dalam 60 detik, `robots.txt` tidak berisi `Disallow: /`, atau
 header `X-Robots-Tag: noindex` tidak ada.
 
@@ -80,10 +73,8 @@ Noindex berlapis:
 2. Di environment non-staging, admin bisa menyalakan noindex lewat
    toggle **site_noindex** di halaman Monitoring (dengan peringatan:
    menyalakan di situs live membuat situs hilang dari pencarian).
-3. Nginx staging menambah header `X-Robots-Tag` sebagai lapisan luar.
+3. Nginx environment uji bisa menambah header `X-Robots-Tag` sebagai lapisan luar.
 
-Catatan jujur: skrip ini men-deploy kode ke staging yang sudah ada;
-ia **tidak menyalin data production** karena JuGoBlog belum live —
-belum ada production untuk disalin. Staging saat ini instalasi
-tersendiri yang selalu noindex. Salin-production-ke-staging baru
-masuk akal setelah cutover live dan akan jadi pekerjaan tersendiri.
+Catatan: skrip ini men-deploy kode ke environment uji yang sudah ada;
+ia tidak menyalin data situs publik. Environment uji adalah instalasi
+tersendiri yang selalu noindex.

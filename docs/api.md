@@ -34,7 +34,7 @@ menyimpan hash SHA-256 token.
 Contoh:
 
 ```bash
-curl -X POST https://stgjugoblog.junandia.my.id/api/posts \
+curl -X POST https://blog.example.com/api/posts \
   -H "Authorization: Bearer $JUGOBLOG_API_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
@@ -42,8 +42,8 @@ curl -X POST https://stgjugoblog.junandia.my.id/api/posts \
     "content": "<p>Isi artikel.</p>",
     "status": "scheduled",
     "published_at": "2026-12-19 06:00",
-    "category_slug": "keamanan-siber",
-    "author_slug": "ukkasya",
+    "category_slug": "umum",
+    "author_slug": "admin",
     "tags": ["contoh"],
     "meta_description": "Ringkasan untuk mesin pencari."
   }'
@@ -55,7 +55,7 @@ Sukses `201 Created`:
 
 ```json
 {"id": 123, "slug": "judul-artikel", "status": "scheduled",
- "url": "https://stgjugoblog.junandia.my.id/judul-artikel/"}
+ "url": "https://blog.example.com/judul-artikel/"}
 ```
 
 Error selalu JSON `{"error": "..."}`:

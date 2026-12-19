@@ -19,7 +19,9 @@ kode benar; kode salah maksimal 5 kali lalu harus login ulang dari awal.
 
 Dashboard menampilkan statistik artikel (total, terbit, draft, terjadwal),
 jumlah kategori/tag/user, dan artikel terbaru. Dari sidebar: Dashboard,
-Artikel, Kategori & Tag, dan tautan lihat situs.
+Artikel, Media Library, Kategori & Tag, Redirect Manager, Monitoring /
+Alert, Audit Log, Sistem / Update, Profil & Keamanan, dan tautan lihat
+situs (sebagian menu khusus admin).
 
 ## Mengelola artikel
 
@@ -220,11 +222,12 @@ header opsional yang tidak pernah ditampilkan ulang, ambang default 5 error
 **noindex** untuk mode staging. Environment staging selalu memaksa noindex
 apa pun toggle itu. Bila proses aplikasi mati total, alert internal tidak
 bisa terkirim — pasang monitor eksternal yang memukul `/healthz` untuk
-deteksi down. Detail lengkap: `docs/monitoring-alert-staging.md`.
+deteksi down. Detail lengkap: [Monitoring & Alert](monitoring.md).
 
 ## Kebiasaan aman
 
 - Password admin unik dan kuat; jangan pakai ulang password layanan lain.
 - Aktifkan 2FA untuk akun admin dan simpan kode pemulihannya di tempat aman.
 - Jangan bagikan token API di chat/dokumen; simpan di password manager.
-- Staging selalu noindex; jangan jadikan staging tempat menulis konten live.
+- Environment uji (staging) selalu noindex; jangan jadikan tempat
+  menulis konten situs publik.
