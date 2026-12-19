@@ -50,6 +50,8 @@ type systemData struct {
 	LastUpgrade      string
 	// Pengaturan Terjemahan (auto-translate, translate.go).
 	Translate translateSettingsView
+	// Backup object storage + restore 1 klik (#35).
+	Backup backupView
 }
 
 // requireAdmin memastikan user login berperan admin.
@@ -73,6 +75,7 @@ func (a *App) systemPageData(r *http.Request) systemData {
 	_, translateView := a.effectiveTranslateConfig(ctx)
 	return systemData{
 		Translate:        translateView,
+		Backup:           a.backupStatus(ctx),
 		UpgradeSupported: supported,
 		UpgradeAsset:     asset,
 		Platform:         runtime.GOOS + "/" + runtime.GOARCH,

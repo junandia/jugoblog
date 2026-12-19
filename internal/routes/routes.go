@@ -197,6 +197,8 @@ func New(app *controllers.App) http.Handler {
 	mux.HandleFunc("POST /admin/system/reinstall", adminOnly(app.ReinstallClean))
 	mux.HandleFunc("POST /admin/system/translate", adminOnly(app.SaveTranslateSettings))
 	mux.HandleFunc("POST /admin/system/translate/delete-key", adminOnly(app.DeleteTranslateKey))
+	mux.HandleFunc("POST /admin/system/backup", adminOnly(app.BackupNow))
+	mux.HandleFunc("POST /admin/system/restore", adminOnly(app.RestoreBackup))
 
 	mux.HandleFunc("GET /{slug}/{$}", app.ShowPost)
 	mux.HandleFunc("GET /{slug}", app.RedirectToSlash)

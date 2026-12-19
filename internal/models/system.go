@@ -6,12 +6,15 @@ package models
 
 import (
 	"context"
+	"database/sql"
 	"fmt"
 	"io"
 	"sort"
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/junandia/jugoblog/internal/backup"
 )
 
 var seedCategories = [][2]string{
@@ -195,4 +198,38 @@ func (s *Store) DropAllTables(ctx context.Context) error {
 		}
 	}
 	return nil
+}
+
+// RestoreSQL menerapkan dump hasil DumpDatabase (restore 1 klik kartu
+// #35). Statement dijalankan satu per satu dalam satu koneksi khusus
+// supaya SET FOREIGN_KEY_CHECKS berlaku untuk seluruh restore.
+// Mengembalikan jumlah statement + jumlah tabel sesudahnya untuk
+// verifikasi pemanggil. Kegagalan di tengah dilaporkan apa adanya;
+// pemanggil wajib membuat backup lokal dulu sebelum memanggil ini.
+func (s *Store) RestoreSQL(ctx context.Context, dump string) (int, int, error) {
+	if err := s.requireDB(); err != nil {
+		return 0, 0, err
+	}
+	stmts := backup.SplitSQL(dump)
+	if len(stmts) == 0 {
+		return 0, 0, fmt.Errorf("dump backup kosong")
+	}
+	conn, err := s.DB.Conn(ctx)
+	if err != nil {
+		return 0, 0, err
+	}
+	defer conn.Close()
+	for i, stmt := range stmts {
+		if _, err := conn.ExecContext(ctx, stmt); err != nil {
+			return i, 0, fmt.Errorf("statement restore ke-%d gagal: %w", i+1, err)
+		}
+	}
+	var tables int
+	err = conn.QueryRowContext(ctx,
+		`SELECT COUNT(*) FROM information_schema.TABLES
+		 WHERE TABLE_SCHEMA = DATABASE() AND TABLE_TYPE='BASE TABLE'`).Scan(&tables)
+	if err != nil && err != sql.ErrNoRows {
+		return len(stmts), 0, err
+	}
+	return len(stmts), tables, nil
 }

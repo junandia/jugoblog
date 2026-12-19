@@ -107,13 +107,35 @@ func TestRenderSemuaTemplateAdmin(t *testing.T) {
 				HasDeepLKey, DeepLFromEnv                   bool
 				HasGoogleKey, GoogleFromEnv                 bool
 			}
+			Backup struct {
+				Configured, HasKey                                     bool
+				Bucket, Prefix                                         string
+				Retention                                              int
+				ScheduleHour                                           int
+				LastBackup, LastKey, LastRestore, LastError, ListError string
+				Objects                                                []struct {
+					Key, LastModified string
+					SizeKB            int64
+				}
+			}
 		}{b, "0.1.0", "junandia/jugoblog", "ada-baru", "0.2.0", "Rilis", "https://example.test", "catatan", "", "", "", false, true, "jugoblog-linux-amd64", "linux/amd64", "",
 			struct {
 				Provider, LibreURL, MyMemoryEmail           string
 				ProviderFromEnv, LibreFromEnv, EmailFromEnv bool
 				HasDeepLKey, DeepLFromEnv                   bool
 				HasGoogleKey, GoogleFromEnv                 bool
-			}{Provider: "mymemory"}},
+			}{Provider: "mymemory"},
+			struct {
+				Configured, HasKey                                     bool
+				Bucket, Prefix                                         string
+				Retention                                              int
+				ScheduleHour                                           int
+				LastBackup, LastKey, LastRestore, LastError, ListError string
+				Objects                                                []struct {
+					Key, LastModified string
+					SizeKB            int64
+				}
+			}{Configured: true, HasKey: true, Bucket: "b", Prefix: "jugoblog/", Retention: 14, ScheduleHour: 2}},
 		"admin_taxonomy": struct {
 			base
 			Categories []models.Category

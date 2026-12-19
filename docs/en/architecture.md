@@ -255,3 +255,21 @@ restores into a clean database container with a `CONFIRM=ya`
 safeguard. A backup only counts as existing once its restore has been
 tested into a clean environment and the application runs from the
 restored result.
+
+The app also has **automatic object-storage backups** (admin >
+System): daily at `BACKUP_SCHEDULE_HOUR` WIB (default 02:00, `-1`
+disables) or via the Backup Now button. The `database.sql + uploads/`
+archive is encrypted with **AES-256-GCM** using
+`BACKUP_ENCRYPTION_KEY` (32-byte base64/hex) before upload to
+S3-compatible storage (`BACKUP_S3_ENDPOINT/BUCKET/REGION/ACCESS_KEY/
+SECRET_KEY/PREFIX`, pure-stdlib SigV4, path-style — AWS S3, Cloudflare
+R2, MinIO, Backblaze B2). Retention keeps the newest
+`BACKUP_RETENTION_COUNT` archives (default 14); only
+`jugoblog-backup-*` objects under the prefix are touched. **One-click
+restore** lives on the same page: type `RESTORE` plus the admin
+password, a local backup of the current state must succeed first, the
+manifest and decryption are verified before any data is touched, the
+SQL is applied, uploads are restored (the old folder is kept as a
+fallback, not deleted), and the table count is verified. Without S3
+configuration/key, the admin shows an honest not-configured status —
+no pretend backups.

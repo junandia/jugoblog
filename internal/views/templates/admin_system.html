@@ -64,6 +64,62 @@
   </div>
 
   <div class="col-lg-6">
+    <div class="card card-primary card-outline">
+      <div class="card-header"><h3 class="card-title"><i class="fas fa-database mr-1"></i>Backup Otomatis &amp; Restore 1 Klik</h3></div>
+      <div class="card-body">
+        <p>Backup harian database + uploads, terenkripsi <strong>AES-256-GCM</strong> sebelum
+        diunggah ke object storage kompatibel S3 (AWS S3, Cloudflare R2, MinIO, Backblaze B2).
+        Arsip yang diubah atau kunci yang salah akan gagal didekripsi, bukan menghasilkan data rusak.</p>
+        {{if and .Backup.Configured .Backup.HasKey}}
+          <p><span class="badge badge-success">Terkonfigurasi</span>
+          Bucket <code>{{.Backup.Bucket}}</code>, prefix <code>{{.Backup.Prefix}}</code>,
+          retensi <strong>{{.Backup.Retention}} arsip terbaru</strong>{{if ge .Backup.ScheduleHour 0}},
+          terjadwal harian jam <strong>{{printf "%02d" .Backup.ScheduleHour}}.00 WIB</strong>{{else}}, jadwal otomatis mati{{end}}.</p>
+          {{if .Backup.LastBackup}}<p><small class="text-muted">Backup terakhir: {{.Backup.LastBackup}}{{if .Backup.LastKey}} — <code>{{.Backup.LastKey}}</code>{{end}}</small></p>{{end}}
+          {{if .Backup.LastRestore}}<p><small class="text-muted">Restore terakhir: {{.Backup.LastRestore}}</small></p>{{end}}
+          {{if .Backup.LastError}}<div class="alert alert-warning">Error backup terakhir: {{.Backup.LastError}}</div>{{end}}
+          <form method="post" action="/admin/system/backup">
+            <input type="hidden" name="csrf" value="{{.CSRF}}">
+            <button class="btn btn-primary" type="submit"><i class="fas fa-cloud-upload-alt mr-1"></i>Backup Sekarang</button>
+          </form>
+          {{if .Backup.ListError}}<div class="alert alert-warning mt-3">{{.Backup.ListError}}</div>{{end}}
+          {{if .Backup.Objects}}
+          <h4 class="h6 mt-3">Arsip di object storage</h4>
+          <ul class="list-group">
+            {{range .Backup.Objects}}
+            <li class="list-group-item">
+              <code>{{.Key}}</code><br>
+              <small class="text-muted">{{.SizeKB}} KB — {{.LastModified}}</small>
+              <form method="post" action="/admin/system/restore" class="mt-2" data-confirm="Restore dari arsip ini? Database dan uploads sekarang akan ditimpa setelah backup lokal otomatis.">
+                <input type="hidden" name="csrf" value="{{$.CSRF}}">
+                <input type="hidden" name="key" value="{{.Key}}">
+                <div class="form-row">
+                  <div class="col"><input name="confirm" class="form-control" placeholder="Ketik RESTORE" autocomplete="off" required></div>
+                  <div class="col"><input name="password" type="password" class="form-control" placeholder="Password admin" autocomplete="current-password" required></div>
+                  <div class="col-auto"><button class="btn btn-warning" type="submit"><i class="fas fa-undo mr-1"></i>Restore</button></div>
+                </div>
+              </form>
+            </li>
+            {{end}}
+          </ul>
+          <p class="mt-2"><small class="text-muted">Restore membuat backup lokal keadaan sekarang dulu (wajib berhasil),
+          memverifikasi manifest + dekripsi sebelum data disentuh, lalu memverifikasi jumlah tabel sesudahnya.
+          Uploads lama dicadangkan, tidak dihapus.</small></p>
+          {{else if not .Backup.ListError}}
+          <p class="text-muted mt-3">Belum ada arsip backup di object storage. Klik Backup Sekarang untuk membuat yang pertama.</p>
+          {{end}}
+        {{else}}
+          <div class="alert alert-warning"><strong>Belum terkonfigurasi.</strong>
+          Backup otomatis belum berjalan. Atur environment di server (tidak pernah ditampilkan di sini):
+          <code>BACKUP_S3_ENDPOINT</code>, <code>BACKUP_S3_BUCKET</code>, <code>BACKUP_S3_REGION</code>,
+          <code>BACKUP_S3_ACCESS_KEY</code>, <code>BACKUP_S3_SECRET_KEY</code>, dan
+          <code>BACKUP_ENCRYPTION_KEY</code> (32 byte, base64/hex — simpan salinannya di luar server;
+          tanpa kunci ini arsip tidak bisa didekripsi). Opsional: <code>BACKUP_S3_PREFIX</code>,
+          <code>BACKUP_RETENTION_COUNT</code> (default 14), <code>BACKUP_SCHEDULE_HOUR</code> WIB (default 02, -1 = mati).</div>
+        {{end}}
+      </div>
+    </div>
+
     <div class="card card-danger card-outline">
       <div class="card-header"><h3 class="card-title"><i class="fas fa-exclamation-triangle mr-1"></i>Reinstall Bersih (Reset Situs)</h3></div>
       <div class="card-body">

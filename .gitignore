@@ -40,8 +40,8 @@ coverage.html
 # Database lokal / dump
 *.sql.gz
 *.dump
-backup/
-backups/
+/backup/
+/backups/
 
 # Editor dan IDE
 .vscode/

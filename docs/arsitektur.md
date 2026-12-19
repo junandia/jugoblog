@@ -206,3 +206,20 @@ terinstall dan wizard terkunci; database kosong tanpa admin masuk wizard.
 plus `.sha256`, izin 600. `scripts/restore.sh` memulihkan ke container
 database bersih dengan pengaman `CONFIRM=ya`. Backup dianggap ada hanya setelah restore-nya teruji ke
 environment bersih dan aplikasi jalan dari hasil restore.
+
+Selain script manual, aplikasi punya **backup otomatis ke object
+storage** (admin > Sistem): harian pada `BACKUP_SCHEDULE_HOUR` WIB
+(default 02.00, `-1` = mati) atau tombol Backup Sekarang. Arsip
+`database.sql + uploads/` dienkripsi **AES-256-GCM** dengan
+`BACKUP_ENCRYPTION_KEY` (32 byte base64/hex) sebelum diunggah ke
+storage kompatibel S3 (`BACKUP_S3_ENDPOINT/BUCKET/REGION/ACCESS_KEY/
+SECRET_KEY/PREFIX`, SigV4 murni stdlib, path-style — AWS S3,
+Cloudflare R2, MinIO, Backblaze B2). Retensi menyisakan
+`BACKUP_RETENTION_COUNT` arsip terbaru (default 14); hanya objek
+`jugoblog-backup-*` di prefix yang disentuh. **Restore 1 klik** di
+halaman yang sama: ketik `RESTORE` + password admin, backup lokal
+keadaan sekarang wajib berhasil dulu, manifest + dekripsi diverifikasi
+sebelum data disentuh, SQL diterapkan, uploads dipulihkan (folder lama
+dicadangkan, tidak dihapus), lalu jumlah tabel diverifikasi. Tanpa
+konfigurasi S3/kunci, admin menampilkan status belum terkonfigurasi —
+backup otomatis tidak berjalan pura-pura.

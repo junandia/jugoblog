@@ -291,6 +291,7 @@ func (a *App) StartFeatureJobs(ctx context.Context) {
 				if a.Installed() {
 					a.ProcessDueJobs(ctx)
 					a.ProcessDueWebhooks(ctx)
+					a.maybeScheduledBackup(ctx)
 				}
 			}
 		}

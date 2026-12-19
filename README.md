@@ -137,7 +137,9 @@ bisa dimigrasi dari WordPress lewat importer bawaan.
   URL lama terhadap instalasi JuGoBlog, termasuk redirect 301 untuk URL
   yang berubah.
 - **Backup & restore** — script di `scripts/` untuk dump database +
-  uploads dan restore ke environment bersih.
+  uploads dan restore ke environment bersih, plus backup otomatis
+  harian terenkripsi AES-256-GCM ke object storage kompatibel S3
+  (retensi + restore 1 klik di admin > Sistem).
 - **Monitoring & alert** — halaman admin Monitoring (status database,
   error rate, latensi), alert webhook, dan `/healthz` untuk monitor
   eksternal.

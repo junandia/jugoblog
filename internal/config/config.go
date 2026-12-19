@@ -59,6 +59,17 @@ type Config struct {
 	DeepLAPIKey        string // DEEPL_API_KEY
 	GoogleTranslateKey string // GOOGLE_TRANSLATE_API_KEY
 	MyMemoryEmail      string // MYMEMORY_EMAIL (opsional, kuota lebih besar)
+	// Backup otomatis ke object storage kompatibel S3 (kartu #35).
+	// Secret/kunci tidak pernah ditampilkan di admin.
+	BackupS3Endpoint    string // BACKUP_S3_ENDPOINT
+	BackupS3Bucket      string // BACKUP_S3_BUCKET
+	BackupS3Region      string // BACKUP_S3_REGION (R2: auto)
+	BackupS3AccessKey   string // BACKUP_S3_ACCESS_KEY
+	BackupS3SecretKey   string // BACKUP_S3_SECRET_KEY
+	BackupS3Prefix      string // BACKUP_S3_PREFIX (default jugoblog/)
+	BackupEncryptionKey string // BACKUP_ENCRYPTION_KEY (32 byte base64/hex)
+	BackupRetention     int    // BACKUP_RETENTION_COUNT (default 14)
+	BackupScheduleHour  int    // BACKUP_SCHEDULE_HOUR WIB 0-23, -1 = mati (default 2)
 }
 
 // FilePath menentukan lokasi file config installer:
@@ -91,30 +102,49 @@ func Load() Config {
 	}
 	dataDir := get("DATA_DIR", "data")
 	cfg := Config{
-		Port:               get("APP_PORT", "8080"),
-		Env:                get("APP_ENV", "development"),
-		SiteURL:            strings.TrimRight(get("SITE_URL", "https://junandia.my.id"), "/"),
-		SiteTitle:          get("SITE_TITLE", "JuGoBlog"),
-		SiteDescription:    get("SITE_DESCRIPTION", "Blog yang berjalan di JuGoBlog"),
-		Timezone:           get("TIMEZONE", "Asia/Jakarta"),
-		Language:           get("LANGUAGE", "id"),
-		UploadDir:          get("UPLOAD_DIR", "uploads"),
-		DataDir:            dataDir,
-		ConfigFile:         FilePath(),
-		DBHost:             get("DB_HOST", ""),
-		DBPort:             get("DB_PORT", "3306"),
-		DBName:             get("DB_NAME", ""),
-		DBUser:             get("DB_USER", ""),
-		DBPass:             get("DB_PASSWORD", ""),
-		GitHubToken:        get("GITHUB_TOKEN", ""),
-		GitHubRepo:         get("GITHUB_REPO", "junandia/jugoblog"),
-		GitHubAPIURL:       get("GITHUB_API_URL", "https://api.github.com"),
-		HealthToken:        get("HEALTH_TOKEN", ""),
-		TranslateProvider:  get("TRANSLATE_PROVIDER", ""),
-		LibreTranslateURL:  get("LIBRETRANSLATE_URL", ""),
-		DeepLAPIKey:        get("DEEPL_API_KEY", ""),
-		GoogleTranslateKey: get("GOOGLE_TRANSLATE_API_KEY", ""),
-		MyMemoryEmail:      get("MYMEMORY_EMAIL", ""),
+		Port:                get("APP_PORT", "8080"),
+		Env:                 get("APP_ENV", "development"),
+		SiteURL:             strings.TrimRight(get("SITE_URL", "https://junandia.my.id"), "/"),
+		SiteTitle:           get("SITE_TITLE", "JuGoBlog"),
+		SiteDescription:     get("SITE_DESCRIPTION", "Blog yang berjalan di JuGoBlog"),
+		Timezone:            get("TIMEZONE", "Asia/Jakarta"),
+		Language:            get("LANGUAGE", "id"),
+		UploadDir:           get("UPLOAD_DIR", "uploads"),
+		DataDir:             dataDir,
+		ConfigFile:          FilePath(),
+		DBHost:              get("DB_HOST", ""),
+		DBPort:              get("DB_PORT", "3306"),
+		DBName:              get("DB_NAME", ""),
+		DBUser:              get("DB_USER", ""),
+		DBPass:              get("DB_PASSWORD", ""),
+		GitHubToken:         get("GITHUB_TOKEN", ""),
+		GitHubRepo:          get("GITHUB_REPO", "junandia/jugoblog"),
+		GitHubAPIURL:        get("GITHUB_API_URL", "https://api.github.com"),
+		HealthToken:         get("HEALTH_TOKEN", ""),
+		TranslateProvider:   get("TRANSLATE_PROVIDER", ""),
+		LibreTranslateURL:   get("LIBRETRANSLATE_URL", ""),
+		DeepLAPIKey:         get("DEEPL_API_KEY", ""),
+		GoogleTranslateKey:  get("GOOGLE_TRANSLATE_API_KEY", ""),
+		MyMemoryEmail:       get("MYMEMORY_EMAIL", ""),
+		BackupS3Endpoint:    get("BACKUP_S3_ENDPOINT", ""),
+		BackupS3Bucket:      get("BACKUP_S3_BUCKET", ""),
+		BackupS3Region:      get("BACKUP_S3_REGION", "auto"),
+		BackupS3AccessKey:   get("BACKUP_S3_ACCESS_KEY", ""),
+		BackupS3SecretKey:   get("BACKUP_S3_SECRET_KEY", ""),
+		BackupS3Prefix:      get("BACKUP_S3_PREFIX", "jugoblog/"),
+		BackupEncryptionKey: get("BACKUP_ENCRYPTION_KEY", ""),
+		BackupRetention:     14,
+		BackupScheduleHour:  2,
+	}
+	if v := get("BACKUP_RETENTION_COUNT", ""); v != "" {
+		if n, err := strconv.Atoi(v); err == nil && n > 0 {
+			cfg.BackupRetention = n
+		}
+	}
+	if v := get("BACKUP_SCHEDULE_HOUR", ""); v != "" {
+		if n, err := strconv.Atoi(v); err == nil && n >= -1 && n <= 23 {
+			cfg.BackupScheduleHour = n
+		}
 	}
 	cfg.InstalledMarker = fileVals["INSTALLED"] == "1"
 	cfg.DBFromEnv = os.Getenv("DB_HOST") != "" && os.Getenv("DB_NAME") != "" && os.Getenv("DB_USER") != ""

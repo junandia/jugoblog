@@ -38,6 +38,8 @@ type App struct {
 	wizardSessions map[string]*wizardState
 	// upgradeMu mencegah dua upgrade satu klik berjalan bersamaan.
 	upgradeMu sync.Mutex
+	// backupMu mencegah dua backup object storage bersamaan (#35).
+	backupMu sync.Mutex
 	// cache HTML halaman publik + peta redirect (page_cache.go).
 	cache     *pageCache
 	redirects *redirectMap
