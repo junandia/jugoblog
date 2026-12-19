@@ -288,10 +288,11 @@ func (a *App) latestPostsLang(r *http.Request, excludeSlug string, limit int, la
 
 type postData struct {
 	Page
-	Post    models.Post
-	TOC     []tocEntry // terisi hanya bila heading h2/h3 >= 3
-	Related []models.Post
-	Latest  []models.Post
+	Post     models.Post
+	Comments []models.Comment
+	TOC      []tocEntry // terisi hanya bila heading h2/h3 >= 3
+	Related  []models.Post
+	Latest   []models.Post
 }
 
 func (a *App) ShowPost(w http.ResponseWriter, r *http.Request) { a.ShowPostLang("id")(w, r) }
@@ -369,8 +370,9 @@ func (a *App) ShowPostLang(lang string) http.HandlerFunc {
 			}
 		}
 		related, _ := a.Store.RelatedPosts(r.Context(), post, 4)
+		comments, _ := a.Store.ApprovedComments(r.Context(), post.ID)
 		a.render(w, "post", postData{
-			Page: p, Post: post, TOC: toc, Related: related,
+			Page: p, Post: post, Comments: comments, TOC: toc, Related: related,
 			Latest: a.latestPostsLang(r, post.Slug, 5, lang),
 		}, http.StatusOK)
 	}

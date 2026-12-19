@@ -47,6 +47,8 @@ func New(app *controllers.App) http.Handler {
 	mux.HandleFunc("GET /en/author/{slug}/{$}", app.ArchiveLang("author", "en"))
 	mux.HandleFunc("GET /en/{slug}/{$}", app.ShowPostLang("en"))
 	mux.HandleFunc("GET /en/{slug}", app.RedirectToSlash)
+	mux.HandleFunc("POST /{slug}/komentar", app.RequireCSRF(app.SubmitCommentLang("id")))
+	mux.HandleFunc("POST /en/{slug}/komentar", app.RequireCSRF(app.SubmitCommentLang("en")))
 	mux.HandleFunc("POST /api/posts", app.APICreatePost)
 	mux.HandleFunc("GET /install/{$}", app.InstallForm)
 	mux.HandleFunc("GET /install", func(w http.ResponseWriter, r *http.Request) {
@@ -91,6 +93,9 @@ func New(app *controllers.App) http.Handler {
 	mux.HandleFunc("GET /admin/posts/{id}/revisions/{revID}", admin(app.ViewRevision))
 	mux.HandleFunc("POST /admin/posts/{id}/revisions/{revID}/restore", admin(app.RestoreRevision))
 	mux.HandleFunc("POST /admin/seo-check", admin(app.SEOCheck))
+	mux.HandleFunc("GET /admin/comments", admin(app.AdminComments))
+	mux.HandleFunc("POST /admin/comments/settings", admin(app.AdminCommentSettings))
+	mux.HandleFunc("POST /admin/comments/{id}/action", admin(app.AdminCommentAction))
 	mux.HandleFunc("GET /admin/media", admin(app.MediaLibrary))
 	mux.HandleFunc("POST /admin/media", admin(app.UploadMedia))
 	mux.HandleFunc("POST /admin/media/{id}/alt", admin(app.UpdateMediaAlt))

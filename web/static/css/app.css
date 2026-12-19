@@ -248,3 +248,4 @@ img { max-width: 100%; }
 /* Pengalih bahasa ID|EN di topbar */
 .lang-switch { font-weight: 700; }
 .lang-switch .lang-active { text-decoration: underline; text-underline-offset: 3px; }
+.comments{margin-top:2rem}.comment{border-top:1px solid #e5e7eb;padding:1rem 0}.comment-reply{margin-left:2rem;border-left:3px solid #99f6e4;padding-left:1rem}.comment-form input,.comment-form textarea,.comments input,.comments textarea{width:100%;max-width:640px;padding:.55rem;border:1px solid #cbd5e1;border-radius:.4rem}.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}

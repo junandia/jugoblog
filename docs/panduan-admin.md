@@ -313,3 +313,7 @@ deteksi down. Detail lengkap: [Monitoring & Alert](monitoring.md).
 - Jangan bagikan token API di chat/dokumen; simpan di password manager.
 - Environment uji (staging) selalu noindex; jangan jadikan tempat
   menulis konten situs publik.
+
+## Komentar dan anti-spam
+
+Artikel menerima komentar dan balasan satu tingkat. Menu **Komentar** untuk moderasi (setujui/tahan/spam/sampah/hapus), mengaktifkan/mematikan komentar, dan memilih moderasi sebelum terbit. Anti-spam lokal memakai honeypot, batas 5 komentar per 10 menit per alamat IP (IP disimpan sebagai hash), dan skor heuristik tautan/kata spam; skor tinggi masuk Spam. Email komentator tidak ditampilkan publik.

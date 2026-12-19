@@ -358,3 +358,7 @@ detection. Full details: [Monitoring & Alerts](monitoring.md).
   manager.
 - A test (staging) environment is always noindex; do not use it to
   write the public site's content.
+
+## Comments and anti-spam
+
+Posts accept comments and one level of replies. Use **Comments** in the admin to moderate (approve/hold/spam/trash/delete), enable or disable comments, and choose pre-moderation. Local anti-spam uses a honeypot, a limit of 5 comments per 10 minutes per IP address (IPs are stored hashed), and a link/spam-word heuristic score; high scores go to Spam. Commenter email addresses are never shown publicly.

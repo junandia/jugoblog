@@ -72,6 +72,31 @@
     </div>
     {{end}}
 
+    {{if eq .Post.Type "post"}}
+    <section id="komentar" class="comments" aria-label="Komentar">
+      <div class="section-head"><h2 class="section-title">{{if eq .Lang "en"}}Comments{{else}}Komentar{{end}}</h2></div>
+      {{range .Comments}}<article class="comment"><p><strong>{{.AuthorName}}</strong> <span class="meta">{{tanggalWaktuLang $.Lang .CreatedAt}}</span></p><p>{{.Body}}</p>
+      {{range .Replies}}<article class="comment comment-reply"><p><strong>{{.AuthorName}}</strong> <span class="meta">{{tanggalWaktuLang $.Lang .CreatedAt}}</span></p><p>{{.Body}}</p></article>{{end}}
+      <details><summary>{{if eq $.Lang "en"}}Reply{{else}}Balas{{end}}</summary>
+      <form method="post" action="{{$.Post.URLPath}}komentar">
+        <input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="parent_id" value="{{.ID}}">
+        <p><input name="name" required maxlength="100" placeholder="Nama"></p>
+        <p><input name="email" type="email" required placeholder="Email"></p>
+        <p class="hp" aria-hidden="true"><input name="website" tabindex="-1" autocomplete="off"></p>
+        <p><textarea name="body" required maxlength="4000" rows="3"></textarea></p>
+        <button type="submit">{{if eq $.Lang "en"}}Send reply{{else}}Kirim balasan{{end}}</button></form></details></article>
+      {{else}}<p class="meta">{{if eq .Lang "en"}}No comments yet.{{else}}Belum ada komentar.{{end}}</p>{{end}}
+      <form method="post" action="{{.Post.URLPath}}komentar" class="comment-form">
+        <input type="hidden" name="csrf" value="{{.CSRF}}">
+        <p><label>Nama<br><input name="name" required maxlength="100"></label></p>
+        <p><label>Email<br><input name="email" type="email" required></label></p>
+        <p class="hp" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></p>
+        <p><label>Komentar<br><textarea name="body" required maxlength="4000" rows="4"></textarea></label></p>
+        <button type="submit">{{if eq .Lang "en"}}Send comment{{else}}Kirim komentar{{end}}</button>
+      </form>
+    </section>
+    {{end}}
+
     {{if .Related}}
     <section class="related" aria-label="{{.Labels.Related}}">
       <div class="section-head"><h2 class="section-title">{{.Labels.Related}}</h2></div>
