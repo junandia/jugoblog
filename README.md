@@ -133,7 +133,9 @@ bisa dimigrasi dari WordPress lewat importer bawaan.
 - **Monitoring & alert** — halaman admin Monitoring (status database,
   error rate, latensi), alert webhook, dan `/healthz` untuk monitor
   eksternal.
-- **Docker** — `Dockerfile` dan contoh compose + Nginx di `deploy/`.
+- **Docker** — image resmi `ghcr.io/junandia/jugoblog` (multi-arch
+  amd64/arm64, non-root, healthcheck `/healthz`), `Dockerfile`, dan
+  contoh compose + Nginx di `deploy/`.
 
 ## Install
 
@@ -183,6 +185,23 @@ Lalu buka http://localhost:8080 dan ikuti wizard installer di
 juga bisa: hasilnya clone source repo ini, jalankan dengan
 `php bin/jugoblog` dari folder tersebut atau build dari source
 seperti di bawah.
+
+### Via Docker
+
+Image resmi di GitHub Packages:
+[`ghcr.io/junandia/jugoblog`](https://github.com/junandia/jugoblog/pkgs/container/jugoblog)
+(multi-arch linux/amd64 + linux/arm64). Database MariaDB/MySQL tetap
+terpisah; volume `/data` menyimpan config, uploads, dan backup.
+
+```bash
+docker run -d --name jugoblog -p 127.0.0.1:8080:8080 \
+  -v jugoblog-data:/data ghcr.io/junandia/jugoblog:latest
+```
+
+Lalu buka http://localhost:8080 dan ikuti wizard installer di
+`/install/` (host database adalah nama/host server database Anda,
+bukan `127.0.0.1` di dalam container). Contoh compose lengkap ada di
+[docs/instalasi.md](docs/instalasi.md#docker--compose).
 
 ### Dari source
 

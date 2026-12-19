@@ -1,5 +1,16 @@
 .git
+.github
 .env
+.env.*
+!.env.example
+data
 uploads
 backups
 *.md
+docs
+npm
+node_modules
+*.tgz
+jugoblog
+jugoblog-*
+*.exe

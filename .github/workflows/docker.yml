@@ -1,0 +1,66 @@
+name: Docker image
+
+# Publish image resmi ke GitHub Packages (GHCR):
+#   ghcr.io/junandia/jugoblog:<versi> dan :latest (rilis stabil saja)
+# Jalan otomatis saat tag v* di-push, atau manual lewat workflow_dispatch
+# (memakai versi dari file VERSION).
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build-push:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Tentukan versi dan tag image
+        id: meta
+        shell: bash
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            VERSION="${GITHUB_REF_NAME#v}"
+          else
+            VERSION="$(tr -d '[:space:]' < VERSION)"
+          fi
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          TAGS="ghcr.io/${{ github.repository }}:${VERSION}"
+          # Tag major.minor dan latest hanya untuk rilis stabil (tanpa suffix prerelease).
+          if [[ "${VERSION}" != *-* ]]; then
+            TAGS="${TAGS},ghcr.io/${{ github.repository }}:${VERSION%.*},ghcr.io/${{ github.repository }}:latest"
+          fi
+          echo "tags=${TAGS}" >> "$GITHUB_OUTPUT"
+          echo "Image tags: ${TAGS}"
+
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Login GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build dan push multi-arch
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          build-args: |
+            JUGOBLOG_VERSION=${{ steps.meta.outputs.version }}
+          labels: |
+            org.opencontainers.image.title=JuGoBlog
+            org.opencontainers.image.description=JuGoBlog — CMS bikinan Junandia dari Golang
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.licenses=MIT
+            org.opencontainers.image.version=${{ steps.meta.outputs.version }}
+            org.opencontainers.image.revision=${{ github.sha }}
