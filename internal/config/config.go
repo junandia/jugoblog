@@ -51,6 +51,14 @@ type Config struct {
 	// HealthToken opsional (env HEALTH_TOKEN): membuka /healthz/detail
 	// untuk monitor eksternal tanpa sesi admin. Tidak pernah ditampilkan.
 	HealthToken string
+	// Terjemahan otomatis artikel (auto-translate ID<->EN). Nilai env
+	// ini meng-override Pengaturan Terjemahan di admin Sistem.
+	// API key tidak pernah ditampilkan.
+	TranslateProvider  string // TRANSLATE_PROVIDER: mymemory|libretranslate|deepl|google
+	LibreTranslateURL  string // LIBRETRANSLATE_URL
+	DeepLAPIKey        string // DEEPL_API_KEY
+	GoogleTranslateKey string // GOOGLE_TRANSLATE_API_KEY
+	MyMemoryEmail      string // MYMEMORY_EMAIL (opsional, kuota lebih besar)
 }
 
 // FilePath menentukan lokasi file config installer:
@@ -83,25 +91,30 @@ func Load() Config {
 	}
 	dataDir := get("DATA_DIR", "data")
 	cfg := Config{
-		Port:            get("APP_PORT", "8080"),
-		Env:             get("APP_ENV", "development"),
-		SiteURL:         strings.TrimRight(get("SITE_URL", "https://junandia.my.id"), "/"),
-		SiteTitle:       get("SITE_TITLE", "JuGoBlog"),
-		SiteDescription: get("SITE_DESCRIPTION", "Blog yang berjalan di JuGoBlog"),
-		Timezone:        get("TIMEZONE", "Asia/Jakarta"),
-		Language:        get("LANGUAGE", "id"),
-		UploadDir:       get("UPLOAD_DIR", "uploads"),
-		DataDir:         dataDir,
-		ConfigFile:      FilePath(),
-		DBHost:          get("DB_HOST", ""),
-		DBPort:          get("DB_PORT", "3306"),
-		DBName:          get("DB_NAME", ""),
-		DBUser:          get("DB_USER", ""),
-		DBPass:          get("DB_PASSWORD", ""),
-		GitHubToken:     get("GITHUB_TOKEN", ""),
-		GitHubRepo:      get("GITHUB_REPO", "junandia/jugoblog"),
-		GitHubAPIURL:    get("GITHUB_API_URL", "https://api.github.com"),
-		HealthToken:     get("HEALTH_TOKEN", ""),
+		Port:               get("APP_PORT", "8080"),
+		Env:                get("APP_ENV", "development"),
+		SiteURL:            strings.TrimRight(get("SITE_URL", "https://junandia.my.id"), "/"),
+		SiteTitle:          get("SITE_TITLE", "JuGoBlog"),
+		SiteDescription:    get("SITE_DESCRIPTION", "Blog yang berjalan di JuGoBlog"),
+		Timezone:           get("TIMEZONE", "Asia/Jakarta"),
+		Language:           get("LANGUAGE", "id"),
+		UploadDir:          get("UPLOAD_DIR", "uploads"),
+		DataDir:            dataDir,
+		ConfigFile:         FilePath(),
+		DBHost:             get("DB_HOST", ""),
+		DBPort:             get("DB_PORT", "3306"),
+		DBName:             get("DB_NAME", ""),
+		DBUser:             get("DB_USER", ""),
+		DBPass:             get("DB_PASSWORD", ""),
+		GitHubToken:        get("GITHUB_TOKEN", ""),
+		GitHubRepo:         get("GITHUB_REPO", "junandia/jugoblog"),
+		GitHubAPIURL:       get("GITHUB_API_URL", "https://api.github.com"),
+		HealthToken:        get("HEALTH_TOKEN", ""),
+		TranslateProvider:  get("TRANSLATE_PROVIDER", ""),
+		LibreTranslateURL:  get("LIBRETRANSLATE_URL", ""),
+		DeepLAPIKey:        get("DEEPL_API_KEY", ""),
+		GoogleTranslateKey: get("GOOGLE_TRANSLATE_API_KEY", ""),
+		MyMemoryEmail:      get("MYMEMORY_EMAIL", ""),
 	}
 	cfg.InstalledMarker = fileVals["INSTALLED"] == "1"
 	cfg.DBFromEnv = os.Getenv("DB_HOST") != "" && os.Getenv("DB_NAME") != "" && os.Getenv("DB_USER") != ""

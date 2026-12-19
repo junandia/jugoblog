@@ -34,6 +34,10 @@
         <td class="text-nowrap">{{tanggalWaktu .PublishedAt}}</td>
         <td class="text-right text-nowrap">
           <a class="btn btn-sm btn-outline-primary" href="/admin/posts/{{.ID}}/edit" title="Edit"><i class="fas fa-pen"></i></a>
+          <form method="post" action="/admin/posts/{{.ID}}/translate" class="d-inline" onsubmit="return confirm('Terjemahkan otomatis ke bahasa {{if eq .Lang "en"}}ID{{else}}EN{{end}}? Hasilnya draft pasangan yang wajib direview dulu, tidak langsung publish.')">
+            <input type="hidden" name="csrf" value="{{$.CSRF}}">
+            <button class="btn btn-sm btn-outline-info" type="submit" title="Terjemahkan otomatis ke {{if eq .Lang "en"}}ID{{else}}EN{{end}} (hasil draft)"><i class="fas fa-language"></i></button>
+          </form>
           {{if eq .Status "published"}}<a class="btn btn-sm btn-outline-secondary" href="{{.URLPath}}" target="_blank" rel="noopener" title="Lihat di situs"><i class="fas fa-eye"></i></a>{{end}}
           <a class="btn btn-sm btn-outline-danger" href="/admin/posts/{{.ID}}/delete" title="Hapus"><i class="fas fa-trash"></i></a>
         </td>

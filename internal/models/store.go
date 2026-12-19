@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"html"
 	"regexp"
 	"strings"
@@ -781,6 +782,34 @@ func Slugify(s string) string {
 	s = strings.ToLower(strings.TrimSpace(s))
 	s = slugRe.ReplaceAllString(s, "-")
 	return strings.Trim(s, "-")
+}
+
+// UniqueSlugLang mengembalikan slug yang belum dipakai artikel lain
+// dalam bahasa yang sama (slug unik per bahasa, migration 0009):
+// base, lalu base-2, base-3, dst. Dipakai auto-translate untuk slug
+// draft dari judul terjemahan.
+func (s *Store) UniqueSlugLang(ctx context.Context, base, lang string) (string, error) {
+	if err := s.requireDB(); err != nil {
+		return "", err
+	}
+	base = Slugify(base)
+	if base == "" {
+		base = "artikel"
+	}
+	lang = NormalizeLanguage(lang)
+	slug := base
+	for i := 2; ; i++ {
+		var n int
+		err := s.DB.QueryRowContext(ctx,
+			"SELECT COUNT(*) FROM posts WHERE language=? AND slug=?", lang, slug).Scan(&n)
+		if err != nil {
+			return "", err
+		}
+		if n == 0 {
+			return slug, nil
+		}
+		slug = fmt.Sprintf("%s-%d", base, i)
+	}
 }
 
 // EnsureTagWithSlug seperti EnsureTag tapi slug persis yang diminta

@@ -68,6 +68,18 @@ content can be migrated from WordPress with the built-in importer.
   articles — "Halo dari JuGoBlog" and "Hello from JuGoBlog" — so the
   pairing, the `/en/` prefix, and the switcher can be seen working
   right away.
+- **Auto-translate ID ⇄ EN** — a "Terjemahkan otomatis" (auto-translate)
+  button in the article list/editor creates a paired **draft** in the
+  other language (never auto-published; review it first): title,
+  excerpt, SEO meta, focus keyword, and HTML body (tags/links/images
+  preserved) are translated; category, author, featured image, and
+  tags are copied. The default provider is **MyMemory** — free, no API
+  key, with a limited daily quota (an optional email raises it).
+  Alternatives under Translation Settings (System page):
+  self-hosted LibreTranslate, DeepL, or official Google Cloud
+  Translation with an API key. Env overrides: `TRANSLATE_PROVIDER`,
+  `LIBRETRANSLATE_URL`, `DEEPL_API_KEY`, `GOOGLE_TRANSLATE_API_KEY`,
+  `MYMEMORY_EMAIL`.
 - **Custom news-style frontend** — hand-written CSS/JS with no heavy
   framework, in Junandia's navy–teal branding: header with logo, the
   date in Indonesian, and a category menu from the database;

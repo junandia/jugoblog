@@ -75,6 +75,7 @@ func New(app *controllers.App) http.Handler {
 	mux.HandleFunc("POST /admin/posts/{id}/edit", admin(app.SavePost))
 	mux.HandleFunc("GET /admin/posts/{id}/delete", admin(app.DeletePostForm))
 	mux.HandleFunc("POST /admin/posts/{id}/delete", admin(app.DeletePost))
+	mux.HandleFunc("POST /admin/posts/{id}/translate", admin(app.AutoTranslatePost))
 	mux.HandleFunc("GET /admin/posts/{id}/revisions/{revID}", admin(app.ViewRevision))
 	mux.HandleFunc("POST /admin/posts/{id}/revisions/{revID}/restore", admin(app.RestoreRevision))
 	mux.HandleFunc("POST /admin/seo-check", admin(app.SEOCheck))
@@ -108,6 +109,8 @@ func New(app *controllers.App) http.Handler {
 	mux.HandleFunc("POST /admin/system/upgrade", admin(app.Upgrade))
 	mux.HandleFunc("POST /admin/system/refresh", admin(app.RefreshInstall))
 	mux.HandleFunc("POST /admin/system/reinstall", admin(app.ReinstallClean))
+	mux.HandleFunc("POST /admin/system/translate", admin(app.SaveTranslateSettings))
+	mux.HandleFunc("POST /admin/system/translate/delete-key", admin(app.DeleteTranslateKey))
 
 	mux.HandleFunc("GET /{slug}/{$}", app.ShowPost)
 	mux.HandleFunc("GET /{slug}", app.RedirectToSlash)

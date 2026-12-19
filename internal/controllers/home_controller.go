@@ -59,6 +59,9 @@ type App struct {
 	noindexMu      sync.Mutex
 	noindexSetting bool
 	noindexExpiry  time.Time
+	// rate-limit auto-translate per user (translate.go).
+	translateMu   sync.Mutex
+	translateHits map[int64][]time.Time
 }
 
 // HomeController adalah nama lama App (kompatibilitas test Sprint 2).
@@ -161,6 +164,9 @@ func (a *App) pageLang(w http.ResponseWriter, r *http.Request, title, lang strin
 	}
 	if f := r.URL.Query().Get("flash"); f != "" {
 		p.Flash = f
+	}
+	if e := r.URL.Query().Get("error"); e != "" {
+		p.Error = e
 	}
 	return p
 }

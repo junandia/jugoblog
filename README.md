@@ -146,6 +146,17 @@ bisa dimigrasi dari WordPress lewat importer bawaan.
   artikel pertama dwibahasa berpasangan. Prefix `/en/` dipilih
   karena subdomain `en.` butuh DNS + sertifikat tersendiri; prefix
   bisa dipetakan ke subdomain nanti.
+- **Auto-translate ID ⇄ EN** — tombol "Terjemahkan otomatis" di daftar
+  artikel/editor membuat **draft** pasangan bahasa lain (tidak pernah
+  auto-publish, wajib review): judul, excerpt, meta SEO, focus keyword,
+  dan isi HTML (tag/link/gambar utuh) diterjemahkan; kategori, author,
+  featured image, dan tag disalin. Provider default **MyMemory**,
+  gratis tanpa API key dengan kuota harian terbatas (email opsional
+  menaikkan kuota). Alternatif di Pengaturan Terjemahan (halaman
+  Sistem): LibreTranslate self-host, DeepL, atau Google Cloud
+  Translation resmi dengan API key. Env override:
+  `TRANSLATE_PROVIDER`, `LIBRETRANSLATE_URL`, `DEEPL_API_KEY`,
+  `GOOGLE_TRANSLATE_API_KEY`, `MYMEMORY_EMAIL`.
 - **Docker** — `Dockerfile` resmi (multi-arch amd64/arm64, non-root,
   healthcheck `/healthz`) untuk build image lokal, dan contoh compose
   + Nginx di `deploy/`. Workflow publish image resmi ke GitHub

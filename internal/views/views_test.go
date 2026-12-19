@@ -101,7 +101,19 @@ func TestRenderSemuaTemplateAdmin(t *testing.T) {
 			HasGitHubToken                             bool
 			UpgradeSupported                           bool
 			UpgradeAsset, Platform, LastUpgrade        string
-		}{b, "0.1.0", "junandia/jugoblog", "ada-baru", "0.2.0", "Rilis", "https://example.test", "catatan", "", "", "", false, true, "jugoblog-linux-amd64", "linux/amd64", ""},
+			Translate                                  struct {
+				Provider, LibreURL, MyMemoryEmail           string
+				ProviderFromEnv, LibreFromEnv, EmailFromEnv bool
+				HasDeepLKey, DeepLFromEnv                   bool
+				HasGoogleKey, GoogleFromEnv                 bool
+			}
+		}{b, "0.1.0", "junandia/jugoblog", "ada-baru", "0.2.0", "Rilis", "https://example.test", "catatan", "", "", "", false, true, "jugoblog-linux-amd64", "linux/amd64", "",
+			struct {
+				Provider, LibreURL, MyMemoryEmail           string
+				ProviderFromEnv, LibreFromEnv, EmailFromEnv bool
+				HasDeepLKey, DeepLFromEnv                   bool
+				HasGoogleKey, GoogleFromEnv                 bool
+			}{Provider: "mymemory"}},
 		"admin_taxonomy": struct {
 			base
 			Categories []models.Category

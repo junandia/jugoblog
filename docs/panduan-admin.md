@@ -38,6 +38,32 @@ situs (sebagian menu khusus admin).
   pencarian, artikel terkait, dan saran internal link hanya memuat
   artikel bahasa yang sama. Contoh pasangan bawaan fresh install:
   "Halo dari JuGoBlog" ⇄ "Hello from JuGoBlog".
+- **Terjemahkan otomatis (auto-translate)**: tombol ikon bahasa di
+  daftar artikel, atau tombol "Terjemahkan otomatis ke EN/ID" di
+  editor, membuat **draft** pasangan bahasa lain dari artikel itu.
+  Hasilnya tidak pernah langsung publish — kamu diarahkan ke editor
+  draft untuk review/perbaiki dulu, baru publish manual. Judul,
+  excerpt, meta title/description, focus keyword, dan isi HTML
+  diterjemahkan (hanya text node; tag, link, gambar, dan atribut
+  dipertahankan; blok `code`/`pre`/`script` tidak diterjemahkan).
+  Slug draft dibuat dari judul terjemahan (unik per bahasa); kategori,
+  author, featured image, dan tag disalin. Bila pasangan bahasa tujuan
+  sudah ada, aksi ditolak dengan pesan jelas (tidak menimpa). Bila
+  provider gagal/kuota habis, tidak ada draft setengah jadi. Batas
+  10 kali per jam per user; setiap aksi tercatat di audit log.
+  Provider diatur di **Sistem → Pengaturan Terjemahan**:
+  - **MyMemory (default)**: gratis tanpa API key, kuota harian
+    terbatas — anonim lebih kecil, mengisi email menaikkan kuota.
+    Artikel panjang bisa menghabiskan kuota harian; tunggu besok
+    atau ganti provider.
+  - **LibreTranslate**: server self-host milikmu; isi endpoint-nya
+    (mis. `http://localhost:5000`).
+  - **DeepL / Google Cloud Translation**: API resmi, isi API key-nya.
+    Key tersimpan tidak pernah ditampilkan ulang; field kosong saat
+    menyimpan = tidak diubah; ada tombol hapus key.
+  Env override (menang atas settings): `TRANSLATE_PROVIDER`
+  (`mymemory`/`libretranslate`/`deepl`/`google`), `LIBRETRANSLATE_URL`,
+  `DEEPL_API_KEY`, `GOOGLE_TRANSLATE_API_KEY`, `MYMEMORY_EMAIL`.
 - **Status**: `draft` (tidak tampil), `published` (tampil), `scheduled`
   (tampil sendiri saat waktu terbit tercapai, zona Asia/Jakarta).
 - **Hapus** selalu meminta konfirmasi.

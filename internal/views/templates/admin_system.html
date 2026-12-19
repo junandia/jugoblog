@@ -87,6 +87,66 @@
       </div>
     </div>
 
+    <div class="card card-info card-outline">
+      <div class="card-header"><h3 class="card-title"><i class="fas fa-language mr-1"></i>Pengaturan Terjemahan (Auto-Translate)</h3></div>
+      <div class="card-body">
+        <p>Tombol <strong>Terjemahkan otomatis</strong> di daftar artikel/editor membuat
+        <strong>draft</strong> pasangan bahasa lain (ID ⇄ EN) — tidak pernah langsung publish,
+        wajib direview dulu. Judul, excerpt, meta SEO, focus keyword, dan isi HTML diterjemahkan
+        (tag/link/gambar dipertahankan); kategori, author, featured image, dan tag disalin.</p>
+        <p>Provider default <strong>MyMemory</strong>: gratis tanpa API key, tapi
+        <strong>kuota harian terbatas</strong> — anonim lebih kecil, mengisi email di bawah
+        menaikkan kuotanya. Artikel panjang bisa menghabiskan kuota; bila habis, auto-translate
+        gagal dengan pesan jelas dan tidak membuat draft setengah jadi. Alternatif:
+        LibreTranslate self-host, atau DeepL / Google Cloud Translation resmi dengan API key.
+        Maks 10 kali auto-translate per jam per user.</p>
+        <form method="post" action="/admin/system/translate">
+          <input type="hidden" name="csrf" value="{{.CSRF}}">
+          <div class="form-group">
+            <label for="translate-provider">Provider</label>
+            <select id="translate-provider" name="translate_provider" class="form-control">
+              <option value="mymemory" {{if eq .Translate.Provider "mymemory"}}selected{{end}}>MyMemory (gratis, tanpa key, kuota harian terbatas)</option>
+              <option value="libretranslate" {{if eq .Translate.Provider "libretranslate"}}selected{{end}}>LibreTranslate (self-host)</option>
+              <option value="deepl" {{if eq .Translate.Provider "deepl"}}selected{{end}}>DeepL (API key)</option>
+              <option value="google" {{if eq .Translate.Provider "google"}}selected{{end}}>Google Cloud Translation (API key)</option>
+            </select>
+            {{if .Translate.ProviderFromEnv}}<small class="form-text text-muted">Provider saat ini diatur lewat env <code>TRANSLATE_PROVIDER</code> dan menang atas pilihan di sini.</small>{{end}}
+          </div>
+          <div class="form-group">
+            <label for="translate-libre-url">Endpoint LibreTranslate</label>
+            <input id="translate-libre-url" name="translate_libre_url" class="form-control" value="{{.Translate.LibreURL}}" placeholder="http://localhost:5000">
+            <small class="form-text text-muted">Hanya untuk provider LibreTranslate.{{if .Translate.LibreFromEnv}} Saat ini dari env <code>LIBRETRANSLATE_URL</code>.{{end}}</small>
+          </div>
+          <div class="form-group">
+            <label for="translate-email">Email MyMemory (opsional)</label>
+            <input id="translate-email" name="translate_mymemory_email" type="email" class="form-control" value="{{.Translate.MyMemoryEmail}}" placeholder="email@contoh.id">
+            <small class="form-text text-muted">Dikirim ke MyMemory untuk kuota harian lebih besar.{{if .Translate.EmailFromEnv}} Saat ini dari env <code>MYMEMORY_EMAIL</code>.{{end}}</small>
+          </div>
+          <div class="form-group">
+            <label for="translate-deepl-key">API key DeepL</label>
+            <input id="translate-deepl-key" name="translate_deepl_key" type="password" class="form-control" autocomplete="off" placeholder="{{if .Translate.HasDeepLKey}}sudah tersimpan — kosong = tidak diubah{{else}}belum ada{{end}}">
+            <small class="form-text text-muted">Tidak pernah ditampilkan ulang.{{if .Translate.DeepLFromEnv}} Saat ini dari env <code>DEEPL_API_KEY</code>.{{end}}</small>
+          </div>
+          <div class="form-group">
+            <label for="translate-google-key">API key Google Cloud Translation</label>
+            <input id="translate-google-key" name="translate_google_key" type="password" class="form-control" autocomplete="off" placeholder="{{if .Translate.HasGoogleKey}}sudah tersimpan — kosong = tidak diubah{{else}}belum ada{{end}}">
+            <small class="form-text text-muted">Tidak pernah ditampilkan ulang.{{if .Translate.GoogleFromEnv}} Saat ini dari env <code>GOOGLE_TRANSLATE_API_KEY</code>.{{end}}</small>
+          </div>
+          <button class="btn btn-info" type="submit"><i class="fas fa-save mr-1"></i>Simpan Pengaturan Terjemahan</button>
+        </form>
+        {{if and .Translate.HasDeepLKey (not .Translate.DeepLFromEnv)}}
+        <form method="post" action="/admin/system/translate/delete-key" class="d-inline" onsubmit="return confirm('Hapus API key DeepL tersimpan?')">
+          <input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="which" value="deepl">
+          <button class="btn btn-outline-danger btn-sm mt-2" type="submit">Hapus key DeepL</button>
+        </form>{{end}}
+        {{if and .Translate.HasGoogleKey (not .Translate.GoogleFromEnv)}}
+        <form method="post" action="/admin/system/translate/delete-key" class="d-inline" onsubmit="return confirm('Hapus API key Google tersimpan?')">
+          <input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="which" value="google">
+          <button class="btn btn-outline-danger btn-sm mt-2" type="submit">Hapus key Google</button>
+        </form>{{end}}
+      </div>
+    </div>
+
     <div class="card card-secondary card-outline">
       <div class="card-header"><h3 class="card-title"><i class="fas fa-lock mr-1"></i>Keamanan Installer</h3></div>
       <div class="card-body">

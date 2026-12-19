@@ -62,6 +62,37 @@ to see the pairing, the `/en/` URL, and the switcher in action.
 Publishing a pair through the automated pipeline instead is covered in
 the [API](api.md) (`language` + `translation_of_id`).
 
+### Auto-translate
+
+The language icon in the article list, or the "Terjemahkan otomatis"
+button in the editor, creates a paired **draft** in the other language.
+It is never auto-published — you land in the draft editor to review and
+fix it first, then publish manually. Title, excerpt, meta
+title/description, focus keyword, and the HTML body are translated
+(text nodes only; tags, links, images, and attributes are preserved;
+`code`/`pre`/`script` blocks are left alone). The draft slug comes from
+the translated title (unique per language); category, author, featured
+image, and tags are copied. If a counterpart already exists the action
+is refused with a clear message (nothing is overwritten). If the
+provider fails or its quota runs out, no half-finished draft is
+created. Limit: 10 auto-translations per hour per user; every action is
+audit-logged. Configure the provider under **System → Translation
+Settings** (Pengaturan Terjemahan):
+
+- **MyMemory (default)**: free, no API key, limited daily quota —
+  anonymous use gets less; adding an email raises the quota. A long
+  article can exhaust the daily quota; wait until tomorrow or switch
+  providers.
+- **LibreTranslate**: your own self-hosted server; enter its endpoint
+  (e.g. `http://localhost:5000`).
+- **DeepL / Google Cloud Translation**: official APIs; enter an API
+  key. Stored keys are never shown again; leaving the field empty when
+  saving keeps the current key; there is a delete-key button.
+
+Env overrides (win over settings): `TRANSLATE_PROVIDER`
+(`mymemory`/`libretranslate`/`deepl`/`google`), `LIBRETRANSLATE_URL`,
+`DEEPL_API_KEY`, `GOOGLE_TRANSLATE_API_KEY`, `MYMEMORY_EMAIL`.
+
 ## Featured image & uploads
 
 In the article form, upload a featured image (type and size are

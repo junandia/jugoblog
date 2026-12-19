@@ -48,6 +48,8 @@ type systemData struct {
 	UpgradeAsset     string
 	Platform         string
 	LastUpgrade      string
+	// Pengaturan Terjemahan (auto-translate, translate.go).
+	Translate translateSettingsView
 }
 
 // requireAdmin memastikan user login berperan admin.
@@ -68,7 +70,9 @@ func (a *App) systemPageData(r *http.Request) systemData {
 	ctx := r.Context()
 	get := func(k string) string { v, _ := a.Store.GetSetting(ctx, k); return v }
 	asset, supported := upgrade.CurrentAssetName()
+	_, translateView := a.effectiveTranslateConfig(ctx)
 	return systemData{
+		Translate:        translateView,
 		UpgradeSupported: supported,
 		UpgradeAsset:     asset,
 		Platform:         runtime.GOOS + "/" + runtime.GOARCH,

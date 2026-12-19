@@ -4,6 +4,10 @@
     <div class="col-sm-8"><h1 class="m-0">{{if .Post.ID}}Edit Artikel{{else}}Artikel Baru{{end}}</h1></div>
     <div class="col-sm-4 text-sm-right mt-2 mt-sm-0">
       {{if and .Post.ID (eq .Post.Status "published")}}<a class="btn btn-outline-secondary" href="{{.Post.URLPath}}" target="_blank" rel="noopener"><i class="fas fa-eye mr-1"></i>Lihat</a>{{end}}
+      {{if .Post.ID}}<form method="post" action="/admin/posts/{{.Post.ID}}/translate" class="d-inline" onsubmit="return confirm('Terjemahkan otomatis ke bahasa {{if eq .Post.Lang "en"}}ID{{else}}EN{{end}}? Hasilnya draft pasangan yang wajib direview dulu, tidak langsung publish. Perubahan yang belum disimpan di editor ini tidak ikut diterjemahkan.')">
+        <input type="hidden" name="csrf" value="{{.CSRF}}">
+        <button class="btn btn-outline-info" type="submit"><i class="fas fa-language mr-1"></i>Terjemahkan otomatis ke {{if eq .Post.Lang "en"}}ID{{else}}EN{{end}}</button>
+      </form>{{end}}
       <a href="/admin/posts" class="btn btn-outline-secondary">Daftar Artikel</a>
     </div>
   </div>
