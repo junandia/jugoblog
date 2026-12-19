@@ -356,9 +356,11 @@ Regenerate it after editing the Markdown with
 
 ## Contributing
 
-`main` holds stable releases, `dev` is the development branch; features
-and fixes land on `dev`, releases merge `dev` into `main` and tag. See
-[CONTRIBUTING.md](CONTRIBUTING.md) for the full branch and hotfix flow.
+`main` is only for stable releases, `dev` is the development branch and
+the source for staging deploys; all features and fixes are committed and
+pushed to `dev` only, and `main` is only touched at release time (merge
+`dev` into `main`, bump `VERSION`, then tag) or for an emergency hotfix.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the full branch and hotfix flow.
 
 ## License
 
