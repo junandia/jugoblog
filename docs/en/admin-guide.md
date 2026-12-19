@@ -378,3 +378,7 @@ The footer newsletter form uses double opt-in: new subscribers stay pending unti
 ## Membership, paywall, coupons
 
 The `/membership` landing page handles member sign-up/sign-in and plan subscriptions. **Membership** in the admin manages plans, discount coupons, per-post paywalls (free paragraphs for non-members), orders, and members. Payment uses your own gateway link (`{order}`/`{amount}` template) with an HMAC-signed webhook callback, or manual paid marking by an admin; without payment settings orders stay pending and are never claimed paid.
+
+## Portable import/export and PWA
+
+**Import / Export** downloads portable JSON (posts, pages, categories, tags; no passwords/tokens/secrets) and imports it back with slug+language upserts so round-trips never duplicate. The frontend is a PWA: installable, previously opened articles readable offline, admin/API never cached by the service worker.

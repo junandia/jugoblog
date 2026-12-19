@@ -1,0 +1,14 @@
+{{define "content"}}
+{{if .Report}}<div class="alert alert-success">{{.Report}}</div>{{end}}
+<div class="card"><div class="card-header"><h3 class="card-title">Export Portabel</h3></div><div class="card-body">
+<p>Unduh semua artikel/halaman, kategori, dan tag sebagai JSON portabel. Tidak memuat password, token, atau secret.</p>
+<a class="btn btn-primary" href="/admin/export">Unduh jugoblog-export.json</a></div></div>
+<div class="card"><div class="card-header"><h3 class="card-title">Import Portabel</h3></div><div class="card-body">
+<p>Unggah file ekspor JuGoBlog. Artikel dengan slug+bahasa yang sama diperbarui (tidak digandakan), yang baru dibuat.</p>
+<form method="post" action="/admin/import" enctype="multipart/form-data"><input type="hidden" name="csrf" value="{{.CSRF}}">
+<div class="form-group"><input type="file" name="file" accept="application/json,.json" required class="form-control-file"></div>
+<button class="btn btn-primary">Impor sekarang</button></form></div></div>
+<div class="card"><div class="card-header"><h3 class="card-title">PWA</h3></div><div class="card-body">
+<p>Situs bisa di-install sebagai aplikasi (manifest + service worker). Artikel yang sudah dibuka tersedia offline; admin tetap membutuhkan koneksi dan login.</p>
+<p><a href="/manifest.webmanifest" target="_blank" rel="noopener">Lihat manifest</a></p></div></div>
+{{end}}

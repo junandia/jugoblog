@@ -57,6 +57,7 @@
           <li class="nav-item"><a href="/admin/sites" class="nav-link{{if eq .Active "sites"}} active{{end}}"><i class="nav-icon fas fa-palette"></i><p>Tema / Multi-site</p></a></li>
           <li class="nav-item"><a href="/admin/membership" class="nav-link{{if eq .Active "membership"}} active{{end}}"><i class="nav-icon fas fa-id-card"></i><p>Membership</p></a></li>
           <li class="nav-item"><a href="/admin/api" class="nav-link{{if eq .Active "api"}} active{{end}}"><i class="nav-icon fas fa-plug"></i><p>API / Webhook</p></a></li>
+          <li class="nav-item"><a href="/admin/portable" class="nav-link{{if eq .Active "portable"}} active{{end}}"><i class="nav-icon fas fa-file-export"></i><p>Import / Export</p></a></li>
           <li class="nav-item"><a href="/admin/media" class="nav-link{{if eq .Active "media"}} active{{end}}"><i class="nav-icon fas fa-images"></i><p>Media Library</p></a></li>
           {{if and .User (or (eq .User.Role "admin") (eq .User.Role "editor"))}}<li class="nav-item"><a href="/admin/taxonomy" class="nav-link{{if eq .Active "taxonomy"}} active{{end}}"><i class="nav-icon fas fa-folder-open"></i><p>Kategori / Tag</p></a></li>{{end}}
           {{if and .User (eq .User.Role "admin")}}<li class="nav-item"><a href="/admin/users" class="nav-link{{if eq .Active "users"}} active{{end}}"><i class="nav-icon fas fa-users-cog"></i><p>Pengguna &amp; Role</p></a></li>{{end}}

@@ -66,6 +66,8 @@ func New(app *controllers.App) http.Handler {
 	mux.HandleFunc("DELETE /api/v1/posts/{id}", app.APIv1DeletePost)
 	mux.HandleFunc("GET /api/v1/categories", app.APIv1Categories)
 	mux.HandleFunc("GET /api/v1/tags", app.APIv1Tags)
+	mux.HandleFunc("GET /manifest.webmanifest", app.Manifest)
+	mux.HandleFunc("GET /offline", app.OfflinePage)
 	mux.HandleFunc("POST /api/posts", app.APICreatePost)
 	mux.HandleFunc("GET /install/{$}", app.InstallForm)
 	mux.HandleFunc("GET /install", func(w http.ResponseWriter, r *http.Request) {
@@ -138,6 +140,9 @@ func New(app *controllers.App) http.Handler {
 	mux.HandleFunc("POST /admin/api/webhooks/process", admin(app.AdminProcessWebhooks))
 	mux.HandleFunc("POST /admin/api/webhooks/{id}/toggle", admin(app.AdminWebhookToggle))
 	mux.HandleFunc("POST /admin/api/webhooks/{id}/delete", admin(app.AdminWebhookDelete))
+	mux.HandleFunc("GET /admin/portable", admin(app.AdminPortable))
+	mux.HandleFunc("GET /admin/export", admin(app.AdminExport))
+	mux.HandleFunc("POST /admin/import", admin(app.AdminImport))
 	mux.HandleFunc("GET /admin/media", admin(app.MediaLibrary))
 	mux.HandleFunc("POST /admin/media", admin(app.UploadMedia))
 	mux.HandleFunc("POST /admin/media/{id}/alt", admin(app.UpdateMediaAlt))
@@ -208,6 +213,11 @@ func New(app *controllers.App) http.Handler {
 		switch {
 		case isInstall && !isInstallExact && !isInstallStatus:
 			app.InstallLocked(w, r)
+		case r.URL.Path == "/sw.js":
+			w.Header().Set("Service-Worker-Allowed", "/")
+			r2 := r.Clone(r.Context())
+			r2.URL.Path = "/static/sw.js"
+			static.ServeHTTP(w, r2)
 		case strings.HasPrefix(r.URL.Path, "/static/"):
 			static.ServeHTTP(w, r)
 		case strings.HasPrefix(r.URL.Path, "/uploads/"):

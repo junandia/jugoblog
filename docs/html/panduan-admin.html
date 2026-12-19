@@ -97,6 +97,8 @@ footer{color:var(--muted);border-top:1px solid var(--line);padding:16px 20px;fon
 <p>Menu <strong>Tema / Multi-site</strong>: pilih tema bawaan (berita, minimal, gelap, majalah) dan warna aksen tanpa mengubah kode inti; pratinjau tema hanya untuk admin login lewat tautan pratinjau. Multi-site: arahkan host tambahan ke binary yang sama, daftarkan host beserta judul/tema sendiri, lalu tugaskan artikel ke situs itu — situs tambahan hanya menampilkan artikel yang ditugaskan, situs utama menampilkan semua.</p>
 <h2 id="membership-paywall-kupon">Membership, paywall, kupon</h2>
 <p>Halaman landing <code>/membership</code> untuk daftar/masuk member dan berlangganan paket. Menu <strong>Membership</strong> mengatur paket, kupon diskon, paywall per artikel (paragraf gratis untuk non-member), order, dan member. Pembayaran memakai tautan gateway milikmu (template <code>{order}</code>/<code>{amount}</code>) dengan callback webhook bertanda tangan HMAC, atau ditandai lunas manual oleh admin; tanpa pengaturan pembayaran order tetap pending dan tidak diklaim lunas.</p>
+<h2 id="import-export-portabel-dan-pwa">Import/export portabel dan PWA</h2>
+<p>Menu <strong>Import / Export</strong> mengunduh JSON portabel (artikel, halaman, kategori, tag; tanpa password/token/secret) dan mengimpornya kembali dengan upsert slug+bahasa sehingga round-trip tidak menggandakan. Frontend adalah PWA: bisa di-install, artikel yang sudah dibuka bisa dibaca offline, admin/API tidak pernah di-cache service worker.</p>
 </main>
 </div>
 <footer>JuGoBlog · MIT License · Dokumentasi offline hasil generate dari Markdown (scripts/build-docs-html.py)</footer>

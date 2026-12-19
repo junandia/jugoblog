@@ -333,3 +333,7 @@ Menu **Tema / Multi-site**: pilih tema bawaan (berita, minimal, gelap, majalah) 
 ## Membership, paywall, kupon
 
 Halaman landing `/membership` untuk daftar/masuk member dan berlangganan paket. Menu **Membership** mengatur paket, kupon diskon, paywall per artikel (paragraf gratis untuk non-member), order, dan member. Pembayaran memakai tautan gateway milikmu (template `{order}`/`{amount}`) dengan callback webhook bertanda tangan HMAC, atau ditandai lunas manual oleh admin; tanpa pengaturan pembayaran order tetap pending dan tidak diklaim lunas.
+
+## Import/export portabel dan PWA
+
+Menu **Import / Export** mengunduh JSON portabel (artikel, halaman, kategori, tag; tanpa password/token/secret) dan mengimpornya kembali dengan upsert slug+bahasa sehingga round-trip tidak menggandakan. Frontend adalah PWA: bisa di-install, artikel yang sudah dibuka bisa dibaca offline, admin/API tidak pernah di-cache service worker.
