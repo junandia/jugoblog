@@ -1,0 +1,27 @@
+{{define "content"}}
+<div class="row"><div class="col-md-3"><div class="small-box bg-info"><div class="inner"><h3>{{.Views}}</h3><p>Pageview 30 hari</p></div></div></div>
+<div class="col-md-3"><div class="small-box bg-success"><div class="inner"><h3>{{.Uniques}}</h3><p>Pengunjung unik harian (agregat)</p></div></div></div></div>
+<div class="card"><div class="card-header"><h3 class="card-title">Halaman Teratas</h3></div><div class="card-body table-responsive">
+<table class="table table-sm"><thead><tr><th>Path</th><th>Views</th><th>Unik</th></tr></thead><tbody>
+{{range .Top}}<tr><td>{{.Path}}</td><td>{{.Views}}</td><td>{{.Uniques}}</td></tr>{{else}}<tr><td colspan="3">Belum ada data.</td></tr>{{end}}
+</tbody></table><p class="text-muted">Tanpa cookie tracking; IP tidak disimpan mentah (hash bergaram harian), bot dikecualikan.</p></div></div>
+<div class="card"><div class="card-header"><h3 class="card-title">A/B Test Judul/Thumbnail</h3></div><div class="card-body">
+<form method="post" action="/admin/analytics/ab" class="mb-3"><input type="hidden" name="csrf" value="{{.CSRF}}">
+<div class="form-row">
+<div class="form-group col-md-3"><label>Artikel</label><select name="post_id" class="form-control">{{range .Posts}}<option value="{{.ID}}">{{.Title}}</option>{{end}}</select></div>
+<div class="form-group col-md-3"><label>Nama test</label><input name="name" class="form-control" placeholder="Judul minggu ini"></div>
+<div class="form-group col-md-3"><label>Judul A</label><input name="title_a" class="form-control" placeholder="kosong = judul sekarang"></div>
+<div class="form-group col-md-3"><label>Judul B</label><input name="title_b" required class="form-control"></div>
+<div class="form-group col-md-6"><label>URL thumbnail A</label><input name="image_a" class="form-control"></div>
+<div class="form-group col-md-6"><label>URL thumbnail B</label><input name="image_b" class="form-control"></div></div>
+<button class="btn btn-primary">Mulai test</button></form>
+<div class="table-responsive"><table class="table table-sm"><thead><tr><th>Test</th><th>Status</th><th>A tampil/klik</th><th>B tampil/klik</th><th>Aksi</th></tr></thead><tbody>
+{{range .Tests}}<tr><td>{{.Name}}<br><small>{{.PostTitle}}</small><br><small>A: {{.TitleA}}<br>B: {{.TitleB}}</small></td><td>{{.Status}}</td>
+<td>{{.ImpressionsA}} / {{.ClicksA}}</td><td>{{.ImpressionsB}} / {{.ClicksB}}</td>
+<td>{{if eq .Status "running"}}<form method="post" action="/admin/analytics/ab/{{.ID}}/finish"><input type="hidden" name="csrf" value="{{$.CSRF}}">
+<button name="winner" value="a" class="btn btn-xs btn-success">A menang</button>
+<button name="winner" value="b" class="btn btn-xs btn-success">B menang</button>
+<button name="winner" value="" class="btn btn-xs btn-secondary">Stop</button></form>{{end}}</td></tr>
+{{else}}<tr><td colspan="5">Belum ada A/B test.</td></tr>{{end}}
+</tbody></table></div></div></div>
+{{end}}

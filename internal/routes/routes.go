@@ -49,6 +49,7 @@ func New(app *controllers.App) http.Handler {
 	mux.HandleFunc("GET /en/{slug}", app.RedirectToSlash)
 	mux.HandleFunc("POST /{slug}/komentar", app.RequireCSRF(app.SubmitCommentLang("id")))
 	mux.HandleFunc("POST /en/{slug}/komentar", app.RequireCSRF(app.SubmitCommentLang("en")))
+	mux.HandleFunc("GET /ab/{id}/click", app.ABClick)
 	mux.HandleFunc("POST /api/posts", app.APICreatePost)
 	mux.HandleFunc("GET /install/{$}", app.InstallForm)
 	mux.HandleFunc("GET /install", func(w http.ResponseWriter, r *http.Request) {
@@ -96,6 +97,9 @@ func New(app *controllers.App) http.Handler {
 	mux.HandleFunc("GET /admin/comments", admin(app.AdminComments))
 	mux.HandleFunc("POST /admin/comments/settings", admin(app.AdminCommentSettings))
 	mux.HandleFunc("POST /admin/comments/{id}/action", admin(app.AdminCommentAction))
+	mux.HandleFunc("GET /admin/analytics", admin(app.AdminAnalytics))
+	mux.HandleFunc("POST /admin/analytics/ab", admin(app.AdminCreateABTest))
+	mux.HandleFunc("POST /admin/analytics/ab/{id}/finish", admin(app.AdminFinishABTest))
 	mux.HandleFunc("GET /admin/media", admin(app.MediaLibrary))
 	mux.HandleFunc("POST /admin/media", admin(app.UploadMedia))
 	mux.HandleFunc("POST /admin/media/{id}/alt", admin(app.UpdateMediaAlt))
@@ -141,7 +145,7 @@ func New(app *controllers.App) http.Handler {
 
 	static := http.StripPrefix("/static/", web.StaticHandler())
 	uploads := http.StripPrefix("/uploads/", uploadsHandler(app.Cfg.UploadDir))
-	return app.MonitoringMiddleware(securityHeaders(app, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	return app.MonitoringMiddleware(app.AnalyticsMiddleware(securityHeaders(app, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		isInstall := r.URL.Path == "/install" || strings.HasPrefix(r.URL.Path, "/install/")
 		// Belum terinstall: semua route (kecuali installer, aset statis,
 		// healthz) diarahkan ke wizard seperti wp-install WordPress.
@@ -175,7 +179,7 @@ func New(app *controllers.App) http.Handler {
 			// middleware sendiri mengecualikan admin/install/API/login.
 			app.PublicMiddleware(mux).ServeHTTP(w, r)
 		}
-	})))
+	}))))
 }
 
 func securityHeaders(app *controllers.App, next http.Handler) http.Handler {

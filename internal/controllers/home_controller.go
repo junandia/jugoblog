@@ -319,6 +319,26 @@ func (a *App) ShowPostLang(lang string) http.HandlerFunc {
 			a.serverError(w, "artikel", err)
 			return
 		}
+		// A/B test berjalan: varian deterministik tanpa cookie.
+		if test, ok := a.Store.RunningABTest(r.Context(), post.ID); ok && post.Type == "post" {
+			salt := time.Now().In(models.Jakarta).Format("2006-01-02")
+			vh := models.VisitorHash(clientIP(r), r.UserAgent(), salt)
+			variant := models.ABVariant(test.ID, vh)
+			a.Store.RecordABEvent(r.Context(), test.ID, variant, "impression", vh)
+			if variant == "a" {
+				post.Title = test.TitleA
+				if test.ImageA != "" {
+					post.FeaturedImageURL = test.ImageA
+					post.FeaturedImageWebPURL = ""
+				}
+			} else {
+				post.Title = test.TitleB
+				if test.ImageB != "" {
+					post.FeaturedImageURL = test.ImageB
+					post.FeaturedImageWebPURL = ""
+				}
+			}
+		}
 		title := post.MetaTitle
 		if title == "" {
 			title = post.Title + " — " + a.Cfg.SiteTitle

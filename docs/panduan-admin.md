@@ -317,3 +317,7 @@ deteksi down. Detail lengkap: [Monitoring & Alert](monitoring.md).
 ## Komentar dan anti-spam
 
 Artikel menerima komentar dan balasan satu tingkat. Menu **Komentar** untuk moderasi (setujui/tahan/spam/sampah/hapus), mengaktifkan/mematikan komentar, dan memilih moderasi sebelum terbit. Anti-spam lokal memakai honeypot, batas 5 komentar per 10 menit per alamat IP (IP disimpan sebagai hash), dan skor heuristik tautan/kata spam; skor tinggi masuk Spam. Email komentator tidak ditampilkan publik.
+
+## Analytics internal dan A/B test
+
+Menu **Analytics / A-B** menampilkan pageview dan pengunjung unik agregat 30 hari serta halaman teratas. Tidak ada cookie tracking dan IP mentah tidak disimpan: pengunjung di-hash dengan garam harian, bot dikecualikan. A/B test judul/thumbnail membagi pengunjung 50/50 secara deterministik tanpa cookie, mencatat tampil/klik per varian, dan pemenang yang dipilih admin diterapkan sebagai judul artikel.

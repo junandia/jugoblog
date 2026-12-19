@@ -89,6 +89,8 @@ footer{color:var(--muted);border-top:1px solid var(--line);padding:16px 20px;fon
 <ul><li>Password admin unik dan kuat; jangan pakai ulang password layanan lain.</li><li>Aktifkan 2FA untuk akun admin dan simpan kode pemulihannya di tempat aman.</li><li>Jangan bagikan token API di chat/dokumen; simpan di password manager.</li><li>Environment uji (staging) selalu noindex; jangan jadikan tempat menulis konten situs publik.</li></ul>
 <h2 id="komentar-dan-anti-spam">Komentar dan anti-spam</h2>
 <p>Artikel menerima komentar dan balasan satu tingkat. Menu <strong>Komentar</strong> untuk moderasi (setujui/tahan/spam/sampah/hapus), mengaktifkan/mematikan komentar, dan memilih moderasi sebelum terbit. Anti-spam lokal memakai honeypot, batas 5 komentar per 10 menit per alamat IP (IP disimpan sebagai hash), dan skor heuristik tautan/kata spam; skor tinggi masuk Spam. Email komentator tidak ditampilkan publik.</p>
+<h2 id="analytics-internal-dan-a-b-test">Analytics internal dan A/B test</h2>
+<p>Menu <strong>Analytics / A-B</strong> menampilkan pageview dan pengunjung unik agregat 30 hari serta halaman teratas. Tidak ada cookie tracking dan IP mentah tidak disimpan: pengunjung di-hash dengan garam harian, bot dikecualikan. A/B test judul/thumbnail membagi pengunjung 50/50 secara deterministik tanpa cookie, mencatat tampil/klik per varian, dan pemenang yang dipilih admin diterapkan sebagai judul artikel.</p>
 </main>
 </div>
 <footer>JuGoBlog · MIT License · Dokumentasi offline hasil generate dari Markdown (scripts/build-docs-html.py)</footer>

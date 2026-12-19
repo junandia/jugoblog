@@ -362,3 +362,7 @@ detection. Full details: [Monitoring & Alerts](monitoring.md).
 ## Comments and anti-spam
 
 Posts accept comments and one level of replies. Use **Comments** in the admin to moderate (approve/hold/spam/trash/delete), enable or disable comments, and choose pre-moderation. Local anti-spam uses a honeypot, a limit of 5 comments per 10 minutes per IP address (IPs are stored hashed), and a link/spam-word heuristic score; high scores go to Spam. Commenter email addresses are never shown publicly.
+
+## Internal analytics and A/B tests
+
+**Analytics / A-B** shows aggregate 30-day pageviews, unique visitors, and top pages. There are no tracking cookies and raw IPs are not stored: visitors are hashed with a daily salt and bots are excluded. Title/thumbnail A/B tests split visitors 50/50 deterministically without cookies, record impressions/clicks per variant, and the winner chosen by the admin is applied as the post title.
