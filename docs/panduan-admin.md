@@ -329,3 +329,7 @@ Form newsletter di footer memakai double opt-in: pelanggan baru berstatus pendin
 ## Tema dan multi-site
 
 Menu **Tema / Multi-site**: pilih tema bawaan (berita, minimal, gelap, majalah) dan warna aksen tanpa mengubah kode inti; pratinjau tema hanya untuk admin login lewat tautan pratinjau. Multi-site: arahkan host tambahan ke binary yang sama, daftarkan host beserta judul/tema sendiri, lalu tugaskan artikel ke situs itu — situs tambahan hanya menampilkan artikel yang ditugaskan, situs utama menampilkan semua.
+
+## Membership, paywall, kupon
+
+Halaman landing `/membership` untuk daftar/masuk member dan berlangganan paket. Menu **Membership** mengatur paket, kupon diskon, paywall per artikel (paragraf gratis untuk non-member), order, dan member. Pembayaran memakai tautan gateway milikmu (template `{order}`/`{amount}`) dengan callback webhook bertanda tangan HMAC, atau ditandai lunas manual oleh admin; tanpa pengaturan pembayaran order tetap pending dan tidak diklaim lunas.

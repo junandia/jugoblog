@@ -208,7 +208,7 @@ func (a *App) absURL(path string) string {
 var reservedSlugs = map[string]bool{
 	"kategori": true, "tag": true, "author": true, "admin": true,
 	"static": true, "uploads": true, "healthz": true, "feed": true, "api": true,
-	"newsletter": true, "sitemap.xml": true, "sitemap-images.xml": true, "robots.txt": true, "ads.txt": true,
+	"newsletter": true, "membership": true, "sitemap.xml": true, "sitemap-images.xml": true, "robots.txt": true, "ads.txt": true,
 	"wp-admin": true, "wp-login.php": true, "cari": true, "install": true, "en": true,
 }
 
@@ -407,6 +407,7 @@ func (a *App) ShowPostLang(lang string) http.HandlerFunc {
 				p.SwitchEN = enPost.URLPath()
 			}
 		}
+		a.applyPaywall(r, &post)
 		// Daftar Isi otomatis: anchor id unik ke h2/h3; kotak TOC hanya
 		// tampil bila heading >= 3. Artikel dummy (paragraf tanpa
 		// ContentHTML) tidak punya TOC.

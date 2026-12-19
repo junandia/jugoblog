@@ -1,0 +1,50 @@
+{{define "content"}}
+{{if not .HasPay}}<div class="alert alert-warning">Pembayaran belum diatur: isi template tautan pembayaran dan secret webhook di bawah (atau env PAYMENT_URL_TEMPLATE / PAYMENT_WEBHOOK_SECRET). Order tetap tercatat pending dan bisa ditandai lunas manual.</div>{{end}}
+<div class="card"><div class="card-header"><h3 class="card-title">Pengaturan Pembayaran</h3></div><div class="card-body">
+<form method="post" action="/admin/membership/payment"><input type="hidden" name="csrf" value="{{.CSRF}}">
+<div class="form-row"><div class="form-group col-md-8"><label>Template tautan pembayaran</label>
+<input name="payment_url_template" class="form-control" placeholder="https://gateway.example/pay?order={order}&amount={amount}"></div>
+<div class="form-group col-md-4"><label>Secret webhook callback</label>
+<input name="payment_webhook_secret" type="password" class="form-control" placeholder="kosong = tidak diubah"></div></div>
+<button class="btn btn-primary">Simpan</button>
+<span class="text-muted">Callback: POST /membership/webhook JSON {"order_id":1,"status":"paid"} + header X-JuGoBlog-Signature HMAC-SHA256.</span></form></div></div>
+
+<div class="card"><div class="card-header"><h3 class="card-title">Paket</h3></div><div class="card-body">
+<form method="post" action="/admin/membership/plans" class="mb-3"><input type="hidden" name="csrf" value="{{.CSRF}}">
+<div class="form-row"><div class="form-group col-md-2"><label>Slug</label><input name="slug" required class="form-control"></div>
+<div class="form-group col-md-3"><label>Nama</label><input name="name" required class="form-control"></div>
+<div class="form-group col-md-2"><label>Harga Rp</label><input name="price" type="number" min="0" class="form-control"></div>
+<div class="form-group col-md-2"><label>Hari</label><input name="days" type="number" min="1" value="30" class="form-control"></div>
+<div class="form-group col-md-3"><label>Deskripsi</label><input name="description" class="form-control"></div></div>
+<label><input type="checkbox" name="active" value="1" checked> Aktif</label> <button class="btn btn-primary">Simpan paket</button></form>
+<table class="table table-sm"><thead><tr><th>Paket</th><th>Harga</th><th>Hari</th><th>Aktif</th></tr></thead><tbody>
+{{range .Plans}}<tr><td>{{.Name}} ({{.Slug}})</td><td>Rp{{.Price}}</td><td>{{.Days}}</td><td>{{.Active}}</td></tr>{{end}}</tbody></table></div></div>
+
+<div class="card"><div class="card-header"><h3 class="card-title">Kupon</h3></div><div class="card-body">
+<form method="post" action="/admin/membership/coupons" class="mb-3"><input type="hidden" name="csrf" value="{{.CSRF}}">
+<div class="form-row"><div class="form-group col-md-3"><label>Kode</label><input name="code" required class="form-control"></div>
+<div class="form-group col-md-2"><label>Diskon %</label><input name="percent" type="number" min="1" max="100" class="form-control"></div>
+<div class="form-group col-md-2"><label>Maks pakai</label><input name="max_uses" type="number" min="0" value="0" class="form-control"></div>
+<div class="form-group col-md-3"><label>Kedaluwarsa</label><input name="expires_at" type="datetime-local" class="form-control"></div></div>
+<label><input type="checkbox" name="active" value="1" checked> Aktif</label> <button class="btn btn-primary">Simpan kupon</button></form>
+<table class="table table-sm"><thead><tr><th>Kode</th><th>Diskon</th><th>Terpakai</th><th>Aktif</th></tr></thead><tbody>
+{{range .Coupons}}<tr><td>{{.Code}}</td><td>{{.Percent}}%</td><td>{{.Used}}{{if .MaxUses}}/{{.MaxUses}}{{end}}</td><td>{{.Active}}</td></tr>{{else}}<tr><td colspan="4">Belum ada kupon.</td></tr>{{end}}</tbody></table></div></div>
+
+<div class="card"><div class="card-header"><h3 class="card-title">Paywall Artikel</h3></div><div class="card-body">
+<form method="post" action="/admin/membership/paywall"><input type="hidden" name="csrf" value="{{.CSRF}}">
+<div class="form-row"><div class="form-group col-md-6"><label>Artikel</label><select name="post_id" class="form-control">{{range .Posts}}<option value="{{.ID}}">{{.Title}}</option>{{end}}</select></div>
+<div class="form-group col-md-3"><label>Paragraf gratis</label><input name="free_paragraphs" type="number" min="0" value="2" class="form-control"></div>
+<div class="form-group col-md-3"><label><input type="checkbox" name="enabled" value="1" checked> Paywall aktif</label><br><button class="btn btn-primary">Simpan</button></div></div></form>
+</div></div>
+
+<div class="card"><div class="card-header"><h3 class="card-title">Order</h3></div><div class="card-body table-responsive">
+<table class="table table-sm"><thead><tr><th>#</th><th>Member</th><th>Paket</th><th>Kupon</th><th>Jumlah</th><th>Status</th><th>Aksi</th></tr></thead><tbody>
+{{range .Orders}}<tr><td>{{.ID}}</td><td>{{.Email}}</td><td>{{.PlanSlug}}</td><td>{{.CouponCode}}</td><td>Rp{{.Amount}}</td><td>{{.Status}}</td>
+<td>{{if eq .Status "pending"}}<form method="post" action="/admin/membership/orders/{{.ID}}/paid"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="btn btn-xs btn-success">Tandai lunas</button></form>{{end}}</td></tr>
+{{else}}<tr><td colspan="7">Belum ada order.</td></tr>{{end}}</tbody></table></div></div>
+
+<div class="card"><div class="card-header"><h3 class="card-title">Member</h3></div><div class="card-body table-responsive">
+<table class="table table-sm"><thead><tr><th>Email</th><th>Nama</th><th>Paket</th><th>Aktif sampai</th></tr></thead><tbody>
+{{range .Members}}<tr><td>{{.Email}}</td><td>{{.Name}}</td><td>{{.Plan}}</td><td>{{tanggalWaktu .ActiveUntil}}</td></tr>{{else}}<tr><td colspan="4">Belum ada member.</td></tr>{{end}}
+</tbody></table></div></div>
+{{end}}

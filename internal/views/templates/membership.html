@@ -1,0 +1,28 @@
+{{define "content"}}
+<section class="membership-landing">
+<h1>Membership {{.SiteTitle}}</h1>
+<p>{{.SiteDescription}} Berlangganan untuk membaca artikel premium selengkapnya dan mendukung blog ini.</p>
+{{if .OrderID}}<div class="flash"><p>Order #{{.OrderID}} sebesar Rp{{.Amount}} menunggu pembayaran.</p>
+{{if .PayURL}}<p><a class="btn-primary" href="{{.PayURL}}" rel="noopener">Bayar sekarang</a></p>
+{{else}}<p>Tautan pembayaran belum diatur admin. Hubungi admin untuk menyelesaikan pembayaran order ini.</p>{{end}}</div>{{end}}
+{{if .Member}}<p>Masuk sebagai <strong>{{.Member.Email}}</strong>{{if .Member.Plan}} — paket {{.Member.Plan}}{{end}}{{if .Member.ActiveUntil}} sampai {{tanggalWaktu .Member.ActiveUntil}}{{end}}.</p>
+<form method="post" action="/membership/logout"><input type="hidden" name="csrf" value="{{.CSRF}}"><button type="submit">Keluar</button></form>
+{{else}}
+<div class="auth-grid">
+<form method="post" action="/membership/register"><input type="hidden" name="csrf" value="{{.CSRF}}">
+<h2>Daftar</h2><p><input name="name" placeholder="Nama"></p><p><input name="email" type="email" required placeholder="Email"></p>
+<p><input name="password" type="password" required minlength="8" placeholder="Password (min 8)"></p><button type="submit">Daftar</button></form>
+<form method="post" action="/membership/login"><input type="hidden" name="csrf" value="{{.CSRF}}">
+<h2>Masuk</h2><p><input name="email" type="email" required placeholder="Email"></p>
+<p><input name="password" type="password" required placeholder="Password"></p><button type="submit">Masuk</button></form>
+</div>{{end}}
+<div class="card-grid card-grid-3">
+{{range .Plans}}<article class="card"><div class="card-body"><h3>{{.Name}}</h3>
+<p class="price">Rp{{.Price}} / {{.Days}} hari</p><p>{{.Description}}</p>
+<form method="post" action="/membership/checkout"><input type="hidden" name="csrf" value="{{$.CSRF}}">
+<input type="hidden" name="plan" value="{{.Slug}}">
+<p><input name="coupon" placeholder="Kode kupon (opsional)"></p>
+<button class="btn-primary" type="submit">Berlangganan</button></form></div></article>
+{{else}}<p>Belum ada paket aktif.</p>{{end}}
+</div></section>
+{{end}}

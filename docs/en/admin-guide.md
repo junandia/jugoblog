@@ -374,3 +374,7 @@ The footer newsletter form uses double opt-in: new subscribers stay pending unti
 ## Themes and multi-site
 
 **Tema / Multi-site** (Themes / Multi-site): pick a built-in theme (berita/news, minimal, gelap/dark, majalah/magazine) and accent colour without touching core code; theme preview links work only for signed-in admins. Multi-site: point an extra host at the same binary, register the host with its own title/theme, then assign posts to it — extra sites only show assigned posts, the main site shows everything.
+
+## Membership, paywall, coupons
+
+The `/membership` landing page handles member sign-up/sign-in and plan subscriptions. **Membership** in the admin manages plans, discount coupons, per-post paywalls (free paragraphs for non-members), orders, and members. Payment uses your own gateway link (`{order}`/`{amount}` template) with an HMAC-signed webhook callback, or manual paid marking by an admin; without payment settings orders stay pending and are never claimed paid.
