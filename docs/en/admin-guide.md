@@ -373,7 +373,9 @@ The footer newsletter form uses double opt-in: new subscribers stay pending unti
 
 ## Themes and multi-site
 
-**Tema / Multi-site** (Themes / Multi-site): pick a built-in theme (berita/news, minimal, gelap/dark, majalah/magazine) and accent colour without touching core code; theme preview links work only for signed-in admins. Multi-site: point an extra host at the same binary, register the host with its own title/theme, then assign posts to it — extra sites only show assigned posts, the main site shows everything.
+**Tema / Multi-site** (Themes / Multi-site): pick a built-in theme (berita/news, minimal, gelap/dark, majalah/magazine) and accent colour without touching core code; changes apply to the frontend immediately (page cache is cleared automatically), and theme preview links work only for signed-in admins.
+
+**Editor CSS & HTML** menu (admin only, WordPress-Customizer style): **Additional CSS** is applied after the theme CSS (50 KB max; `@import`, external `url()`, `expression()`, and `javascript:` are rejected for safety), plus **custom HTML** after the header, before the footer, and before `</body>` with `{{site_title}}`, `{{site_description}}`, `{{year}}`, `{{lang}}`, and `{{home_url}}` placeholders. HTML is sanitized with the same allowlist as post content — scripts and event handlers do not pass. Includes preview without saving, reset to defaults, history of the last 5 CSS versions, and audit logging of every change. Multi-site: point an extra host at the same binary, register the host with its own title/theme, then assign posts to it — extra sites only show assigned posts, the main site shows everything.
 
 ## Membership, paywall, coupons
 

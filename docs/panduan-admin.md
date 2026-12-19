@@ -328,7 +328,9 @@ Form newsletter di footer memakai double opt-in: pelanggan baru berstatus pendin
 
 ## Tema dan multi-site
 
-Menu **Tema / Multi-site**: pilih tema bawaan (berita, minimal, gelap, majalah) dan warna aksen tanpa mengubah kode inti; pratinjau tema hanya untuk admin login lewat tautan pratinjau. Multi-site: arahkan host tambahan ke binary yang sama, daftarkan host beserta judul/tema sendiri, lalu tugaskan artikel ke situs itu — situs tambahan hanya menampilkan artikel yang ditugaskan, situs utama menampilkan semua.
+Menu **Tema / Multi-site**: pilih tema bawaan (berita, minimal, gelap, majalah) dan warna aksen tanpa mengubah kode inti; perubahan langsung terapan di frontend (cache dibersihkan otomatis), pratinjau tema hanya untuk admin login lewat tautan pratinjau.
+
+Menu **Editor CSS & HTML** (khusus admin, ala WordPress Customizer): **CSS Tambahan** diterapkan setelah CSS tema (maksimal 50 KB; `@import`, `url()` eksternal, `expression()`, dan `javascript:` ditolak demi keamanan), plus **HTML kustom** setelah header, sebelum footer, dan sebelum `</body>` dengan placeholder `{{site_title}}`, `{{site_description}}`, `{{year}}`, `{{lang}}`, `{{home_url}}`. HTML disanitasi allowlist yang sama dengan isi artikel — script dan event handler tidak lolos. Ada pratinjau tanpa simpan, reset ke bawaan, riwayat 5 versi CSS sebelumnya, dan semua perubahan masuk audit log. Multi-site: arahkan host tambahan ke binary yang sama, daftarkan host beserta judul/tema sendiri, lalu tugaskan artikel ke situs itu — situs tambahan hanya menampilkan artikel yang ditugaskan, situs utama menampilkan semua.
 
 ## Membership, paywall, kupon
 

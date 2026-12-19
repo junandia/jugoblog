@@ -24,7 +24,8 @@
 {{range .JSONLD}}<script type="application/ld+json">{{.}}</script>
 {{end}}<link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/static/icon.svg">
-<link rel="stylesheet" href="/static/css/app.css">
+<link rel="stylesheet" href="/static/css/app.css?v={{.Version}}">
+{{if .CustomCSS}}<style id="jugoblog-custom-css">{{.CustomCSS}}</style>{{end}}
 </head>
 <body class="theme-{{if .Theme}}{{.Theme}}{{else}}berita{{end}}"{{if .Accent}} style="--teal:{{.Accent}}"{{end}}>
 <div class="topbar">
@@ -57,12 +58,14 @@
   </nav>
 </header>
 
+{{if .CustomHeader}}<div class="custom-header">{{.CustomHeader}}</div>{{end}}
 <main class="container main">
 {{if .Flash}}<p class="flash" role="status">{{.Flash}}</p>{{end}}
 {{if .Error}}<p class="error" role="alert">{{.Error}}</p>{{end}}
 {{template "content" .}}
 </main>
 
+{{if .CustomFooter}}<div class="custom-footer">{{.CustomFooter}}</div>{{end}}
 <footer class="site-footer">
   <div class="container footer-grid">
     <div>
@@ -93,6 +96,7 @@
   </div>
   <div class="footer-bottom"><div class="container">© {{.Year}} {{.SiteTitle}} — {{.SiteDescription}}.</div></div>
 </footer>
+{{if .CustomBodyEnd}}<div class="custom-body-end">{{.CustomBodyEnd}}</div>{{end}}
 <script src="/static/js/app.js" defer></script>
 </body>
 </html>

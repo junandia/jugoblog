@@ -99,6 +99,7 @@ func New() (*Views, error) {
 		"admin_analytics":   "admin_layout",
 		"admin_newsletter":  "admin_layout",
 		"admin_sites":       "admin_layout",
+		"admin_customize":   "admin_layout",
 		"admin_membership":  "admin_layout",
 		"admin_api":         "admin_layout",
 		"admin_portable":    "admin_layout",

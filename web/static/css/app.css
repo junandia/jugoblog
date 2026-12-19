@@ -249,7 +249,26 @@ img { max-width: 100%; }
 .lang-switch { font-weight: 700; }
 .lang-switch .lang-active { text-decoration: underline; text-underline-offset: 3px; }
 .comments{margin-top:2rem}.comment{border-top:1px solid #e5e7eb;padding:1rem 0}.comment-reply{margin-left:2rem;border-left:3px solid #99f6e4;padding-left:1rem}.comment-form input,.comment-form textarea,.comments input,.comments textarea{width:100%;max-width:640px;padding:.55rem;border:1px solid #cbd5e1;border-radius:.4rem}.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
-body.theme-minimal{--bg:#fff;--shadow:none;font-family:Georgia,serif}body.theme-minimal .masthead,body.theme-minimal .card{box-shadow:none;border:1px solid var(--line)}body.theme-minimal .cat-nav{background:#fff}body.theme-minimal .cat-nav a{color:var(--ink)}
-body.theme-gelap{--bg:#0f172a;--ink:#e2e8f0;--muted:#94a3b8;--line:#334155;--shadow:none}body.theme-gelap .masthead,body.theme-gelap .card,body.theme-gelap .side-box,body.theme-gelap .post{background:#1e293b;color:var(--ink)}body.theme-gelap .logo{color:#f8fafc}
-body.theme-majalah{--radius:2px}body.theme-majalah .logo-text{font-family:Georgia,serif;text-transform:uppercase}body.theme-majalah .card-title{font-family:Georgia,serif;font-size:1.35rem}body.theme-majalah .container{max-width:1320px}
-.paywall{border:1px solid var(--line);background:#fff;padding:1.2rem;border-radius:var(--radius);margin:1rem 0}.auth-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1rem}.membership-landing input{padding:.5rem;border:1px solid var(--line);border-radius:.4rem;width:100%}.price{font-size:1.4rem;font-weight:800}
+/* Tema (kartu #45): tiap tema mengubah variabel + komponen utama agar
+   perbedaan langsung terlihat, bukan hanya radius/font. Aksen admin
+   menimpa --teal lewat style inline di body. */
+body.theme-minimal{--bg:#ffffff;--ink:#111827;--muted:#6b7280;--line:#e5e7eb;--navy:#111827;--navy-2:#374151;--shadow:none;--radius:4px;font-family:Georgia,'Times New Roman',serif}
+body.theme-minimal .topbar{background:#fff;color:#6b7280;border-bottom:1px solid var(--line)}
+body.theme-minimal .topbar-links a{color:#374151}
+body.theme-minimal .masthead{box-shadow:none;border-bottom:2px solid #111827}
+body.theme-minimal .cat-nav{background:#fff;border-bottom:1px solid var(--line)}
+body.theme-minimal .cat-nav a{color:#111827}
+body.theme-minimal .card,body.theme-minimal .side-box,body.theme-minimal .post{box-shadow:none;border:1px solid var(--line);background:#fff}
+body.theme-minimal .site-footer{background:#fff;color:#374151;border-top:2px solid #111827}
+body.theme-gelap{--bg:#0f172a;--ink:#e2e8f0;--muted:#94a3b8;--line:#334155;--navy:#020617;--navy-2:#1e293b;--shadow:none;--radius:10px}
+body.theme-gelap .masthead,body.theme-gelap .card,body.theme-gelap .side-box,body.theme-gelap .post,body.theme-gelap .empty{background:#1e293b;color:var(--ink)}
+body.theme-gelap .logo,body.theme-gelap .card-title a,body.theme-gelap .side-title,body.theme-gelap h1,body.theme-gelap h2,body.theme-gelap h3{color:#f8fafc}
+body.theme-gelap .search-form input{background:#0f172a;color:var(--ink);border-color:var(--line)}
+body.theme-gelap .site-footer{background:#020617}
+body.theme-majalah{--bg:#fdf6ec;--ink:#292524;--muted:#78716c;--line:#e7ddd0;--navy:#7c2d12;--navy-2:#9a3412;--radius:2px;font-family:Georgia,'Times New Roman',serif}
+body.theme-majalah .container{max-width:1320px}
+body.theme-majalah .logo-text{font-family:Georgia,serif;text-transform:uppercase;letter-spacing:3px}
+body.theme-majalah .card-title{font-family:Georgia,serif;font-size:1.4rem;line-height:1.25}
+body.theme-majalah .card,body.theme-majalah .side-box{background:#fffdf8;border:1px solid var(--line)}
+body.theme-majalah .cat-nav{background:linear-gradient(90deg,#7c2d12,#9a3412 60%,var(--teal) 140%)}
+body.theme-majalah .chip{text-transform:uppercase;letter-spacing:.08em}

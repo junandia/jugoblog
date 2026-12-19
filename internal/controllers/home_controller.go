@@ -131,6 +131,10 @@ type Page struct {
 	SwitchEN        string        // tautan pengalih ke versi Inggris
 	Theme           string        // tema frontend: berita/minimal/gelap/majalah
 	Accent          string        // warna aksen #rrggbb (opsional)
+	CustomCSS       template.CSS  // CSS tambahan admin (tersanitasi)
+	CustomHeader    template.HTML // HTML kustom setelah header (tersanitasi)
+	CustomFooter    template.HTML // HTML kustom sebelum footer (tersanitasi)
+	CustomBodyEnd   template.HTML // HTML kustom sebelum </body> (tersanitasi)
 }
 
 // altURL satu tautan hreflang di head.
@@ -183,6 +187,7 @@ func (a *App) pageLang(w http.ResponseWriter, r *http.Request, title, lang strin
 		}
 		p.Accent, _ = a.Store.GetSetting(r.Context(), "theme_accent")
 	}
+	a.loadCustomization(r, &p)
 	if preview := r.URL.Query().Get("theme_preview"); preview != "" && p.User != nil {
 		p.Theme = models.NormalizeTheme(preview)
 	}

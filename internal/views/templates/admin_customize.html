@@ -1,0 +1,27 @@
+{{define "content"}}
+<div class="card"><div class="card-header"><h3 class="card-title">Editor CSS &amp; HTML Kustom (ala WordPress Customizer)</h3></div><div class="card-body">
+<p>Tema aktif: <strong>{{.Theme}}</strong> — ganti tema/aksen di menu <a href="/admin/sites">Tema / Multi-site</a>. CSS tambahan di bawah diterapkan <em>setelah</em> CSS tema, jadi bisa menimpa gaya bawaan. Hanya admin yang bisa mengubah halaman ini; semua perubahan tercatat di audit log dan cache halaman dibersihkan otomatis.</p>
+<form method="post" action="/admin/customize" id="customize-form">
+<input type="hidden" name="csrf" value="{{.CSRF}}">
+<div class="form-group"><label for="custom_css">CSS Tambahan (Additional CSS)</label>
+<textarea id="custom_css" name="custom_css" class="form-control code-editor" rows="14" spellcheck="false" placeholder=".card-title { color: #b91c1c; }">{{.CSS}}</textarea>
+<small class="form-text text-muted">Maksimal 50 KB. Demi keamanan ditolak: <code>@import</code>, <code>url()</code> eksternal, <code>expression()</code>, <code>javascript:</code>, <code>behavior</code>. Contoh: <code>body { background:#fff7ed; } .logo-text{letter-spacing:2px}</code></small></div>
+<div class="form-group"><label for="custom_header_html">HTML Kustom — setelah header</label>
+<textarea id="custom_header_html" name="custom_header_html" class="form-control code-editor" rows="5" spellcheck="false" placeholder="&lt;div class=&quot;container&quot;&gt;Pengumuman…&lt;/div&gt;">{{.HeaderHTML}}</textarea></div>
+<div class="form-group"><label for="custom_footer_html">HTML Kustom — sebelum footer</label>
+<textarea id="custom_footer_html" name="custom_footer_html" class="form-control code-editor" rows="5" spellcheck="false">{{.FooterHTML}}</textarea></div>
+<div class="form-group"><label for="custom_body_end_html">HTML Kustom — sebelum &lt;/body&gt;</label>
+<textarea id="custom_body_end_html" name="custom_body_end_html" class="form-control code-editor" rows="4" spellcheck="false">{{.BodyEndHTML}}</textarea>
+<small class="form-text text-muted">HTML disanitasi allowlist yang sama dengan isi artikel: <strong>script, iframe non-video, dan event handler (onclick dsb.) tidak akan lolos</strong>. Placeholder yang bisa dipakai: <code>{{"{{site_title}}"}}</code>, <code>{{"{{site_description}}"}}</code>, <code>{{"{{year}}"}}</code>, <code>{{"{{lang}}"}}</code>, <code>{{"{{home_url}}"}}</code>.</small></div>
+<button class="btn btn-primary" type="submit">Simpan &amp; terapkan</button>
+<button class="btn btn-outline-secondary" type="submit" formaction="/admin/customize/preview" formtarget="_blank">Pratinjau (tanpa simpan)</button>
+</form>
+<form method="post" action="/admin/customize/reset" class="mt-3" onsubmit="return confirm('Reset CSS dan HTML kustom ke bawaan?')">
+<input type="hidden" name="csrf" value="{{.CSRF}}">
+<button class="btn btn-outline-danger" type="submit">Reset ke bawaan</button></form>
+{{if .History}}<h4 class="mt-4">Riwayat CSS sebelumnya</h4>
+{{range .History}}<details><summary>{{.At}}</summary><pre class="code-editor p-2">{{.CSS}}</pre></details>{{end}}{{end}}
+</div></div>
+<style>.code-editor{font-family:ui-monospace,Consolas,monospace;font-size:.9rem;line-height:1.5;tab-size:2}</style>
+<script>document.querySelectorAll('.code-editor').forEach(function(t){t.addEventListener('keydown',function(e){if(e.key==='Tab'){e.preventDefault();var s=t.selectionStart;t.setRangeText('  ',s,t.selectionEnd,'end');}});});</script>
+{{end}}
