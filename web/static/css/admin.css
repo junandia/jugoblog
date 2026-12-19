@@ -38,7 +38,9 @@
 .editor { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; line-height: 1.55; font-size: .92rem; }
 .admin-thumb { width: 48px; height: 32px; object-fit: cover; border-radius: 4px; display: inline-flex; }
 .admin-thumb-empty { align-items: center; justify-content: center; background: #e2e8f0; color: #94a3b8; }
-.tag-checks { max-height: 220px; overflow-y: auto; }
+.tag-checks { max-height: 220px; overflow-y: auto; padding-right: .35rem; scrollbar-gutter: stable; }
+.form-control-file { max-width: 100%; }
+.card-title { overflow-wrap: break-word; }
 .table td, .table th { vertical-align: middle; }
 
 /* Media library + picker featured image */
@@ -47,7 +49,7 @@
 .media-item img { width: 100%; height: 110px; object-fit: cover; border-radius: 6px; display: block; background: #f1f5f9; }
 .media-name { font-size: .82rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .media-alt-form { display: flex; gap: .35rem; }
-.media-picker { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: .5rem; max-height: 260px; overflow-y: auto; }
+.media-picker { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: .5rem; max-height: 260px; overflow-y: auto; padding-right: .35rem; scrollbar-gutter: stable; }
 .media-pick { border: 2px solid #e2e8f0; border-radius: 8px; padding: .3rem; cursor: pointer; text-align: center; margin: 0; }
 .media-pick img { width: 100%; height: 48px; object-fit: cover; border-radius: 5px; display: block; }
 .media-pick input { margin-bottom: .25rem; }
@@ -55,15 +57,29 @@
 .media-pick-label { display: block; font-size: .72rem; color: #475569; }
 .revision-content img { max-width: 100%; height: auto; }
 
-/* SEO checker editor + saran internal link (kartu #43) */
-.seo-checker { position: sticky; top: 1rem; }
-.seo-score { font-size: 2.2rem; font-weight: 800; line-height: 1; color: var(--junandia-navy); min-width: 3.2rem; text-align: center; }
+/* SEO checker editor + saran internal link (kartu #43).
+   Kartu ini TIDAK sticky: panelnya lebih tinggi dari viewport, sehingga
+   sticky membuat kartu Featured Image/Tag di bawahnya meluncur menimpa
+   panel ini saat halaman di-scroll (laporan screenshot 2026-12-19).
+   Semua panel sidebar editor mengalir normal dengan tinggi otomatis. */
+.seo-checker { position: static; }
+.seo-checker .card-body > .d-flex { min-width: 0; }
+.seo-checker .card-body > .d-flex > .flex-grow-1 { min-width: 0; }
+.seo-score { font-size: 2.2rem; font-weight: 800; line-height: 1; color: var(--junandia-navy); min-width: 3.2rem; text-align: center; flex-shrink: 0; }
 .seo-progress { height: .65rem; margin-bottom: .35rem; }
 .seo-progress .progress-bar { background: var(--junandia-teal); transition: width .3s ease; }
 .seo-progress .progress-bar.seo-low { background: #dc2626; }
 .seo-progress .progress-bar.seo-mid { background: #d97706; }
-.seo-checks { list-style: none; padding: 0; margin: 0 0 1rem; max-height: 420px; overflow-y: auto; }
+/* Daftar cek tampil penuh mengikuti tinggi kartu, bukan kotak scroll
+   sempit yang memotong teks di sidebar. */
+.seo-checks { list-style: none; padding: 0; margin: 0 0 1rem; }
 .seo-check { display: flex; gap: .5rem; padding: .35rem 0; border-bottom: 1px solid #eef2f7; font-size: .88rem; }
+.seo-check > span { min-width: 0; overflow-wrap: break-word; }
+.seo-check .fas { flex-shrink: 0; }
+@media (max-width: 575.98px) {
+  .seo-score { font-size: 1.7rem; min-width: 2.4rem; }
+  .seo-checker .card-body > .d-flex > .flex-grow-1 { margin-left: .75rem !important; }
+}
 .seo-check:last-child { border-bottom: 0; }
 .seo-check .fas { margin-top: .15rem; }
 .seo-pass .fas { color: #0f766e; }
@@ -71,6 +87,6 @@
 .seo-fail .fas { color: #dc2626; }
 .seo-suggestions-title { font-size: 1rem; font-weight: 700; margin-bottom: .35rem; }
 .seo-suggestion { border: 1px solid #e2e8f0; border-radius: 8px; padding: .55rem .65rem; margin-bottom: .5rem; }
-.seo-suggestion-title { font-weight: 600; font-size: .9rem; line-height: 1.35; }
+.seo-suggestion-title { font-weight: 600; font-size: .9rem; line-height: 1.35; overflow-wrap: break-word; }
 .seo-suggestion-url { font-size: .78rem; color: #64748b; word-break: break-all; }
 .seo-suggestion .btn { margin-top: .4rem; }
