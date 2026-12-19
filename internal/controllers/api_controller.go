@@ -36,12 +36,16 @@ type apiPostRequest struct {
 	TranslationOfID int64    `json:"translation_of_id"` // id artikel pasangan bahasa lain
 }
 
-// APICreatePost: POST /api/posts dengan header Authorization: Bearer <token>.
-// Dipakai alur publikasi otomatis terjadwal.
+// APICreatePost: POST /api/posts (dan /api/v1/posts) dengan header
+// Authorization: Bearer <token>. Dipakai alur publikasi otomatis
+// terjadwal. Scope posts:write + RBAC pemilik token ditegakkan sama
+// seperti web UI/MCP (temuan pentest H1 19 Des 2026): token author
+// hanya membuat draft miliknya sendiri, atribusi dari pemilik token;
+// hanya admin/editor (atau token legacy tanpa pemilik) yang bisa
+// publish dan menentukan author_slug.
 func (a *App) APICreatePost(w http.ResponseWriter, r *http.Request) {
-	token := strings.TrimSpace(strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer "))
-	if token == "" || !a.Store.VerifyAPIToken(r.Context(), TokenHash(token)) {
-		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "token tidak valid"})
+	principal, ok := a.requirePrincipal(w, r, "posts:write")
+	if !ok {
 		return
 	}
 	var req apiPostRequest
@@ -67,8 +71,18 @@ func (a *App) APICreatePost(w http.ResponseWriter, r *http.Request) {
 	if post.Type == "" {
 		post.Type = "post"
 	}
+	if post.Type != "post" && post.Type != "page" {
+		writeJSON(w, http.StatusUnprocessableEntity, map[string]string{"error": "type hanya post/page"})
+		return
+	}
 	if post.Status == "" {
 		post.Status = "draft"
+	}
+	switch post.Status {
+	case "draft", "scheduled", "published":
+	default:
+		writeJSON(w, http.StatusUnprocessableEntity, map[string]string{"error": "status hanya draft/scheduled/published"})
+		return
 	}
 	if req.PublishedAt != "" {
 		t, err := parseAPITime(req.PublishedAt)
@@ -78,18 +92,33 @@ func (a *App) APICreatePost(w http.ResponseWriter, r *http.Request) {
 		}
 		post.PublishedAt = t
 	}
-	if post.Status == "scheduled" && post.PublishedAt.IsZero() {
-		writeJSON(w, http.StatusUnprocessableEntity, map[string]string{"error": "scheduled wajib published_at"})
-		return
-	}
-	// Author: by slug, default user pertama (admin).
-	if req.AuthorSlug != "" {
+	// RBAC pemilik token (H1): author selalu draft miliknya sendiri,
+	// author_slug/published/scheduled/page dari request diabaikan.
+	// Admin/editor boleh menentukan author_slug; tanpa itu atribusi
+	// ke pemilik token, dan token legacy tanpa pemilik ke admin
+	// pertama (kompatibilitas token installer lama).
+	if !canManageContent(principal.User) {
+		post.AuthorID = principal.User.ID
+		post.Status = "draft"
+		post.Type = "post"
+		post.PublishedAt = time.Time{}
+		// Pasangan terjemahan hanya boleh artikel yang bisa diakses.
+		if post.TranslationOfID > 0 {
+			target, err := a.Store.GetPostAdmin(r.Context(), post.TranslationOfID)
+			if err != nil || !canAccessPost(principal.User, target) {
+				writeJSON(w, http.StatusForbidden, map[string]string{"error": "artikel bukan milik Anda"})
+				return
+			}
+		}
+	} else if req.AuthorSlug != "" {
 		u, err := a.Store.UserBySlug(r.Context(), req.AuthorSlug)
 		if err != nil {
 			writeJSON(w, http.StatusUnprocessableEntity, map[string]string{"error": "author_slug tidak dikenal"})
 			return
 		}
 		post.AuthorID = u.ID
+	} else if principal.User.ID > 0 {
+		post.AuthorID = principal.User.ID
 	} else if users, err := a.Store.Users(r.Context()); err == nil && len(users) > 0 {
 		post.AuthorID = users[0].ID
 		for _, u := range users {
@@ -98,6 +127,10 @@ func (a *App) APICreatePost(w http.ResponseWriter, r *http.Request) {
 				break
 			}
 		}
+	}
+	if post.Status == "scheduled" && post.PublishedAt.IsZero() {
+		writeJSON(w, http.StatusUnprocessableEntity, map[string]string{"error": "scheduled wajib published_at"})
+		return
 	}
 	if req.CategorySlug != "" {
 		cats, _ := a.Store.Categories(r.Context())
@@ -122,17 +155,20 @@ func (a *App) APICreatePost(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	a.InvalidatePageCache()
-	a.audit(r, models.User{}, "api", "post.create", "post", id, post.Title,
+	a.audit(r, principal.User, "api", "post.create", "post", id, post.Title,
 		"via API token, status: "+post.Status+", slug: "+post.Slug)
 	post.ID = id
+	if saved, err := a.Store.GetPostAdmin(r.Context(), id); err == nil {
+		post = saved
+	}
 	a.EmitWebhook(r.Context(), "post.updated", post)
 	if post.Status == "published" {
-		a.audit(r, models.User{}, "api", "post.publish", "post", id, post.Title, "via API token")
+		a.audit(r, principal.User, "api", "post.publish", "post", id, post.Title, "via API token")
 		a.EmitWebhook(r.Context(), "post.published", post)
 	}
 	writeJSON(w, http.StatusCreated, map[string]any{
 		"id": id, "slug": post.Slug, "status": post.Status, "language": post.Lang(),
-		"url": a.absURL(post.URLPath()),
+		"author": post.AuthorSlug, "url": a.absURL(post.URLPath()),
 	})
 }
 

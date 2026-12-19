@@ -13,17 +13,27 @@ import (
 
 // requireScope memeriksa Bearer token + scope; membalas JSON error.
 func (a *App) requireScope(w http.ResponseWriter, r *http.Request, scope string) bool {
+	_, ok := a.requirePrincipal(w, r, scope)
+	return ok
+}
+
+// requirePrincipal memeriksa Bearer token + scope dan mengembalikan
+// identitas pemilik token. RBAC REST wajib memakai principal ini
+// (temuan pentest H1 19 Des 2026: REST sebelumnya hanya memeriksa
+// scope, sehingga token author bisa publish dan mengubah/menghapus
+// artikel user lain, tidak seperti web UI dan MCP).
+func (a *App) requirePrincipal(w http.ResponseWriter, r *http.Request, scope string) (models.APITokenPrincipal, bool) {
 	token := strings.TrimSpace(strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer "))
-	scopes, ok := a.Store.APITokenScopes(r.Context(), TokenHash(token))
+	principal, ok := a.Store.APITokenPrincipal(r.Context(), TokenHash(token))
 	if token == "" || !ok {
 		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "token tidak valid"})
-		return false
+		return models.APITokenPrincipal{}, false
 	}
-	if !models.HasScope(scopes, scope) {
+	if !models.HasScope(principal.Token.Scopes, scope) {
 		writeJSON(w, http.StatusForbidden, map[string]string{"error": "scope tidak cukup: butuh " + scope})
-		return false
+		return models.APITokenPrincipal{}, false
 	}
-	return true
+	return principal, true
 }
 
 func postJSON(a *App, p models.Post) map[string]any {
@@ -70,19 +80,22 @@ func (a *App) APIv1GetPost(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, map[string]any{"data": postJSON(a, p)})
 }
 func (a *App) APIv1CreatePost(w http.ResponseWriter, r *http.Request) {
-	if !a.requireScope(w, r, "posts:write") {
-		return
-	}
+	// APICreatePost menegakkan scope posts:write + RBAC pemilik token.
 	a.APICreatePost(w, r)
 }
 func (a *App) APIv1UpdatePost(w http.ResponseWriter, r *http.Request) {
-	if !a.requireScope(w, r, "posts:write") {
+	principal, ok := a.requirePrincipal(w, r, "posts:write")
+	if !ok {
 		return
 	}
 	id, _ := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	post, err := a.Store.GetPostAdmin(r.Context(), id)
 	if err != nil {
 		writeJSON(w, 404, map[string]string{"error": "artikel tidak ditemukan"})
+		return
+	}
+	if !canAccessPost(principal.User, post) {
+		writeJSON(w, http.StatusForbidden, map[string]string{"error": "artikel bukan milik Anda"})
 		return
 	}
 	var req apiPostRequest
@@ -100,7 +113,21 @@ func (a *App) APIv1UpdatePost(w http.ResponseWriter, r *http.Request) {
 		post.ContentHTML = req.Content
 	}
 	if req.Status != "" {
-		post.Status = req.Status
+		switch req.Status {
+		case "draft", "scheduled", "published":
+			post.Status = req.Status
+		default:
+			writeJSON(w, 422, map[string]string{"error": "status hanya draft/scheduled/published"})
+			return
+		}
+	}
+	if req.PublishedAt != "" {
+		t, err := parseAPITime(req.PublishedAt)
+		if err != nil {
+			writeJSON(w, 422, map[string]string{"error": "published_at tidak valid"})
+			return
+		}
+		post.PublishedAt = t
 	}
 	if req.MetaTitle != "" {
 		post.MetaTitle = req.MetaTitle
@@ -108,11 +135,32 @@ func (a *App) APIv1UpdatePost(w http.ResponseWriter, r *http.Request) {
 	if req.MetaDescription != "" {
 		post.MetaDescription = req.MetaDescription
 	}
+	if req.FocusKeyword != "" {
+		post.FocusKeyword = req.FocusKeyword
+	}
+	if req.CanonicalURL != "" {
+		post.CanonicalURL = req.CanonicalURL
+	}
+	// RBAC sama dengan web UI/MCP: author hanya artikelnya sendiri
+	// dan selalu draft (tidak bisa publish/schedule/page).
+	if !canManageContent(principal.User) {
+		post.AuthorID = principal.User.ID
+		post.Status = "draft"
+		post.Type = "post"
+	}
+	if post.Status == "scheduled" && post.PublishedAt.IsZero() {
+		writeJSON(w, 422, map[string]string{"error": "scheduled wajib published_at"})
+		return
+	}
+	post.RevisionAuthorID = principal.User.ID
 	if _, err := a.Store.SavePost(r.Context(), post); err != nil {
 		writeJSON(w, 422, map[string]string{"error": err.Error()})
 		return
 	}
 	a.InvalidatePageCache()
+	if saved, err := a.Store.GetPostAdmin(r.Context(), post.ID); err == nil {
+		post = saved
+	}
 	a.EmitWebhook(r.Context(), "post.updated", post)
 	if post.Status == "published" {
 		a.EmitWebhook(r.Context(), "post.published", post)
@@ -120,11 +168,20 @@ func (a *App) APIv1UpdatePost(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, map[string]any{"data": postJSON(a, post)})
 }
 func (a *App) APIv1DeletePost(w http.ResponseWriter, r *http.Request) {
-	if !a.requireScope(w, r, "posts:delete") {
+	principal, ok := a.requirePrincipal(w, r, "posts:delete")
+	if !ok {
 		return
 	}
 	id, _ := strconv.ParseInt(r.PathValue("id"), 10, 64)
-	post, _ := a.Store.GetPostAdmin(r.Context(), id)
+	post, err := a.Store.GetPostAdmin(r.Context(), id)
+	if err != nil {
+		writeJSON(w, 404, map[string]string{"error": "artikel tidak ditemukan"})
+		return
+	}
+	if !canAccessPost(principal.User, post) {
+		writeJSON(w, http.StatusForbidden, map[string]string{"error": "artikel bukan milik Anda"})
+		return
+	}
 	if err := a.Store.DeletePost(r.Context(), id); err != nil {
 		writeJSON(w, 500, map[string]string{"error": "gagal menghapus"})
 		return

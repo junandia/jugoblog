@@ -29,7 +29,7 @@ database only stores the token's SHA-256 hash.
 | `type` | no | `post` (default) or `page` |
 | `status` | no | `draft` (default), `scheduled`, `published` |
 | `published_at` | for scheduled | RFC3339, or `YYYY-MM-DD HH:MM` in WIB (Asia/Jakarta) |
-| `author_slug` | no | Author slug; empty = the first admin |
+| `author_slug` | no | Author slug (admin/editor tokens only); empty = the token owner |
 | `category_slug` | no | Slug of an existing category |
 | `tags` | no | Array of tag names; created if they do not exist yet |
 | `meta_title`, `meta_description`, `focus_keyword`, `canonical_url` | no | SEO fields |
@@ -115,6 +115,8 @@ draft while its Indonesian original is already live.
 ## REST API v1 and webhooks
 
 Create tokens in the admin **API / Webhook** page with `posts:read`, `posts:write`, `posts:delete` scopes (shown once, revocable instantly). Endpoints: `GET /api/v1/posts`, `GET /api/v1/posts/{slug}`, `POST /api/v1/posts`, `PUT /api/v1/posts/{id}`, `DELETE /api/v1/posts/{id}`, `GET /api/v1/categories`, `GET /api/v1/tags` with `Authorization: Bearer TOKEN`. `post.published`/`post.updated`/`post.deleted` webhooks are JSON with an `X-JuGoBlog-Signature: sha256=HMAC` header and up to 5 retries; disabling a webhook stops it instantly, including its queue. External plugins only use this scoped API/webhook surface.
+
+Token RBAC matches the web UI/MCP: a token is bound to its owner. An author token can only create/update/delete its own posts and its posts are always stored as `draft` (`published`/`scheduled`/`page`/`author_slug` in the request are ignored); updating or deleting another user's post is rejected with `403`. Editor/admin tokens manage all users' content and may publish and set `author_slug`. `canonical_url` must be `http`/`https` or a relative path.
 
 ## MCP for AI agents
 

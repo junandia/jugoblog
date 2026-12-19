@@ -26,7 +26,7 @@ menyimpan hash SHA-256 token.
 | `type` | tidak | `post` (default) atau `page` |
 | `status` | tidak | `draft` (default), `scheduled`, `published` |
 | `published_at` | untuk scheduled | RFC3339 atau `YYYY-MM-DD HH:MM` WIB |
-| `author_slug` | tidak | Slug author; kosong = admin pertama |
+| `author_slug` | tidak | Slug author (hanya token admin/editor); kosong = pemilik token |
 | `category_slug` | tidak | Slug kategori yang sudah ada |
 | `tags` | tidak | Array nama tag; dibuat bila belum ada |
 | `meta_title`, `meta_description`, `focus_keyword`, `canonical_url` | tidak | Field SEO |
@@ -75,6 +75,8 @@ atau API.
 ## REST API v1 dan webhook
 
 Token dibuat di admin **API / Webhook** dengan scope `posts:read`, `posts:write`, `posts:delete` (token tampil sekali, bisa dicabut seketika). Endpoint: `GET /api/v1/posts`, `GET /api/v1/posts/{slug}`, `POST /api/v1/posts`, `PUT /api/v1/posts/{id}`, `DELETE /api/v1/posts/{id}`, `GET /api/v1/categories`, `GET /api/v1/tags` dengan `Authorization: Bearer TOKEN`. Webhook `post.published`/`post.updated`/`post.deleted` dikirim JSON dengan header `X-JuGoBlog-Signature: sha256=HMAC` dan retry maks 5x; webhook yang dimatikan berhenti seketika termasuk antreannya. Plugin eksternal hanya lewat API/webhook berizin terbatas ini.
+
+RBAC token sama dengan web UI/MCP: token terikat user pemiliknya. Token author hanya bisa membuat/mengubah/menghapus artikel miliknya sendiri dan artikelnya selalu tersimpan sebagai `draft` (permintaan `published`/`scheduled`/`page`/`author_slug` diabaikan); mengubah atau menghapus artikel user lain ditolak `403`. Token editor/admin mengelola konten semua user dan boleh publish serta menentukan `author_slug`. `canonical_url` hanya boleh `http`/`https` atau path relatif.
 
 ## MCP untuk agent AI
 
