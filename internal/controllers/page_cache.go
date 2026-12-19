@@ -27,6 +27,7 @@ import (
 	"encoding/hex"
 	"log"
 	"net/http"
+	"regexp"
 	"strconv"
 	"strings"
 	"sync"
@@ -228,11 +229,25 @@ func ifNoneMatch(r *http.Request, etag string) bool {
 	return false
 }
 
+const csrfPlaceholder = "__JB_CSRF_TOKEN__"
+
+var csrfFieldRe = regexp.MustCompile(`(name="csrf" value=")[^"]+(")`)
+
 func writeCached(w http.ResponseWriter, r *http.Request, e pageCacheEntry, cacheState string, age time.Duration) {
 	h := w.Header()
 	h.Set("Content-Type", e.contentType)
 	h.Set("ETag", e.etag)
 	h.Set("Cache-Control", pageCacheControl)
+	body := e.body
+	if bytes.Contains(body, []byte(csrfPlaceholder)) {
+		// Form publik (komentar/newsletter): token per pengunjung
+		// disuntikkan saat penyajian; HTML ter-cache menyimpan
+		// placeholder. Shared cache/CDN tidak boleh menyimpan
+		// token orang lain, jadi header dibuat private.
+		token := ensureCSRF(w, r)
+		body = bytes.ReplaceAll(body, []byte(csrfPlaceholder), []byte(token))
+		h.Set("Cache-Control", "private, no-cache")
+	}
 	h.Set("X-Cache", cacheState)
 	if age > 0 {
 		h.Set("Age", strconv.Itoa(int(age.Seconds())))
@@ -241,10 +256,10 @@ func writeCached(w http.ResponseWriter, r *http.Request, e pageCacheEntry, cache
 		w.WriteHeader(http.StatusNotModified)
 		return
 	}
-	h.Set("Content-Length", strconv.Itoa(len(e.body)))
+	h.Set("Content-Length", strconv.Itoa(len(body)))
 	w.WriteHeader(e.status)
 	if r.Method != http.MethodHead {
-		_, _ = w.Write(e.body)
+		_, _ = w.Write(body)
 	}
 }
 
@@ -367,6 +382,7 @@ func (a *App) PublicMiddleware(next http.Handler) http.Handler {
 			}
 			return
 		}
+		body = csrfFieldRe.ReplaceAll(body, []byte("${1}"+csrfPlaceholder+"${2}"))
 		entry := pageCacheEntry{
 			status: rec.status, contentType: contentType,
 			body: append([]byte(nil), body...), etag: etagFor(body),
