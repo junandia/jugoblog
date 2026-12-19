@@ -82,8 +82,16 @@ Sudah ada di kode:
   kode terpisah) dan **audit log** (`/admin/audit`, khusus admin: filter
   aksi, pencarian, paginasi) yang mencatat login, artikel, media,
   kategori/tag, keamanan akun, dan sistem.
-- **SEO per artikel** — meta title, meta description, frasa kunci, OG
-  image, canonical; ter-render di `<head>`.
+- **SEO per artikel + SEO checker editor** — meta title, meta
+  description, frasa kunci, OG image, canonical; ter-render di
+  `<head>`. Panel SEO Checker di editor memberi skor 0-100 live
+  (standar Junandia: 800-1000 kata, meta 120-160, heading rapi,
+  FAQ, alt text, featured image, internal link, slug pendek,
+  keterbacaan; saran saja, tidak memblokir simpan) plus saran
+  internal link relevan (kategori/tag/full-text, hanya artikel
+  terbit) dengan tombol sisip/salin; skor dihitung ulang
+  server-side lewat endpoint admin `POST /admin/seo-check`
+  (wajib login + CSRF).
 - **Sitemap, robots, ads, RSS** — `/sitemap.xml` dari artikel published,
   `/robots.txt`, `/ads.txt`, dan `/feed/`.
 - **Pencarian full-text, artikel terkait, daftar isi** — `/cari/`

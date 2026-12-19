@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/junandia/jugoblog/internal/models"
+	"github.com/junandia/jugoblog/internal/seocheck"
 	"github.com/junandia/jugoblog/internal/views"
 )
 
@@ -58,6 +59,8 @@ func TestRenderSemuaTemplateAdmin(t *testing.T) {
 			PublishedAtInput string
 			Media            []models.Media
 			Revisions        []models.PostRevision
+			SEO              seocheck.Result
+			SiteHost         string
 		}{b, post, []models.User{*user}, b.Categories,
 			[]models.Tag{{ID: 2, Slug: "go", Name: "Go"}},
 			map[int64]bool{2: true}, "2026-12-17T20:00",
@@ -66,7 +69,8 @@ func TestRenderSemuaTemplateAdmin(t *testing.T) {
 				AltText: "Gambar uji"}},
 			[]models.PostRevision{{ID: 5, PostID: 7, Title: "Judul Lama",
 				Status: "published", AuthorName: "Admin Junandia",
-				CreatedAt: time.Date(2026, 12, 17, 19, 0, 0, 0, time.UTC)}}},
+				CreatedAt: time.Date(2026, 12, 17, 19, 0, 0, 0, time.UTC)}},
+			seocheck.Analyze(seocheck.Input{Title: post.Title}), "junandia.my.id"},
 		"admin_media": struct {
 			base
 			Media []models.Media
@@ -123,6 +127,9 @@ func TestRenderSemuaTemplateAdmin(t *testing.T) {
 		}
 		if page != "login" && !strings.Contains(body, "main-sidebar") {
 			t.Errorf("render %s tidak ada sidebar AdminLTE", page)
+		}
+		if page == "admin_post_form" && !strings.Contains(body, `id="seo-panel"`) {
+			t.Errorf("editor tidak memuat panel SEO checker")
 		}
 	}
 }

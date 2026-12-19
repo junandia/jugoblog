@@ -63,6 +63,7 @@ func New(app *controllers.App) http.Handler {
 	mux.HandleFunc("POST /admin/posts/{id}/delete", admin(app.DeletePost))
 	mux.HandleFunc("GET /admin/posts/{id}/revisions/{revID}", admin(app.ViewRevision))
 	mux.HandleFunc("POST /admin/posts/{id}/revisions/{revID}/restore", admin(app.RestoreRevision))
+	mux.HandleFunc("POST /admin/seo-check", admin(app.SEOCheck))
 	mux.HandleFunc("GET /admin/media", admin(app.MediaLibrary))
 	mux.HandleFunc("POST /admin/media", admin(app.UploadMedia))
 	mux.HandleFunc("POST /admin/media/{id}/alt", admin(app.UpdateMediaAlt))

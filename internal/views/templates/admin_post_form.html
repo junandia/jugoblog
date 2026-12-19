@@ -125,6 +125,31 @@
         </div>
       </div>
 
+      <div class="card card-outline card-junandia seo-checker" id="seo-panel" data-post-id="{{.Post.ID}}" data-site-host="{{.SiteHost}}">
+        <div class="card-header"><h3 class="card-title"><i class="fas fa-chart-line mr-1"></i>SEO Checker</h3></div>
+        <div class="card-body">
+          <div class="d-flex align-items-center mb-2">
+            <div class="seo-score" id="seo-score">{{.SEO.Score}}</div>
+            <div class="flex-grow-1 ml-3">
+              <div class="progress seo-progress"><div class="progress-bar" id="seo-score-bar" role="progressbar" style="width: {{.SEO.Score}}%" aria-valuenow="{{.SEO.Score}}" aria-valuemin="0" aria-valuemax="100"></div></div>
+              <small class="text-muted">Skor standar Junandia (800&ndash;1000 kata, meta, heading, internal link). Saran saja, tidak memblokir simpan.</small>
+            </div>
+          </div>
+          <ul class="seo-checks" id="seo-checks">
+            {{range .SEO.Checks}}
+            <li class="seo-check seo-{{.Status}}">
+              <i class="fas {{if eq .Status "pass"}}fa-check-circle{{else if eq .Status "warn"}}fa-exclamation-circle{{else}}fa-times-circle{{end}}"></i>
+              <span><strong>{{.Label}}</strong> <span class="text-muted">({{.Points}}/{{.Max}})</span><br><small class="text-muted">{{.Detail}}</small></span>
+            </li>
+            {{end}}
+          </ul>
+          <h4 class="seo-suggestions-title"><i class="fas fa-link mr-1"></i>Saran Internal Link</h4>
+          <p class="text-muted small mb-2">Artikel terbit relevan (kategori/tag/judul mirip). Sisipkan ke posisi kursor di konten, atau salin URL-nya.</p>
+          <div id="seo-suggestions"><p class="text-muted small mb-0">Memuat saran&hellip;</p></div>
+          <noscript><p class="text-muted small mt-2">Aktifkan JavaScript untuk skor live dan saran internal link.</p></noscript>
+        </div>
+      </div>
+
       <div class="card card-outline card-junandia">
         <div class="card-header"><h3 class="card-title"><i class="fas fa-image mr-1"></i>Featured Image</h3></div>
         <div class="card-body">

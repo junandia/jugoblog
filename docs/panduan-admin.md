@@ -91,6 +91,21 @@ OG image, dan canonical URL. Semuanya ter-render di `<head>` halaman
 artikel. Sitemap (`/sitemap.xml`), robots, ads.txt, dan RSS (`/feed/`)
 dibangkitkan otomatis dari artikel terbit.
 
+Panel **SEO Checker** di sisi editor memberi skor 0-100 yang berubah
+live saat mengetik, mengikuti standar artikel Junandia: frasa kunci di
+judul/slug/meta/awal konten, panjang judul SEO (30-60 karakter), meta
+description 120-160 karakter, jumlah kata 800-1000, heading H2/H3 rapi,
+bagian FAQ bila cocok, alt text gambar, featured image, minimal 2
+internal link, tautan keluar, slug pendek, dan keterbacaan sederhana
+(rata-rata panjang kalimat/paragraf). Tiap cek berstatus lolos, saran
+perbaikan, atau perlu diperbaiki — skor hanya saran dan tidak pernah
+memblokir simpan/terbit. Di bawahnya ada **Saran Internal Link**:
+artikel terbit lain yang relevan (kategori/tag sama, judul/frasa kunci
+mirip) lengkap dengan alasan relevansinya; klik **Sisipkan** untuk
+menautkannya di posisi kursor konten (teks terblok dipakai sebagai
+anchor), atau **Salin URL** untuk menempel manual. Artikel sendiri dan
+draft tidak pernah disarankan.
+
 Structured data JSON-LD juga otomatis, tanpa isian tambahan: artikel
 mendapat `BlogPosting` + breadcrumb (judul, deskripsi, featured image,
 tanggal terbit/ubah, author, kategori, tag), beranda `WebSite` +

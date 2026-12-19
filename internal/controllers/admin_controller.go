@@ -18,6 +18,7 @@ import (
 
 	"github.com/junandia/jugoblog/internal/imaging"
 	"github.com/junandia/jugoblog/internal/models"
+	"github.com/junandia/jugoblog/internal/seocheck"
 )
 
 type loginData struct{ Page }
@@ -151,6 +152,8 @@ type postFormData struct {
 	PublishedAtInput string
 	Media            []models.Media        // picker featured image
 	Revisions        []models.PostRevision // daftar revisi (edit saja)
+	SEO              seocheck.Result       // skor awal panel SEO checker
+	SiteHost         string                // host situs sendiri untuk checker JS
 }
 
 func (a *App) renderPostForm(w http.ResponseWriter, r *http.Request, post models.Post, errMsg string, status int) {
@@ -177,6 +180,7 @@ func (a *App) renderPostForm(w http.ResponseWriter, r *http.Request, post models
 		Page: p, Post: post, Users: users, Categories: cats, Tags: tags,
 		SelectedTags: selected, PublishedAtInput: input,
 		Media: media, Revisions: revisions,
+		SEO: seocheck.Analyze(a.seoInputFromPost(post)), SiteHost: a.siteHost(),
 	}, status)
 }
 

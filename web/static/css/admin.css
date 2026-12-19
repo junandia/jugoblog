@@ -54,3 +54,23 @@
 .media-pick:has(input:checked) { border-color: var(--junandia-teal); background: #f0fdfa; }
 .media-pick-label { display: block; font-size: .72rem; color: #475569; }
 .revision-content img { max-width: 100%; height: auto; }
+
+/* SEO checker editor + saran internal link (kartu #43) */
+.seo-checker { position: sticky; top: 1rem; }
+.seo-score { font-size: 2.2rem; font-weight: 800; line-height: 1; color: var(--junandia-navy); min-width: 3.2rem; text-align: center; }
+.seo-progress { height: .65rem; margin-bottom: .35rem; }
+.seo-progress .progress-bar { background: var(--junandia-teal); transition: width .3s ease; }
+.seo-progress .progress-bar.seo-low { background: #dc2626; }
+.seo-progress .progress-bar.seo-mid { background: #d97706; }
+.seo-checks { list-style: none; padding: 0; margin: 0 0 1rem; max-height: 420px; overflow-y: auto; }
+.seo-check { display: flex; gap: .5rem; padding: .35rem 0; border-bottom: 1px solid #eef2f7; font-size: .88rem; }
+.seo-check:last-child { border-bottom: 0; }
+.seo-check .fas { margin-top: .15rem; }
+.seo-pass .fas { color: #0f766e; }
+.seo-warn .fas { color: #d97706; }
+.seo-fail .fas { color: #dc2626; }
+.seo-suggestions-title { font-size: 1rem; font-weight: 700; margin-bottom: .35rem; }
+.seo-suggestion { border: 1px solid #e2e8f0; border-radius: 8px; padding: .55rem .65rem; margin-bottom: .5rem; }
+.seo-suggestion-title { font-weight: 600; font-size: .9rem; line-height: 1.35; }
+.seo-suggestion-url { font-size: .78rem; color: #64748b; word-break: break-all; }
+.seo-suggestion .btn { margin-top: .4rem; }
