@@ -48,7 +48,7 @@
           <input name="alt_text" class="form-control form-control-sm" value="{{.AltText}}" placeholder="Alt text" aria-label="Alt text {{.FileName}}">
           <button type="submit" class="btn btn-sm btn-outline-secondary" title="Simpan alt text"><i class="fas fa-save"></i></button>
         </form>
-        <form method="post" action="/admin/media/{{.ID}}/delete" onsubmit="return confirm('Hapus media ini? File original, WebP, dan thumbnail ikut terhapus, dan featured image artikel yang memakainya dilepas.');">
+        <form method="post" action="/admin/media/{{.ID}}/delete" data-confirm="Hapus media ini? File original, WebP, dan thumbnail ikut terhapus, dan featured image artikel yang memakainya dilepas.">
           <input type="hidden" name="csrf" value="{{$.CSRF}}">
           <button type="submit" class="btn btn-sm btn-outline-danger btn-block"><i class="fas fa-trash mr-1"></i>Hapus</button>
         </form>

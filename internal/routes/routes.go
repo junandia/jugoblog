@@ -4,6 +4,8 @@ package routes
 
 import (
 	"net/http"
+	"os"
+	"path"
 	"path/filepath"
 	"strings"
 
@@ -117,8 +119,7 @@ func New(app *controllers.App) http.Handler {
 	mux.HandleFunc("GET /", app.NotFound)
 
 	static := http.StripPrefix("/static/", web.StaticHandler())
-	uploads := http.StripPrefix("/uploads/",
-		http.FileServer(http.Dir(filepath.Clean(app.Cfg.UploadDir))))
+	uploads := http.StripPrefix("/uploads/", uploadsHandler(app.Cfg.UploadDir))
 	return app.MonitoringMiddleware(securityHeaders(app, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		isInstall := r.URL.Path == "/install" || strings.HasPrefix(r.URL.Path, "/install/")
 		// Belum terinstall: semua route (kecuali installer, aset statis,
@@ -162,8 +163,14 @@ func securityHeaders(app *controllers.App, next http.Handler) http.Handler {
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("X-Frame-Options", "SAMEORIGIN")
 		h.Set("Referrer-Policy", "strict-origin-when-cross-origin")
+		// script-src tanpa 'unsafe-inline' (temuan pentest L2 19 Des
+		// 2026): semua JS JuGoBlog ada di /static/js, handler inline
+		// sudah diganti data-confirm. style-src masih 'unsafe-inline'
+		// karena template admin/installer memakai atribut style;
+		// itu tidak bisa menjalankan script di browser modern.
+		// frame-src hanya embed video yang juga diizinkan sanitizer.
 		h.Set("Content-Security-Policy",
-			"default-src 'self'; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'")
+			"default-src 'self'; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'; script-src 'self'; frame-src https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com; object-src 'none'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'")
 		if r.TLS != nil || strings.EqualFold(r.Header.Get("X-Forwarded-Proto"), "https") {
 			h.Set("Strict-Transport-Security", "max-age=31536000")
 		}
@@ -171,5 +178,38 @@ func securityHeaders(app *controllers.App, next http.Handler) http.Handler {
 			h.Set("X-Robots-Tag", "noindex, nofollow")
 		}
 		next.ServeHTTP(w, r)
+	})
+}
+
+// uploadsHandler menyajikan file media upload tanpa directory listing
+// (temuan pentest L1 19 Des 2026: /uploads/ dan subfolder tahun/bulan
+// sebelumnya menampilkan daftar file). Hanya file biasa di dalam
+// UploadDir yang disajikan; direktori, traversal, dan method selain
+// GET/HEAD dijawab 404/405. CSP sandbox memastikan file upload yang
+// dibuka langsung tidak bisa menjalankan script di origin situs.
+func uploadsHandler(dir string) http.Handler {
+	root := filepath.Clean(dir)
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet && r.Method != http.MethodHead {
+			http.Error(w, "method tidak diizinkan", http.StatusMethodNotAllowed)
+			return
+		}
+		rel := strings.TrimPrefix(path.Clean("/"+r.URL.Path), "/")
+		if rel == "" || rel == "." {
+			http.NotFound(w, r)
+			return
+		}
+		full := filepath.Join(root, filepath.FromSlash(rel))
+		if full != root && !strings.HasPrefix(full, root+string(filepath.Separator)) {
+			http.NotFound(w, r)
+			return
+		}
+		info, err := os.Stat(full)
+		if err != nil || !info.Mode().IsRegular() {
+			http.NotFound(w, r)
+			return
+		}
+		w.Header().Set("Content-Security-Policy", "default-src 'none'; sandbox")
+		http.ServeFile(w, r, full)
 	})
 }

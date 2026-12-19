@@ -115,7 +115,7 @@
         jadi noindex <strong>dipaksa aktif</strong> dan tidak bisa dimatikan dari halaman ini. Ini pengaman agar
         staging tidak pernah terindeks. Toggle di bawah hanya berpengaruh di environment non-staging.</div>
         {{end}}
-        <form method="post" action="/admin/monitoring/noindex" onsubmit="return confirm('Ubah pengaturan noindex? Ini memengaruhi apakah mesin pencari boleh mengindeks situs.')">
+        <form method="post" action="/admin/monitoring/noindex" data-confirm="Ubah pengaturan noindex? Ini memengaruhi apakah mesin pencari boleh mengindeks situs.">
           <input type="hidden" name="csrf" value="{{.CSRF}}">
           <div class="form-group">
             <div class="custom-control custom-checkbox">

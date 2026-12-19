@@ -17,7 +17,7 @@
           memverifikasi sha256-nya, membuat backup database + binary lama, lalu memasang binary baru dan
           restart. Bila binary baru gagal start/health check, JuGoBlog otomatis rollback ke versi lama.
           Syarat: folder binary bisa ditulis user aplikasi.</p>
-          <form method="post" action="/admin/system/upgrade" onsubmit="return confirm('Upgrade ke v{{.LatestVersion}} sekarang? Server akan restart sebentar.')">
+          <form method="post" action="/admin/system/upgrade" data-confirm="Upgrade ke v{{.LatestVersion}} sekarang? Server akan restart sebentar.">
             <input type="hidden" name="csrf" value="{{.CSRF}}">
             <div class="form-group">
               <div class="custom-control custom-checkbox">
@@ -72,7 +72,7 @@
           akan dihapus dan situs kembali ke wizard instalasi dari nol, seperti install pertama kali.
           Backup database otomatis dibuat dulu di folder data server; bila backup gagal, reinstall dibatalkan.
         </div>
-        <form method="post" action="/admin/system/reinstall" onsubmit="return confirm('Yakin reinstall bersih? Semua data situs akan dihapus setelah backup otomatis.')">
+        <form method="post" action="/admin/system/reinstall" data-confirm="Yakin reinstall bersih? Semua data situs akan dihapus setelah backup otomatis.">
           <input type="hidden" name="csrf" value="{{.CSRF}}">
           <div class="form-group">
             <label for="confirm">Ketik <code>REINSTALL</code> untuk konfirmasi</label>
@@ -135,12 +135,12 @@
           <button class="btn btn-info" type="submit"><i class="fas fa-save mr-1"></i>Simpan Pengaturan Terjemahan</button>
         </form>
         {{if and .Translate.HasDeepLKey (not .Translate.DeepLFromEnv)}}
-        <form method="post" action="/admin/system/translate/delete-key" class="d-inline" onsubmit="return confirm('Hapus API key DeepL tersimpan?')">
+        <form method="post" action="/admin/system/translate/delete-key" class="d-inline" data-confirm="Hapus API key DeepL tersimpan?">
           <input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="which" value="deepl">
           <button class="btn btn-outline-danger btn-sm mt-2" type="submit">Hapus key DeepL</button>
         </form>{{end}}
         {{if and .Translate.HasGoogleKey (not .Translate.GoogleFromEnv)}}
-        <form method="post" action="/admin/system/translate/delete-key" class="d-inline" onsubmit="return confirm('Hapus API key Google tersimpan?')">
+        <form method="post" action="/admin/system/translate/delete-key" class="d-inline" data-confirm="Hapus API key Google tersimpan?">
           <input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="which" value="google">
           <button class="btn btn-outline-danger btn-sm mt-2" type="submit">Hapus key Google</button>
         </form>{{end}}

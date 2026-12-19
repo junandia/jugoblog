@@ -131,8 +131,24 @@ func TestSecurityHeaders(t *testing.T) {
 	if rec.Header().Get("X-Content-Type-Options") != "nosniff" {
 		t.Error("header X-Content-Type-Options hilang")
 	}
-	if rec.Header().Get("Content-Security-Policy") == "" {
+	csp := rec.Header().Get("Content-Security-Policy")
+	if csp == "" {
 		t.Error("header CSP hilang")
+	}
+	// Temuan pentest L2: script tidak boleh lagi 'unsafe-inline'.
+	if !strings.Contains(csp, "script-src 'self';") ||
+		strings.Contains(csp, "script-src 'self' 'unsafe-inline'") {
+		t.Errorf("CSP script-src masih longgar: %s", csp)
+	}
+	// Temuan pentest L1: direktori static/uploads tidak di-listing.
+	h := testMux(t)
+	for _, path := range []string{"/static/", "/static/js/", "/uploads/", "/uploads/2026/"} {
+		if rec := get(t, h, path); rec.Code != http.StatusNotFound {
+			t.Errorf("GET %s status %d, mau 404 (tanpa directory listing)", path, rec.Code)
+		}
+	}
+	if rec := get(t, h, "/static/js/app.js"); rec.Code != http.StatusOK {
+		t.Errorf("GET file static status %d, mau 200", rec.Code)
 	}
 }
 

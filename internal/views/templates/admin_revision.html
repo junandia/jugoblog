@@ -21,7 +21,7 @@
     <div class="card-tools">
       <span class="badge {{statusClass .Revision.Status}}">{{statusLabel .Revision.Status}}</span>
       <form method="post" action="/admin/posts/{{.Post.ID}}/revisions/{{.Revision.ID}}/restore" class="d-inline"
-            onsubmit="return confirm('Pulihkan artikel ke revisi ini? Keadaan saat ini tersimpan sebagai revisi baru.');">
+            data-confirm="Pulihkan artikel ke revisi ini? Keadaan saat ini tersimpan sebagai revisi baru.">
         <input type="hidden" name="csrf" value="{{.CSRF}}">
         <button type="submit" class="btn btn-sm btn-junandia"><i class="fas fa-undo mr-1"></i>Restore Revisi Ini</button>
       </form>

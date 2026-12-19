@@ -9,6 +9,8 @@ import (
 	"regexp"
 	"strings"
 	"time"
+
+	"github.com/junandia/jugoblog/internal/htmlsanitize"
 )
 
 // ErrNoDB dikembalikan operasi yang butuh database saat aplikasi jalan
@@ -334,10 +336,15 @@ func (s *Store) GetPostAdmin(ctx context.Context, id int64) (Post, error) {
 }
 
 // SavePost insert (ID=0) atau update artikel + relasi tag-nya.
+// Isi HTML selalu disanitasi allowlist di sini (temuan pentest A1
+// 19 Des 2026) supaya semua jalur tulis — editor admin, API token,
+// auto-translate, impor WordPress — tidak bisa menyimpan stored XSS,
+// siapa pun penulisnya (admin maupun author).
 func (s *Store) SavePost(ctx context.Context, p Post) (int64, error) {
 	if err := s.requireDB(); err != nil {
 		return 0, err
 	}
+	p.ContentHTML = htmlsanitize.Clean(p.ContentHTML)
 	if p.Slug == "" {
 		p.Slug = Slugify(p.Title)
 	}

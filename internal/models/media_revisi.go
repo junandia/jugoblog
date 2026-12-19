@@ -4,6 +4,8 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+
+	"github.com/junandia/jugoblog/internal/htmlsanitize"
 )
 
 // MaxRevisions adalah jumlah revisi terakhir yang disimpan per artikel.
@@ -209,6 +211,9 @@ func (s *Store) RestoreRevision(ctx context.Context, postID, revID, editorID int
 	if err := snapshotRevisionTx(ctx, tx, postID, editorID); err != nil {
 		return err
 	}
+	// Revisi lama bisa berisi HTML sebelum sanitasi A1 ada; bersihkan
+	// lagi saat restore supaya payload lama tidak hidup kembali.
+	rev.ContentHTML = htmlsanitize.Clean(rev.ContentHTML)
 	res, err := tx.ExecContext(ctx, `UPDATE posts SET title=?, excerpt=?,
 		content=?, status=?, meta_title=?, meta_description=?,
 		focus_keyword=?, canonical_url=?, featured_image_id=?, category_id=?
