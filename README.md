@@ -20,7 +20,7 @@ sama persis** (`/{slug}/`), struktur kategori/tag/author tetap sama, dan SEO
 yang sudah terbangun tidak hilang di tengah jalan. Konten yang sudah ada
 bisa dimigrasi dari WordPress lewat importer bawaan.
 
-> **Versi saat ini: v1.0.1.** Binary resmi tersedia di
+> **Versi saat ini: v1.1.0.** Binary resmi tersedia di
 > [GitHub Releases](https://github.com/junandia/jugoblog/releases), dan paket
 > launcher resmi sudah terbit di
 > [npm `jugoblog`](https://www.npmjs.com/package/jugoblog) dan
@@ -301,7 +301,7 @@ method controller, lalu daftarkan URL-nya di `internal/routes/`.
 
 ## Versi
 
-Versi saat ini **1.0.1** (file `VERSION`; build release menanam versi
+Versi saat ini **1.1.0** (file `VERSION`; build release menanam versi
 lewat ldflags). Binary release tersedia di
 [GitHub Releases](https://github.com/junandia/jugoblog/releases),
 paket launcher di [npm](https://www.npmjs.com/package/jugoblog) dan
