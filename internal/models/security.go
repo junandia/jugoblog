@@ -294,18 +294,23 @@ func (s *Store) UserByID(ctx context.Context, id int64) (User, error) {
 		return User{}, err
 	}
 	var u User
-	var enabledAt sql.NullTime
+	var enabledAt, lastLogin sql.NullTime
+	var active int
 	err := s.DB.QueryRowContext(ctx,
 		`SELECT id, username, email, password_hash, display_name, slug,
-		        COALESCE(bio,''), role, totp_enabled_at
+		        COALESCE(bio,''), role, totp_enabled_at, is_active, last_login_at
 		 FROM users WHERE id=?`, id).
 		Scan(&u.ID, &u.Username, &u.Email, &u.PasswordHash, &u.DisplayName,
-			&u.Slug, &u.Bio, &u.Role, &enabledAt)
+			&u.Slug, &u.Bio, &u.Role, &enabledAt, &active, &lastLogin)
 	if errors.Is(err, sql.ErrNoRows) {
 		return User{}, ErrPostNotFound
 	}
+	u.IsActive = active != 0
 	if enabledAt.Valid {
 		u.TOTPEnabledAt = enabledAt.Time
+	}
+	if lastLogin.Valid {
+		u.LastLoginAt = lastLogin.Time
 	}
 	return u, err
 }

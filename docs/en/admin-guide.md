@@ -24,8 +24,9 @@ you must log in again from the start.
 The dashboard shows article statistics (total, published, draft,
 scheduled), category/tag/user counts, and the latest articles. From
 the sidebar: Dashboard, Articles, Media Library, Categories & Tags,
-Redirect Manager, Monitoring / Alert, Audit Log, System / Update,
-Profile & Security, and a view-site link (some menus are admin-only).
+Users & Roles, Redirect Manager, Monitoring / Alert, Audit Log,
+System / Update, Profile & Security, and a view-site link (some menus
+are admin/editor-only; see the role matrix under Users & Roles).
 
 ## Managing articles
 
@@ -187,12 +188,58 @@ is carried over as the title/caption.
 
 ## Categories, tags, authors
 
-The **Categories & Tags** menu: add/delete categories and tags. The
-author is chosen per article in the form; author accounts are created
-by the operator (seed CLI) — the admin panel does not provide user
-CRUD yet. The author slug determines the archive URL
-`/author/{slug}/`, categories `/kategori/{slug}/`, tags
-`/tag/{slug}/`.
+The **Categories & Tags** menu (admin/editor): add/delete categories
+and tags. The author is chosen per article in the form; user accounts
+are managed in the **Users & Roles** menu (admin-only, next section).
+The author slug determines the archive URL `/author/{slug}/`,
+categories `/kategori/{slug}/`, tags `/tag/{slug}/`.
+
+## Users & Roles
+
+The **Users & Roles** menu (`/admin/users`, admin-only) lists every
+user — username, display name, email, role, active/inactive status,
+2FA status, article count, and last login — plus an **Add User** form
+(username, name, email, role, password of at least 10 characters).
+Click **Edit** to change name/email/bio/role/active status, **reset
+the password** (all of that user's sessions are deleted at once), or
+**delete the user**. Username and slug cannot be changed, so author
+URLs stay stable. Passwords are stored as bcrypt hashes and are never
+shown again.
+
+Server-enforced safeguards:
+
+- You cannot delete, demote, or deactivate your own account.
+- The last active admin cannot be deleted, demoted, or deactivated —
+  promote another admin first.
+- Deleting a user who still has articles requires choosing who the
+  articles are reassigned to; the articles themselves are kept.
+  Revisions, media, and audit entries of the deleted user become
+  anonymous.
+- An **inactive** user cannot log in, and existing sessions stop
+  working immediately (sessions are deleted on deactivation).
+- Every add/edit/password-reset/delete action is written to the
+  Audit Log.
+
+Permission matrix per role (enforced server-side, not just by hiding
+menus):
+
+| Capability | Admin | Editor | Author |
+|---|---|---|---|
+| Dashboard & article list | all articles | all articles | own articles only |
+| Create/edit/delete articles | all, may publish & schedule | all, may publish & schedule | own only, always draft |
+| Auto-translate & revisions | all articles | all articles | own articles only |
+| Media Library | all media | all media | own uploads only |
+| Categories & tags | yes | yes | no (existing tags may be picked) |
+| Redirect Manager | yes | no | no |
+| Monitoring / Alert | yes | no | no |
+| System / Update / Translation | yes | no | no |
+| Users & Roles | yes | no | no |
+| Audit Log | yes | no | no |
+| Own profile & 2FA | yes | yes | yes |
+
+An author who tries to open a menu, article, or media item outside
+their rights gets a **403**, and a publish/schedule status forced
+through the form is still saved as a draft under their own name.
 
 ## Redirect Manager
 

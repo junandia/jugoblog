@@ -378,7 +378,8 @@ func (a *App) Login2FA(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	user, err := a.Store.UserByID(r.Context(), ch.UserID)
-	if err != nil {
+	if err != nil || !user.IsActive {
+		_ = a.Store.DeleteLoginChallenge(r.Context(), hash)
 		a.clearChallengeCookie(w, r)
 		http.Redirect(w, r, "/admin/login", http.StatusSeeOther)
 		return
@@ -437,6 +438,9 @@ func (a *App) Login2FA(w http.ResponseWriter, r *http.Request) {
 // createSession membuat sesi penuh + cookie (dipakai login biasa dan
 // login 2FA setelah kode lolos).
 func (a *App) createSession(w http.ResponseWriter, r *http.Request, user models.User) error {
+	// Login berhasil (password saja atau setelah 2FA): catat waktu
+	// login terakhir untuk daftar Pengguna & Role. Best-effort.
+	_ = a.Store.TouchLastLogin(r.Context(), user.ID, time.Now().In(models.Jakarta))
 	sessionID := randomHex(32)
 	expires := time.Now().In(models.Jakarta).Add(7 * 24 * time.Hour)
 	if err := a.Store.CreateSession(r.Context(), sessionID, user.ID, expires); err != nil {

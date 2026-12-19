@@ -52,10 +52,11 @@
           <li class="nav-item"><a href="/admin/posts" class="nav-link{{if eq .Active "posts"}} active{{end}}"><i class="nav-icon fas fa-newspaper"></i><p>Artikel &amp; Halaman</p></a></li>
           <li class="nav-item"><a href="/admin/posts/new" class="nav-link"><i class="nav-icon fas fa-pen"></i><p>Artikel Baru</p></a></li>
           <li class="nav-item"><a href="/admin/media" class="nav-link{{if eq .Active "media"}} active{{end}}"><i class="nav-icon fas fa-images"></i><p>Media Library</p></a></li>
-          <li class="nav-item"><a href="/admin/taxonomy" class="nav-link{{if eq .Active "taxonomy"}} active{{end}}"><i class="nav-icon fas fa-folder-open"></i><p>Kategori / Tag / Author</p></a></li>
-          <li class="nav-item"><a href="/admin/redirects" class="nav-link{{if eq .Active "redirects"}} active{{end}}"><i class="nav-icon fas fa-random"></i><p>Redirect Manager</p></a></li>
-          <li class="nav-item"><a href="/admin/monitoring" class="nav-link{{if eq .Active "monitoring"}} active{{end}}"><i class="nav-icon fas fa-heartbeat"></i><p>Monitoring / Alert</p></a></li>
-          <li class="nav-item"><a href="/admin/system" class="nav-link{{if eq .Active "system"}} active{{end}}"><i class="nav-icon fas fa-cogs"></i><p>Sistem / Update</p></a></li>
+          {{if and .User (or (eq .User.Role "admin") (eq .User.Role "editor"))}}<li class="nav-item"><a href="/admin/taxonomy" class="nav-link{{if eq .Active "taxonomy"}} active{{end}}"><i class="nav-icon fas fa-folder-open"></i><p>Kategori / Tag</p></a></li>{{end}}
+          {{if and .User (eq .User.Role "admin")}}<li class="nav-item"><a href="/admin/users" class="nav-link{{if eq .Active "users"}} active{{end}}"><i class="nav-icon fas fa-users-cog"></i><p>Pengguna &amp; Role</p></a></li>{{end}}
+          {{if and .User (eq .User.Role "admin")}}<li class="nav-item"><a href="/admin/redirects" class="nav-link{{if eq .Active "redirects"}} active{{end}}"><i class="nav-icon fas fa-random"></i><p>Redirect Manager</p></a></li>{{end}}
+          {{if and .User (eq .User.Role "admin")}}<li class="nav-item"><a href="/admin/monitoring" class="nav-link{{if eq .Active "monitoring"}} active{{end}}"><i class="nav-icon fas fa-heartbeat"></i><p>Monitoring / Alert</p></a></li>{{end}}
+          {{if and .User (eq .User.Role "admin")}}<li class="nav-item"><a href="/admin/system" class="nav-link{{if eq .Active "system"}} active{{end}}"><i class="nav-icon fas fa-cogs"></i><p>Sistem / Update</p></a></li>{{end}}
           <li class="nav-item"><a href="/admin/profile" class="nav-link{{if eq .Active "profile"}} active{{end}}"><i class="nav-icon fas fa-user-shield"></i><p>Profil &amp; Keamanan</p></a></li>
           {{if and .User (eq .User.Role "admin")}}<li class="nav-item"><a href="/admin/audit" class="nav-link{{if eq .Active "audit"}} active{{end}}"><i class="nav-icon fas fa-list-alt"></i><p>Audit Log</p></a></li>{{end}}
           <li class="nav-header">SITUS</li>

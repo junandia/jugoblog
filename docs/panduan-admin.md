@@ -19,9 +19,10 @@ kode benar; kode salah maksimal 5 kali lalu harus login ulang dari awal.
 
 Dashboard menampilkan statistik artikel (total, terbit, draft, terjadwal),
 jumlah kategori/tag/user, dan artikel terbaru. Dari sidebar: Dashboard,
-Artikel, Media Library, Kategori & Tag, Redirect Manager, Monitoring /
-Alert, Audit Log, Sistem / Update, Profil & Keamanan, dan tautan lihat
-situs (sebagian menu khusus admin).
+Artikel, Media Library, Kategori & Tag, Pengguna & Role, Redirect Manager,
+Monitoring / Alert, Audit Log, Sistem / Update, Profil & Keamanan, dan
+tautan lihat situs (sebagian menu khusus admin/editor; lihat matriks role
+di bagian Pengguna & Role).
 
 ## Mengelola artikel
 
@@ -157,10 +158,55 @@ text gambar supaya ikut terbawa sebagai title/caption.
 
 ## Kategori, tag, author
 
-Menu **Kategori & Tag**: tambah/hapus kategori dan tag. Author dipilih per
-artikel di form; akun author dibuat operator (seed CLI) — panel admin saat
-ini belum menyediakan CRUD user. Slug author menentukan URL arsip
-`/author/{slug}/`, kategori `/kategori/{slug}/`, tag `/tag/{slug}/`.
+Menu **Kategori & Tag** (admin/editor): tambah/hapus kategori dan tag.
+Author dipilih per artikel di form; akun pengguna dikelola di menu
+**Pengguna & Role** (khusus admin, lihat bagian berikutnya). Slug author
+menentukan URL arsip `/author/{slug}/`, kategori `/kategori/{slug}/`, tag
+`/tag/{slug}/`.
+
+## Pengguna & Role
+
+Menu **Pengguna & Role** (`/admin/users`, hanya admin) berisi daftar semua
+pengguna — username, nama tampil, email, role, status aktif/nonaktif,
+status 2FA, jumlah artikel, dan terakhir login — plus form **Tambah
+Pengguna** (username, nama, email, role, password minimal 10 karakter).
+Klik **Edit** untuk mengubah nama/email/bio/role/status aktif, **reset
+password** (semua sesi user itu langsung dihapus), atau **hapus pengguna**.
+Username dan slug tidak bisa diubah agar URL author tetap stabil. Password
+disimpan sebagai hash bcrypt dan tidak pernah ditampilkan lagi.
+
+Pengaman yang ditegakkan server:
+
+- Akun sendiri tidak bisa dihapus, diturunkan role-nya, atau dinonaktifkan.
+- Admin aktif terakhir tidak bisa dihapus, diturunkan role-nya, atau
+  dinonaktifkan — angkat admin lain dulu.
+- Menghapus user yang masih punya artikel wajib memilih pengguna penerima
+  pengalihan artikel; artikel tidak ikut terhapus. Revisi, media, dan
+  audit log user yang dihapus menjadi anonim.
+- User **nonaktif** tidak bisa login dan sesi lamanya langsung tidak
+  berlaku (sesi dihapus saat dinonaktifkan).
+- Semua aksi tambah/edit/reset password/hapus pengguna masuk Audit Log.
+
+Matriks izin per role (ditegakkan server-side, bukan hanya menu
+disembunyikan):
+
+| Kemampuan | Admin | Editor | Author |
+|---|---|---|---|
+| Dashboard & daftar artikel | semua artikel | semua artikel | hanya artikel sendiri |
+| Buat/edit/hapus artikel | semua, boleh publish & jadwal | semua, boleh publish & jadwal | hanya milik sendiri, selalu draft |
+| Auto-translate & revisi | semua artikel | semua artikel | hanya artikel sendiri |
+| Media Library | semua media | semua media | hanya upload sendiri |
+| Kategori & tag | ya | ya | tidak (tag yang sudah ada boleh dipilih) |
+| Redirect Manager | ya | tidak | tidak |
+| Monitoring / Alert | ya | tidak | tidak |
+| Sistem / Update / Terjemahan | ya | tidak | tidak |
+| Pengguna & Role | ya | tidak | tidak |
+| Audit Log | ya | tidak | tidak |
+| Profil & 2FA sendiri | ya | ya | ya |
+
+Author yang mencoba membuka menu atau artikel/media di luar haknya
+mendapat **403**, dan status publish/jadwal yang dipaksakan lewat form
+tetap disimpan sebagai draft atas nama dirinya sendiri.
 
 ## Redirect Manager
 

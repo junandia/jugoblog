@@ -19,7 +19,17 @@ type mediaData struct {
 
 // MediaLibrary halaman /admin/media: daftar gambar + upload baru.
 func (a *App) MediaLibrary(w http.ResponseWriter, r *http.Request) {
+	user, _ := a.currentUser(r)
 	media, err := a.Store.ListMedia(r.Context(), 200)
+	if err == nil && !canManageContent(user) {
+		own := media[:0]
+		for _, m := range media {
+			if m.UploadedBy == user.ID {
+				own = append(own, m)
+			}
+		}
+		media = own
+	}
 	if err != nil {
 		a.serverError(w, "media library", err)
 		return
@@ -48,6 +58,15 @@ func (a *App) UploadMedia(w http.ResponseWriter, r *http.Request) {
 		page.Active = "media"
 		page.Error = err.Error()
 		media, _ := a.Store.ListMedia(r.Context(), 200)
+		if user, ok := a.currentUser(r); ok && !canManageContent(user) {
+			own := media[:0]
+			for _, m := range media {
+				if m.UploadedBy == user.ID {
+					own = append(own, m)
+				}
+			}
+			media = own
+		}
 		a.render(w, "admin_media", mediaData{Page: page, Media: media},
 			http.StatusUnprocessableEntity)
 		return
@@ -59,6 +78,12 @@ func (a *App) UploadMedia(w http.ResponseWriter, r *http.Request) {
 // UpdateMediaAlt edit alt text inline dari media library.
 func (a *App) UpdateMediaAlt(w http.ResponseWriter, r *http.Request) {
 	id, _ := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	if media, err := a.Store.GetMedia(r.Context(), id); err == nil {
+		if user, ok := a.currentUser(r); !ok || !canAccessMedia(user, media) {
+			forbid(w)
+			return
+		}
+	}
 	alt := strings.TrimSpace(r.FormValue("alt_text"))
 	if err := a.Store.UpdateMediaAlt(r.Context(), id, alt); err != nil {
 		a.serverError(w, "edit alt media", err)
@@ -86,6 +111,10 @@ func (a *App) DeleteMedia(w http.ResponseWriter, r *http.Request) {
 	}
 	if err != nil {
 		a.serverError(w, "hapus media", err)
+		return
+	}
+	if user, ok := a.currentUser(r); !ok || !canAccessMedia(user, media) {
+		forbid(w)
 		return
 	}
 	if err := a.Store.DeleteMedia(r.Context(), id); err != nil {
@@ -133,6 +162,10 @@ func (a *App) ViewRevision(w http.ResponseWriter, r *http.Request) {
 		a.NotFound(w, r)
 		return
 	}
+	if user, ok := a.currentUser(r); !ok || !canAccessPost(user, post) {
+		forbid(w)
+		return
+	}
 	rev, err := a.Store.GetRevision(r.Context(), postID, revID)
 	if err != nil {
 		a.NotFound(w, r)
@@ -152,6 +185,10 @@ func (a *App) RestoreRevision(w http.ResponseWriter, r *http.Request) {
 	postID, _ := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	revID, _ := strconv.ParseInt(r.PathValue("revID"), 10, 64)
 	user, _ := a.currentUser(r)
+	if !canManageContent(user) {
+		forbid(w)
+		return
+	}
 	post, _ := a.Store.GetPostAdmin(r.Context(), postID)
 	if err := a.Store.RestoreRevision(r.Context(), postID, revID, user.ID); err != nil {
 		if errors.Is(err, models.ErrPostNotFound) {

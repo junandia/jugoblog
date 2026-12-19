@@ -1,0 +1,92 @@
+{{define "content"}}
+<div class="content-header px-0 pt-0">
+  <h1 class="m-0">Edit Pengguna: {{.Target.DisplayName}}</h1>
+  <small class="text-muted">Username <code>{{.Target.Username}}</code> · halaman author <code>/author/{{.Target.Slug}}/</code> · {{.Target.PostCount}} artikel · 2FA {{if .Target.TOTPEnabled}}aktif{{else}}tidak aktif{{end}} · terakhir login {{if .Target.LastLoginAt.IsZero}}belum tercatat{{else}}{{tanggalWaktu .Target.LastLoginAt}}{{end}}</small>
+</div>
+
+<div class="row">
+  <div class="col-lg-7">
+    <div class="card card-outline card-junandia">
+      <div class="card-header"><h3 class="card-title"><i class="fas fa-user-edit mr-1"></i>Profil, Role &amp; Status</h3></div>
+      <div class="card-body">
+        <form method="post" action="/admin/users/{{.Target.ID}}/edit">
+          <input type="hidden" name="csrf" value="{{.CSRF}}">
+          <div class="form-group">
+            <label for="display_name">Nama tampil</label>
+            <input id="display_name" name="display_name" class="form-control" value="{{.Target.DisplayName}}" required>
+          </div>
+          <div class="form-group">
+            <label for="email">Email</label>
+            <input id="email" name="email" type="email" class="form-control" value="{{.Target.Email}}" required>
+          </div>
+          <div class="form-group">
+            <label for="bio">Bio</label>
+            <textarea id="bio" name="bio" class="form-control" rows="3">{{.Target.Bio}}</textarea>
+          </div>
+          <div class="form-group">
+            <label for="role">Role</label>
+            <select id="role" name="role" class="form-control">
+              <option value="author"{{if eq .Target.Role "author"}} selected{{end}}>Author — artikel sendiri, selalu draft</option>
+              <option value="editor"{{if eq .Target.Role "editor"}} selected{{end}}>Editor — artikel/media/kategori/tag semua user</option>
+              <option value="admin"{{if eq .Target.Role "admin"}} selected{{end}}>Admin — akses penuh</option>
+            </select>
+            <small class="form-text text-muted">Username dan slug tidak bisa diubah agar URL author tetap stabil.</small>
+          </div>
+          <div class="custom-control custom-checkbox mb-3">
+            <input type="checkbox" class="custom-control-input" id="is_active" name="is_active" value="1"{{if .Target.IsActive}} checked{{end}}>
+            <label class="custom-control-label" for="is_active">Akun aktif (bisa login)</label>
+          </div>
+          <small class="form-text text-muted mb-3">Menonaktifkan akun langsung menghapus semua sesinya. Akun sendiri dan admin aktif terakhir tidak bisa diturunkan role-nya atau dinonaktifkan.</small>
+          <button type="submit" class="btn btn-junandia"><i class="fas fa-save mr-1"></i>Simpan Perubahan</button>
+          <a href="/admin/users" class="btn btn-outline-secondary">Kembali</a>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card card-outline card-warning">
+      <div class="card-header"><h3 class="card-title"><i class="fas fa-key mr-1"></i>Reset Password</h3></div>
+      <div class="card-body">
+        <form method="post" action="/admin/users/{{.Target.ID}}/password">
+          <input type="hidden" name="csrf" value="{{.CSRF}}">
+          <div class="form-group">
+            <label for="password">Password baru (min. 10 karakter)</label>
+            <input id="password" name="password" type="password" class="form-control" required autocomplete="new-password">
+          </div>
+          <div class="form-group">
+            <label for="password_confirm">Ulangi password baru</label>
+            <input id="password_confirm" name="password_confirm" type="password" class="form-control" required autocomplete="new-password">
+          </div>
+          <button type="submit" class="btn btn-warning"><i class="fas fa-key mr-1"></i>Reset Password</button>
+          <small class="form-text text-muted">Semua sesi user ini dihapus; password lama langsung tidak berlaku.</small>
+        </form>
+      </div>
+    </div>
+
+    <div class="card card-outline card-danger">
+      <div class="card-header"><h3 class="card-title"><i class="fas fa-user-times mr-1"></i>Hapus Pengguna</h3></div>
+      <div class="card-body">
+        <form method="post" action="/admin/users/{{.Target.ID}}/delete"
+              data-confirm="Hapus pengguna {{.Target.DisplayName}}? Tindakan ini tidak bisa dibatalkan.">
+          <input type="hidden" name="csrf" value="{{.CSRF}}">
+          {{if gt .Target.PostCount 0}}
+          <div class="form-group">
+            <label for="reassign_to">Alihkan {{.Target.PostCount}} artikelnya ke</label>
+            <select id="reassign_to" name="reassign_to" class="form-control" required>
+              <option value="">— pilih pengguna —</option>
+              {{range .Others}}<option value="{{.ID}}">{{.DisplayName}} ({{.Username}}, {{.RoleLabel}})</option>{{end}}
+            </select>
+            <small class="form-text text-muted">Artikel tidak ikut terhapus; penulisnya diganti ke pengguna pilihan. Revisi, media, dan audit log user ini menjadi anonim.</small>
+          </div>
+          {{else}}
+          <p class="text-muted">User ini tidak punya artikel, jadi tidak ada yang perlu dialihkan.</p>
+          {{end}}
+          <button type="submit" class="btn btn-outline-danger"><i class="fas fa-trash mr-1"></i>Hapus Pengguna</button>
+          <small class="form-text text-muted">Akun sendiri dan admin aktif terakhir tidak bisa dihapus.</small>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{{end}}

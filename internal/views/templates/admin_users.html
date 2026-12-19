@@ -1,0 +1,104 @@
+{{define "content"}}
+<div class="content-header px-0 pt-0">
+  <div class="row align-items-center">
+    <div class="col-sm-8"><h1 class="m-0">Pengguna &amp; Role</h1></div>
+    <div class="col-sm-4 text-sm-right mt-2 mt-sm-0"><span class="badge badge-light">{{len .Users}} pengguna</span></div>
+  </div>
+</div>
+
+<div class="card card-outline card-junandia">
+  <div class="card-header"><h3 class="card-title"><i class="fas fa-users mr-1"></i>Daftar Pengguna</h3></div>
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-striped mb-0">
+        <thead><tr>
+          <th>Pengguna</th><th>Email</th><th>Role</th><th>Status</th>
+          <th>2FA</th><th>Artikel</th><th>Terakhir Login</th><th></th>
+        </tr></thead>
+        <tbody>
+        {{range .Users}}
+          <tr>
+            <td>
+              <span class="user-initial user-initial-sm mr-2">{{inisial .DisplayName}}</span>
+              <strong>{{.DisplayName}}</strong>
+              {{if and $.User (eq $.User.ID .ID)}}<span class="badge badge-info">Anda</span>{{end}}
+              <br><small class="text-muted">{{.Username}} · /author/{{.Slug}}/</small>
+            </td>
+            <td>{{.Email}}</td>
+            <td><span class="badge {{if eq .Role "admin"}}badge-primary{{else if eq .Role "editor"}}badge-success{{else}}badge-secondary{{end}}">{{.RoleLabel}}</span></td>
+            <td>{{if .IsActive}}<span class="badge badge-success">Aktif</span>{{else}}<span class="badge badge-danger">Nonaktif</span>{{end}}</td>
+            <td>{{if .TOTPEnabled}}<span class="badge badge-success">Aktif</span>{{else}}<span class="text-muted">—</span>{{end}}</td>
+            <td>{{.PostCount}}</td>
+            <td class="text-nowrap">{{if .LastLoginAt.IsZero}}<span class="text-muted">belum tercatat</span>{{else}}{{tanggalWaktu .LastLoginAt}}{{end}}</td>
+            <td class="text-right text-nowrap">
+              <a href="/admin/users/{{.ID}}/edit" class="btn btn-sm btn-outline-primary"><i class="fas fa-user-edit mr-1"></i>Edit</a>
+            </td>
+          </tr>
+        {{else}}
+          <tr><td colspan="8" class="text-muted">Belum ada pengguna.</td></tr>
+        {{end}}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="card-footer text-muted">
+    <small><strong>Admin</strong> penuh termasuk Sistem dan menu ini ·
+    <strong>Editor</strong> mengelola artikel, media, kategori, dan tag semua user ·
+    <strong>Author</strong> hanya artikel sendiri dan selalu draft.
+    User nonaktif tidak bisa login dan sesinya langsung tidak berlaku.</small>
+  </div>
+</div>
+
+<div class="card card-outline card-junandia">
+  <div class="card-header"><h3 class="card-title"><i class="fas fa-user-plus mr-1"></i>Tambah Pengguna</h3></div>
+  <div class="card-body">
+    <form method="post" action="/admin/users">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <div class="row">
+        <div class="col-md-4"><div class="form-group">
+          <label for="username">Username</label>
+          <input id="username" name="username" class="form-control" value="{{.Form.Username}}" required
+                 placeholder="huruf kecil, angka, titik, strip, underscore">
+        </div></div>
+        <div class="col-md-4"><div class="form-group">
+          <label for="display_name">Nama tampil</label>
+          <input id="display_name" name="display_name" class="form-control" value="{{.Form.DisplayName}}" required>
+        </div></div>
+        <div class="col-md-4"><div class="form-group">
+          <label for="email">Email</label>
+          <input id="email" name="email" type="email" class="form-control" value="{{.Form.Email}}" required>
+        </div></div>
+        <div class="col-md-4"><div class="form-group">
+          <label for="role">Role</label>
+          <select id="role" name="role" class="form-control">
+            <option value="author"{{if eq .Form.Role "author"}} selected{{end}}>Author — artikel sendiri, selalu draft</option>
+            <option value="editor"{{if eq .Form.Role "editor"}} selected{{end}}>Editor — artikel/media/kategori/tag semua user</option>
+            <option value="admin"{{if eq .Form.Role "admin"}} selected{{end}}>Admin — akses penuh</option>
+          </select>
+        </div></div>
+        <div class="col-md-4"><div class="form-group">
+          <label for="password">Password (min. 10 karakter)</label>
+          <input id="password" name="password" type="password" class="form-control" required autocomplete="new-password">
+        </div></div>
+        <div class="col-md-4"><div class="form-group">
+          <label for="password_confirm">Ulangi password</label>
+          <input id="password_confirm" name="password_confirm" type="password" class="form-control" required autocomplete="new-password">
+        </div></div>
+        <div class="col-md-8"><div class="form-group">
+          <label for="bio">Bio (opsional)</label>
+          <input id="bio" name="bio" class="form-control" value="{{.Form.Bio}}">
+        </div></div>
+        <div class="col-md-4"><div class="form-group">
+          <label class="d-none d-md-block">&nbsp;</label>
+          <div class="custom-control custom-checkbox mt-2">
+            <input type="checkbox" class="custom-control-input" id="is_active" name="is_active" value="1"{{if .Form.IsActive}} checked{{end}}>
+            <label class="custom-control-label" for="is_active">Akun aktif (bisa login)</label>
+          </div>
+        </div></div>
+      </div>
+      <button type="submit" class="btn btn-junandia"><i class="fas fa-user-plus mr-1"></i>Tambah Pengguna</button>
+      <small class="text-muted ml-2">Password disimpan sebagai hash bcrypt dan tidak pernah ditampilkan lagi. Sampaikan ke pemilik akun lewat jalur aman.</small>
+    </form>
+  </div>
+</div>
+{{end}}

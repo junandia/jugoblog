@@ -77,6 +77,59 @@ func (a *App) currentUser(r *http.Request) (models.User, bool) {
 	return u, true
 }
 
+// Matriks role (ditegakkan server-side di route + handler):
+//   - admin: penuh, termasuk Sistem, Pengguna & Role, Audit,
+//     Monitoring, Redirect.
+//   - editor: artikel/media/kategori/tag semua user, tanpa menu admin.
+//   - author: hanya artikel/media sendiri, artikel selalu draft.
+func isAdminUser(u models.User) bool { return u.Role == models.RoleAdmin }
+
+// canManageContent true untuk admin/editor: mengelola konten semua user.
+func canManageContent(u models.User) bool {
+	return u.Role == models.RoleAdmin || u.Role == models.RoleEditor
+}
+
+// canAccessPost: admin/editor semua artikel, author hanya miliknya.
+func canAccessPost(u models.User, post models.Post) bool {
+	return canManageContent(u) || post.AuthorID == u.ID
+}
+
+// canAccessMedia: admin/editor semua media, author hanya upload sendiri.
+func canAccessMedia(u models.User, media models.Media) bool {
+	return canManageContent(u) || media.UploadedBy == u.ID
+}
+
+func forbid(w http.ResponseWriter) {
+	http.Error(w, "akses ditolak untuk role Anda", http.StatusForbidden)
+}
+
+// RequireRole middleware route per role; role di luar daftar
+// mendapat 403, belum login diarahkan ke login.
+func (a *App) RequireRole(roles ...string) func(http.HandlerFunc) http.HandlerFunc {
+	return func(next http.HandlerFunc) http.HandlerFunc {
+		return func(w http.ResponseWriter, r *http.Request) {
+			user, ok := a.currentUser(r)
+			if !ok {
+				http.Redirect(w, r, "/admin/login", http.StatusSeeOther)
+				return
+			}
+			for _, role := range roles {
+				if user.Role == role {
+					next(w, r)
+					return
+				}
+			}
+			forbid(w)
+		}
+	}
+}
+
+// RequireAdminRole middleware route khusus admin (Sistem, Monitoring,
+// Audit, Redirect, Pengguna & Role). Editor/author mendapat 403.
+func (a *App) RequireAdminRole(next http.HandlerFunc) http.HandlerFunc {
+	return a.RequireRole(models.RoleAdmin)(next)
+}
+
 // RequireAuth melindungi halaman admin: belum login -> redirect login.
 func (a *App) RequireAuth(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {

@@ -153,6 +153,10 @@ func (a *App) AutoTranslatePost(w http.ResponseWriter, r *http.Request) {
 		a.serverError(w, "auto-translate", err)
 		return
 	}
+	if !canAccessPost(user, src) {
+		forbid(w)
+		return
+	}
 	from := src.Lang()
 	to := "en"
 	if from == "en" {

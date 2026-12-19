@@ -51,6 +51,16 @@ func (a *App) Login(w http.ResponseWriter, r *http.Request) {
 		a.render(w, "login", loginData{Page: p}, http.StatusUnauthorized)
 		return
 	}
+	if !user.IsActive {
+		// Pesan sama seperti password salah: status nonaktif tidak
+		// dibocorkan ke penyerang yang menebak username.
+		a.limiter.recordFail(r, username)
+		a.audit(r, user, "", "login.failed", "user", user.ID, username, "akun nonaktif")
+		p := a.page(w, r, "Login Admin — JuGoBlog")
+		p.Error = "Username atau password salah."
+		a.render(w, "login", loginData{Page: p}, http.StatusUnauthorized)
+		return
+	}
 	if user.TOTPEnabled() {
 		// Sesi penuh belum dibuat: lanjut verifikasi kode 2FA.
 		// Limiter tidak di-reset supaya kegagalan kode tetap terhitung.
@@ -86,7 +96,17 @@ type dashboardData struct {
 }
 
 func (a *App) Dashboard(w http.ResponseWriter, r *http.Request) {
+	user, _ := a.currentUser(r)
 	posts, err := a.Store.ListPostsAdmin(r.Context())
+	if err == nil && !canManageContent(user) {
+		own := posts[:0]
+		for _, p := range posts {
+			if p.AuthorID == user.ID {
+				own = append(own, p)
+			}
+		}
+		posts = own
+	}
 	if err != nil {
 		a.serverError(w, "dashboard", err)
 		return
@@ -94,6 +114,9 @@ func (a *App) Dashboard(w http.ResponseWriter, r *http.Request) {
 	cats, _ := a.Store.Categories(r.Context())
 	tags, _ := a.Store.Tags(r.Context())
 	users, _ := a.Store.Users(r.Context())
+	if !canManageContent(user) {
+		users = []models.User{user}
+	}
 	published, draft, scheduled := 0, 0, 0
 	now := time.Now().In(models.Jakarta)
 	for _, p := range posts {
@@ -136,6 +159,17 @@ func (a *App) AdminPosts(w http.ResponseWriter, r *http.Request) {
 		lang = ""
 	}
 	posts, err := a.Store.ListPostsAdminLang(r.Context(), lang)
+	if err == nil {
+		if user, ok := a.currentUser(r); ok && !canManageContent(user) {
+			own := posts[:0]
+			for _, p := range posts {
+				if p.AuthorID == user.ID {
+					own = append(own, p)
+				}
+			}
+			posts = own
+		}
+	}
 	if err != nil {
 		a.serverError(w, "daftar artikel", err)
 		return
@@ -164,10 +198,23 @@ type postFormData struct {
 }
 
 func (a *App) renderPostForm(w http.ResponseWriter, r *http.Request, post models.Post, errMsg string, status int) {
+	current, _ := a.currentUser(r)
 	users, _ := a.Store.Users(r.Context())
+	if !canManageContent(current) {
+		users = []models.User{current}
+	}
 	cats, _ := a.Store.Categories(r.Context())
 	tags, _ := a.Store.Tags(r.Context())
 	media, _ := a.Store.ListMedia(r.Context(), 100)
+	if !canManageContent(current) {
+		own := media[:0]
+		for _, m := range media {
+			if m.UploadedBy == current.ID {
+				own = append(own, m)
+			}
+		}
+		media = own
+	}
 	var revisions []models.PostRevision
 	if post.ID > 0 {
 		revisions, _ = a.Store.ListRevisions(r.Context(), post.ID)
@@ -177,7 +224,7 @@ func (a *App) renderPostForm(w http.ResponseWriter, r *http.Request, post models
 	allPosts, _ := a.Store.ListPostsAdmin(r.Context())
 	var translationOptions []models.Post
 	for _, op := range allPosts {
-		if op.ID != post.ID {
+		if op.ID != post.ID && canAccessPost(current, op) {
 			translationOptions = append(translationOptions, op)
 		}
 	}
@@ -218,7 +265,7 @@ func (a *App) NewPostForm(w http.ResponseWriter, r *http.Request) {
 	}
 	// Prefill terjemahan: ?lang=en&translation_of=<id artikel id>
 	if tid, err := strconv.ParseInt(r.URL.Query().Get("translation_of"), 10, 64); err == nil && tid > 0 {
-		if src, err := a.Store.GetPostAdmin(r.Context(), tid); err == nil {
+		if src, err := a.Store.GetPostAdmin(r.Context(), tid); err == nil && canAccessPost(user, src) {
 			post.TranslationOfID = tid
 			post.CategoryID = src.CategoryID
 			post.FeaturedImageID = src.FeaturedImageID
@@ -247,6 +294,10 @@ func (a *App) EditPostForm(w http.ResponseWriter, r *http.Request) {
 		a.serverError(w, "edit artikel", err)
 		return
 	}
+	if user, ok := a.currentUser(r); !ok || !canAccessPost(user, post) {
+		forbid(w)
+		return
+	}
 	a.renderPostForm(w, r, post, "", http.StatusOK)
 }
 
@@ -266,6 +317,11 @@ func (a *App) SavePost(w http.ResponseWriter, r *http.Request) {
 		}
 		post = existing
 	}
+	current, _ := a.currentUser(r)
+	if id > 0 && !canAccessPost(current, post) {
+		forbid(w)
+		return
+	}
 	prevStatus := post.Status
 	post.Title = strings.TrimSpace(r.FormValue("title"))
 	post.Slug = models.Slugify(r.FormValue("slug"))
@@ -279,6 +335,20 @@ func (a *App) SavePost(w http.ResponseWriter, r *http.Request) {
 	post.TranslationOfID, _ = strconv.ParseInt(r.FormValue("translation_of"), 10, 64)
 	post.Status = r.FormValue("status")
 	post.AuthorID, _ = strconv.ParseInt(r.FormValue("author_id"), 10, 64)
+	if !canManageContent(current) {
+		// Author: artikel selalu milik sendiri, tipe post, selalu
+		// draft (tidak bisa publish/schedule), pasangan terjemahan
+		// hanya artikel sendiri.
+		post.AuthorID = current.ID
+		post.Type = "post"
+		post.Status = "draft"
+		post.PublishedAt = time.Time{}
+		if post.TranslationOfID > 0 {
+			if src, err := a.Store.GetPostAdmin(r.Context(), post.TranslationOfID); err != nil || !canAccessPost(current, src) {
+				post.TranslationOfID = 0
+			}
+		}
+	}
 	post.CategoryID, _ = strconv.ParseInt(r.FormValue("category_id"), 10, 64)
 	post.MetaTitle = strings.TrimSpace(r.FormValue("meta_title"))
 	post.MetaDescription = strings.TrimSpace(r.FormValue("meta_description"))
@@ -302,7 +372,11 @@ func (a *App) SavePost(w http.ResponseWriter, r *http.Request) {
 			post.Tags = append(post.Tags, models.Tag{ID: tid})
 		}
 	}
-	for _, name := range strings.Split(r.FormValue("new_tags"), ",") {
+	newTags := r.FormValue("new_tags")
+	if !canManageContent(current) {
+		newTags = ""
+	}
+	for _, name := range strings.Split(newTags, ",") {
 		if name = strings.TrimSpace(name); name != "" {
 			if t, err := a.Store.EnsureTag(r.Context(), name); err == nil {
 				post.Tags = append(post.Tags, t)
@@ -331,7 +405,7 @@ func (a *App) SavePost(w http.ResponseWriter, r *http.Request) {
 			post.FeaturedImageWebPURL = ""
 			post.FeaturedImageThumbURL = ""
 			post.FeaturedImageAlt = ""
-		} else if media, err := a.Store.GetMedia(r.Context(), pickerID); err == nil {
+		} else if media, err := a.Store.GetMedia(r.Context(), pickerID); err == nil && canAccessMedia(current, media) {
 			post.FeaturedImageID = media.ID
 			post.FeaturedImageURL = media.FilePath
 			post.FeaturedImageWebPURL = media.WebPPath
@@ -348,6 +422,11 @@ func (a *App) SavePost(w http.ResponseWriter, r *http.Request) {
 		}
 	} else if post.FeaturedImageID > 0 {
 		alt := strings.TrimSpace(r.FormValue("featured_alt"))
+		if media, err := a.Store.GetMedia(r.Context(), post.FeaturedImageID); err == nil && !canAccessMedia(current, media) {
+			// Media orang lain yang sudah terpasang: author tidak
+			// boleh mengubah alt-nya; pertahankan apa adanya.
+			alt = post.FeaturedImageAlt
+		}
 		if alt != post.FeaturedImageAlt {
 			_ = a.Store.UpdateMediaAlt(r.Context(), post.FeaturedImageID, alt)
 			a.auditCurrent(r, "media.alt_update", "media", post.FeaturedImageID, post.Title, "alt: "+alt)
@@ -470,6 +549,10 @@ func (a *App) DeletePostForm(w http.ResponseWriter, r *http.Request) {
 		a.NotFound(w, r)
 		return
 	}
+	if user, ok := a.currentUser(r); !ok || !canAccessPost(user, post) {
+		forbid(w)
+		return
+	}
 	page := a.page(w, r, "Hapus Artikel — JuGoBlog")
 	page.Active = "posts"
 	a.render(w, "admin_post_delete", deleteData{
@@ -479,7 +562,15 @@ func (a *App) DeletePostForm(w http.ResponseWriter, r *http.Request) {
 
 func (a *App) DeletePost(w http.ResponseWriter, r *http.Request) {
 	id, _ := strconv.ParseInt(r.PathValue("id"), 10, 64)
-	existing, _ := a.Store.GetPostAdmin(r.Context(), id)
+	existing, err := a.Store.GetPostAdmin(r.Context(), id)
+	if err != nil {
+		a.NotFound(w, r)
+		return
+	}
+	if user, ok := a.currentUser(r); !ok || !canAccessPost(user, existing) {
+		forbid(w)
+		return
+	}
 	if err := a.Store.DeletePost(r.Context(), id); err != nil {
 		a.serverError(w, "hapus artikel", err)
 		return

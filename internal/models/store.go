@@ -604,7 +604,7 @@ func (s *Store) Users(ctx context.Context) ([]User, error) {
 		return nil, err
 	}
 	rows, err := s.DB.QueryContext(ctx,
-		"SELECT id, username, email, display_name, slug, COALESCE(bio,''), role FROM users ORDER BY display_name")
+		"SELECT id, username, email, display_name, slug, COALESCE(bio,''), role, is_active FROM users ORDER BY display_name")
 	if err != nil {
 		return nil, err
 	}
@@ -612,9 +612,11 @@ func (s *Store) Users(ctx context.Context) ([]User, error) {
 	var out []User
 	for rows.Next() {
 		var u User
-		if err := rows.Scan(&u.ID, &u.Username, &u.Email, &u.DisplayName, &u.Slug, &u.Bio, &u.Role); err != nil {
+		var active int
+		if err := rows.Scan(&u.ID, &u.Username, &u.Email, &u.DisplayName, &u.Slug, &u.Bio, &u.Role, &active); err != nil {
 			return nil, err
 		}
+		u.IsActive = active != 0
 		out = append(out, u)
 	}
 	return out, rows.Err()
@@ -625,16 +627,21 @@ func (s *Store) UserByUsername(ctx context.Context, username string) (User, erro
 		return User{}, err
 	}
 	var u User
-	var enabledAt sql.NullTime
+	var enabledAt, lastLogin sql.NullTime
+	var active int
 	err := s.DB.QueryRowContext(ctx,
-		`SELECT id, username, email, password_hash, display_name, slug, COALESCE(bio,''), role, totp_enabled_at
+		`SELECT id, username, email, password_hash, display_name, slug, COALESCE(bio,''), role, totp_enabled_at, is_active, last_login_at
 		 FROM users WHERE username=?`, username).
-		Scan(&u.ID, &u.Username, &u.Email, &u.PasswordHash, &u.DisplayName, &u.Slug, &u.Bio, &u.Role, &enabledAt)
+		Scan(&u.ID, &u.Username, &u.Email, &u.PasswordHash, &u.DisplayName, &u.Slug, &u.Bio, &u.Role, &enabledAt, &active, &lastLogin)
 	if errors.Is(err, sql.ErrNoRows) {
 		return User{}, ErrPostNotFound
 	}
+	u.IsActive = active != 0
 	if enabledAt.Valid {
 		u.TOTPEnabledAt = enabledAt.Time
+	}
+	if lastLogin.Valid {
+		u.LastLoginAt = lastLogin.Time
 	}
 	return u, err
 }
@@ -644,13 +651,15 @@ func (s *Store) UserBySlug(ctx context.Context, slug string) (User, error) {
 		return User{}, err
 	}
 	var u User
+	var active int
 	err := s.DB.QueryRowContext(ctx,
-		`SELECT id, username, email, display_name, slug, COALESCE(bio,''), role
+		`SELECT id, username, email, display_name, slug, COALESCE(bio,''), role, is_active
 		 FROM users WHERE slug=?`, slug).
-		Scan(&u.ID, &u.Username, &u.Email, &u.DisplayName, &u.Slug, &u.Bio, &u.Role)
+		Scan(&u.ID, &u.Username, &u.Email, &u.DisplayName, &u.Slug, &u.Bio, &u.Role, &active)
 	if errors.Is(err, sql.ErrNoRows) {
 		return User{}, ErrPostNotFound
 	}
+	u.IsActive = active != 0
 	return u, err
 }
 
@@ -663,9 +672,7 @@ func (s *Store) UpsertUser(ctx context.Context, u User) (int64, error) {
 	if u.Slug == "" {
 		u.Slug = Slugify(u.DisplayName)
 	}
-	if u.Role == "" {
-		u.Role = "author"
-	}
+	u.Role = NormalizeRole(u.Role)
 	_, err := s.DB.ExecContext(ctx, `INSERT INTO users
 		(username, email, password_hash, display_name, slug, bio, role)
 		VALUES (?,?,?,?,?,?,?)
@@ -695,14 +702,16 @@ func (s *Store) UserBySession(ctx context.Context, id string) (User, error) {
 	}
 	var u User
 	var enabledAt sql.NullTime
+	var active int
 	err := s.DB.QueryRowContext(ctx,
-		`SELECT u.id, u.username, u.email, u.display_name, u.slug, COALESCE(u.bio,''), u.role, u.totp_enabled_at
+		`SELECT u.id, u.username, u.email, u.display_name, u.slug, COALESCE(u.bio,''), u.role, u.totp_enabled_at, u.is_active
 		 FROM sessions s JOIN users u ON u.id=s.user_id
-		 WHERE s.id=? AND s.expires_at>?`, id, s.now()).
-		Scan(&u.ID, &u.Username, &u.Email, &u.DisplayName, &u.Slug, &u.Bio, &u.Role, &enabledAt)
+		 WHERE s.id=? AND s.expires_at>? AND u.is_active=1`, id, s.now()).
+		Scan(&u.ID, &u.Username, &u.Email, &u.DisplayName, &u.Slug, &u.Bio, &u.Role, &enabledAt, &active)
 	if errors.Is(err, sql.ErrNoRows) {
 		return User{}, ErrPostNotFound
 	}
+	u.IsActive = active != 0
 	if enabledAt.Valid {
 		u.TOTPEnabledAt = enabledAt.Time
 	}

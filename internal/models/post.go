@@ -27,7 +27,35 @@ type Tag struct {
 	Name string
 }
 
-// User adalah author/admin blog.
+// Role pengguna JuGoBlog (migration 0010):
+//   - admin: penuh, termasuk Sistem, Pengguna & Role, Audit, Monitoring.
+//   - editor: artikel/media/kategori/tag semua user, tanpa Sistem/user.
+//   - author: hanya artikel sendiri dan selalu draft.
+const (
+	RoleAdmin  = "admin"
+	RoleEditor = "editor"
+	RoleAuthor = "author"
+)
+
+// ValidRole true bila role dikenal.
+func ValidRole(role string) bool {
+	switch role {
+	case RoleAdmin, RoleEditor, RoleAuthor:
+		return true
+	}
+	return false
+}
+
+// NormalizeRole mengembalikan role valid; nilai asing/kosong jadi author
+// (paling rendah, aman sebagai default).
+func NormalizeRole(role string) string {
+	if ValidRole(role) {
+		return role
+	}
+	return RoleAuthor
+}
+
+// User adalah pengguna panel admin blog.
 type User struct {
 	ID           int64
 	Username     string
@@ -36,9 +64,29 @@ type User struct {
 	DisplayName  string
 	Slug         string
 	Bio          string
-	Role         string // admin, author
+	Role         string // admin, editor, author
+	// IsActive false = tidak bisa login, sesi lama tidak berlaku
+	// (migration 0010). Default true untuk user lama.
+	IsActive bool
+	// LastLoginAt login berhasil terakhir; zero bila belum pernah
+	// tercatat (user lama sebelum migration 0010).
+	LastLoginAt time.Time
+	// PostCount jumlah artikel milik user (daftar Pengguna & Role).
+	PostCount int
 	// TOTPEnabledAt terisi bila 2FA aktif (migration 0005).
 	TOTPEnabledAt time.Time
+}
+
+// RoleLabel label role untuk UI admin.
+func (u User) RoleLabel() string {
+	switch NormalizeRole(u.Role) {
+	case RoleAdmin:
+		return "Admin"
+	case RoleEditor:
+		return "Editor"
+	default:
+		return "Author"
+	}
 }
 
 // TOTPEnabled true bila user mengaktifkan 2FA.
