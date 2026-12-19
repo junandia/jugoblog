@@ -1,0 +1,43 @@
+{
+  "author": "Junandia",
+  "bin": {
+    "jugoblog": "bin/jugoblog.js"
+  },
+  "bugs": {
+    "url": "https://github.com/junandia/jugoblog/issues"
+  },
+  "cpu": [
+    "x64"
+  ],
+  "description": "JuGoBlog — CMS bikinan Junandia dari Golang. Launcher npm yang mengunduh binary resmi dari GitHub Release.",
+  "engines": {
+    "node": ">=18"
+  },
+  "files": [
+    "bin/",
+    "README.md",
+    "LICENSE"
+  ],
+  "homepage": "https://github.com/junandia/jugoblog#readme",
+  "keywords": [
+    "cms",
+    "blog",
+    "golang",
+    "jugoblog",
+    "junandia",
+    "mariadb",
+    "mysql"
+  ],
+  "license": "MIT",
+  "name": "jugoblog",
+  "os": [
+    "linux",
+    "win32"
+  ],
+  "repository": {
+    "directory": "npm",
+    "type": "git",
+    "url": "git+https://github.com/junandia/jugoblog.git"
+  },
+  "version": "1.0.1"
+}

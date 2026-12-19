@@ -130,6 +130,23 @@ deploy staging yang hidup, uji backup/restore, dan uji beban.
 
 ## Menjalankan
 
+### Via npm
+
+Butuh Node.js 18 atau lebih baru, hanya untuk launcher kecil yang
+mengunduh binary resmi dari GitHub Release sesuai versi paket,
+memverifikasi sha256 dari `checksums.txt`, lalu menjalankannya
+(Linux/Windows x64; macOS belum ada asset release).
+
+```bash
+npx jugoblog
+# atau install global:
+npm install -g jugoblog
+jugoblog
+```
+
+Lalu buka http://localhost:8080 dan ikuti wizard installer di
+`/install/`.
+
 ### Via Composer (Packagist)
 
 Butuh PHP 8.0 atau lebih baru. Paket Composer ini launcher kecil yang
