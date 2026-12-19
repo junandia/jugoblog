@@ -99,6 +99,33 @@ indentasi `h3`. Murni server + CSS (`scroll-behavior: smooth`,
 `scroll-margin-top` pada heading), tanpa JavaScript. Artikel tanpa
 heading tidak menampilkan TOC.
 
+## Redirect manager & cache halaman
+
+Middleware publik (`internal/controllers/page_cache.go`) membungkus mux:
+pertama aturan `redirects` dicek sebelum routing (peta di-cache di memori,
+TTL 1 menit + invalidasi saat CRUD di `/admin/redirects`; hit dicatat ke
+`hit_count`/`last_hit_at` migration 0007), lalu cache HTML homepage,
+artikel `/{slug}/`, dan arsip kategori/tag/author untuk pengunjung anonim
+tanpa query string. Entri cache in-memory TTL 5 menit (maks 256 halaman,
+2 MB/halaman) membawa ETag kuat SHA-256 isi dan
+`Cache-Control: public, max-age=60, s-maxage=300,
+stale-while-revalidate=60` supaya CDN (mis. Cloudflare) bisa ikut
+menyimpan; `If-None-Match` cocok dibalas 304, header `X-Cache: HIT/MISS`
+dan `Age` membantu verifikasi. Invalidasi total terjadi saat artikel
+dibuat/diubah/dihapus/restore revisi (termasuk via API), kategori/tag
+berubah, media berubah, settings/refresh instalasi, dan redirect berubah —
+halaman basi tidak menunggu TTL. Yang tidak pernah di-cache: admin,
+installer, API, login, pencarian, feed/sitemap/robots/ads, request dengan
+cookie sesi atau `Authorization`, request ber-query, dan respons non-200
+(404/500 publik diberi `Cache-Control: no-store`). Cookie CSRF anonim
+dibuang dari respons publik ter-cache (token CSRF tidak tampil di template
+publik; form login/admin membuatnya lagi). Redirect 301 membawa
+`Cache-Control` CDN 1 hari, 302 `no-store`. Keterbatasan jujur: cache
+per-proses (restart = kosong, multi-instance tidak berbagi), artikel
+terjadwal yang jamnya tiba tampil paling lambat setelah TTL/invalidasi
+berikutnya, dan perubahan langsung di database di luar aplikasi baru
+terlihat setelah TTL.
+
 ## Database & migration
 
 Tabel inti: `users` (termasuk kolom 2FA `totp_secret`, `totp_enabled_at`,

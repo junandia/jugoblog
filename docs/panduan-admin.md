@@ -109,6 +109,25 @@ artikel di form; akun author dibuat operator (seed CLI) — panel admin saat
 ini belum menyediakan CRUD user. Slug author menentukan URL arsip
 `/author/{slug}/`, kategori `/kategori/{slug}/`, tag `/tag/{slug}/`.
 
+## Redirect Manager
+
+Menu **Redirect Manager** (`/admin/redirects`): daftar, tambah, edit, dan
+hapus redirect URL lama. Path sumber wajib diawali `/` (contoh
+`/slug-lama/`), tujuan boleh path internal atau URL `https://` penuh, status
+**301** (permanen, untuk slug yang pindah) atau **302** (sementara).
+Sistem menolak otomatis: loop (A → B → A), sumber yang konflik dengan slug
+artikel/halaman/kategori/tag/author yang sudah ada, sumber duplikat, dan
+path sistem (`/admin`, `/install`, `/api`, dll). Kolom **Hit** dan
+**Terakhir diakses** menunjukkan redirect mana yang masih dipakai pengunjung
+atau mesin pencari — yang hit-nya terus naik jangan dihapus. Redirect aktif
+langsung bekerja tanpa restart, dan halaman publik ter-cache dibuang
+otomatis setiap redirect berubah.
+
+Cache halaman publik berjalan otomatis (homepage/artikel/arsip untuk
+pengunjung anonim, ETag + header siap CDN) dan di-invalidasi sendiri setiap
+artikel/kategori/tag/media/settings berubah; tidak ada tombol yang perlu
+ditekan admin.
+
 ## Token API
 
 Token API awal ditampilkan sekali di halaman sukses installer. Token dipakai
@@ -166,7 +185,7 @@ status **autentikasi dua faktor (2FA)**:
 Menu **Audit Log** (`/admin/audit`, hanya admin) mencatat siapa melakukan
 apa: login sukses/gagal, login 2FA, logout, artikel dibuat/diubah/
 diterbitkan/dihapus, restore revisi, media upload/hapus/edit alt,
-kategori/tag dibuat/dihapus, perubahan keamanan akun (2FA aktif/mati,
+kategori/tag dibuat/dihapus, redirect dibuat/diubah/dihapus, perubahan keamanan akun (2FA aktif/mati,
 regenerasi kode pemulihan), cek update, upgrade satu klik
 (mulai/sukses/gagal/rollback), dan refresh instalasi. Tabel bisa
 difilter per aksi dan dicari berdasarkan username/objek/detail, 50 baris

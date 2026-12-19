@@ -102,6 +102,14 @@ func TestRenderSemuaTemplateAdmin(t *testing.T) {
 			Users      []models.User
 		}{b, b.Categories, []models.Tag{{ID: 2, Slug: "go", Name: "Go"}},
 			[]models.User{*user}},
+		"admin_redirects": struct {
+			base
+			Redirects []models.Redirect
+			Form      models.Redirect
+			Editing   bool
+		}{b, []models.Redirect{{ID: 1, OldPath: "/lama/", NewPath: "/baru/",
+			StatusCode: 301, HitCount: 3}},
+			models.Redirect{StatusCode: 301}, false},
 	}
 	for page, data := range cases {
 		rec := httptest.NewRecorder()

@@ -37,6 +37,9 @@ type App struct {
 	wizardSessions map[string]*wizardState
 	// upgradeMu mencegah dua upgrade satu klik berjalan bersamaan.
 	upgradeMu sync.Mutex
+	// cache HTML halaman publik + peta redirect (page_cache.go).
+	cache     *pageCache
+	redirects *redirectMap
 }
 
 // HomeController adalah nama lama App (kompatibilitas test Sprint 2).
@@ -47,7 +50,8 @@ func NewApp(v *views.Views, store *models.Store, cfg config.Config) *App {
 		store = models.NewStore(nil)
 	}
 	app := &App{Views: v, Store: store, Cfg: cfg, limiter: newLoginLimiter(),
-		installLimiter: newLoginLimiter(), wizardSessions: map[string]*wizardState{}}
+		installLimiter: newLoginLimiter(), wizardSessions: map[string]*wizardState{},
+		cache: newPageCache(), redirects: &redirectMap{}}
 	// Default terinstall bila store punya database; main() menurunkan
 	// status ini bila database kosong/belum ada admin. Test lama yang
 	// memakai NewHomeController (dummy) tetap berperilaku seperti dulu

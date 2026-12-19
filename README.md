@@ -97,6 +97,19 @@ Sudah ada di kode:
   (`WebSite`+`SearchAction`, `BlogPosting`, `WebPage`, `CollectionPage`,
   `BreadcrumbList`, `FAQPage` hanya untuk pola tanya-jawab yang jelas)
   dan `/sitemap-images.xml` (featured image + gambar konten).
+- **Redirect manager + cache halaman/CDN** — menu admin
+  `/admin/redirects`: CRUD redirect 301/302 (sumber path internal,
+  tujuan path/URL), deteksi loop A→B→A dan konflik slug
+  artikel/kategori/tag/author, log hit + terakhir diakses
+  (migration 0007). Middleware redirect jalan sebelum routing
+  publik. HTML homepage/artikel/arsip untuk pengunjung anonim
+  di-cache di memori (TTL 5 menit, maks 256 halaman) dengan ETag
+  kuat + `Cache-Control: public, max-age=60, s-maxage=300,
+  stale-while-revalidate=60` siap CDN; `If-None-Match` cocok
+  dibalas 304. Cache di-invalidasi otomatis saat artikel,
+  kategori, tag, media, settings, atau redirect berubah.
+  Admin/installer/API/login/pencarian dan request ber-sesi login
+  atau ber-query tidak pernah di-cache.
 - **Penjadwalan** — artikel tampil sendiri saat `published_at` tercapai
   (zona waktu Asia/Jakarta), tanpa cron terpisah.
 - **API publikasi ber-token** — `POST /api/posts` untuk membuat artikel

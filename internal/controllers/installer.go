@@ -557,6 +557,7 @@ func (a *App) installRun(w http.ResponseWriter, r *http.Request, st *wizardState
 	a.Cfg = newCfg
 	a.installed.Store(true)
 	a.mu.Unlock()
+	a.InvalidateRedirects()
 	if oldDB != nil {
 		oldDB.Close()
 	}

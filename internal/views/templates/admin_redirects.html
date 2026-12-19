@@ -1,0 +1,68 @@
+{{define "content"}}
+<div class="content-header px-0 pt-0"><h1 class="m-0">Redirect Manager</h1></div>
+<p class="text-muted">Alihkan URL lama ke alamat baru supaya slug yang berubah tidak membunuh SEO. Loop (A &rarr; B &rarr; A) dan konflik dengan slug artikel/kategori/tag/author yang sudah ada ditolak otomatis.</p>
+<div class="row">
+  <div class="col-lg-4">
+    <div class="card card-outline card-junandia">
+      <div class="card-header"><h3 class="card-title"><i class="fas fa-random mr-1"></i>{{if .Editing}}Edit Redirect{{else}}Tambah Redirect{{end}}</h3></div>
+      <div class="card-body">
+        <form method="post" action="{{if .Editing}}/admin/redirects/{{.Form.ID}}/edit{{else}}/admin/redirects{{end}}">
+          <input type="hidden" name="csrf" value="{{.CSRF}}">
+          <div class="form-group">
+            <label>Path sumber (URL lama)</label>
+            <input name="old_path" class="form-control" value="{{.Form.OldPath}}" placeholder="/artikel-lama/" required>
+            <small class="form-text text-muted">Diawali garis miring, tanpa domain. Contoh: /slug-lama/</small>
+          </div>
+          <div class="form-group">
+            <label>Tujuan</label>
+            <input name="new_path" class="form-control" value="{{.Form.NewPath}}" placeholder="/slug-baru/" required>
+            <small class="form-text text-muted">Path internal diawali / atau URL penuh https://…</small>
+          </div>
+          <div class="form-group">
+            <label>Status</label>
+            <select name="status_code" class="form-control">
+              <option value="301"{{if eq .Form.StatusCode 301}} selected{{end}}>301 — permanen (SEO pindah)</option>
+              <option value="302"{{if eq .Form.StatusCode 302}} selected{{end}}>302 — sementara</option>
+            </select>
+          </div>
+          <button type="submit" class="btn btn-junandia btn-block"><i class="fas {{if .Editing}}fa-save{{else}}fa-plus{{end}} mr-1"></i>{{if .Editing}}Simpan Perubahan{{else}}Tambah Redirect{{end}}</button>
+          {{if .Editing}}<a href="/admin/redirects" class="btn btn-outline-secondary btn-block">Batal edit</a>{{end}}
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="card card-outline card-junandia">
+      <div class="card-header"><h3 class="card-title"><i class="fas fa-list mr-1"></i>Daftar Redirect ({{len .Redirects}})</h3></div>
+      <div class="card-body p-0 table-responsive">
+        <table class="table table-striped mb-0">
+          <thead>
+            <tr><th>Sumber</th><th>Tujuan</th><th>Status</th><th>Hit</th><th>Terakhir diakses</th><th class="text-right">Aksi</th></tr>
+          </thead>
+          <tbody>
+            {{range .Redirects}}
+            <tr>
+              <td><code>{{.OldPath}}</code></td>
+              <td><code>{{.NewPath}}</code></td>
+              <td><span class="badge {{if eq .StatusCode 301}}badge-success{{else}}badge-warning{{end}}">{{.StatusCode}}</span></td>
+              <td>{{.HitCount}}</td>
+              <td>{{if .LastHitAt.IsZero}}<span class="text-muted">belum pernah</span>{{else}}{{tanggalWaktu .LastHitAt}}{{end}}</td>
+              <td class="text-right text-nowrap">
+                <a href="/admin/redirects/{{.ID}}/edit" class="btn btn-sm btn-outline-primary" title="Edit redirect"><i class="fas fa-pen"></i></a>
+                <form method="post" action="/admin/redirects/{{.ID}}/delete" class="d-inline" data-confirm="Hapus redirect {{.OldPath}} ke {{.NewPath}}?">
+                  <input type="hidden" name="csrf" value="{{$.CSRF}}">
+                  <button type="submit" class="btn btn-sm btn-outline-danger" title="Hapus redirect"><i class="fas fa-trash"></i></button>
+                </form>
+              </td>
+            </tr>
+            {{else}}
+            <tr><td colspan="6" class="text-muted">Belum ada redirect. Tambah lewat form di samping.</td></tr>
+            {{end}}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{{end}}

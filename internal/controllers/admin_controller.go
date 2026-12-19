@@ -316,6 +316,7 @@ func (a *App) SavePost(w http.ResponseWriter, r *http.Request) {
 		a.renderPostForm(w, r, post, msg, http.StatusUnprocessableEntity)
 		return
 	}
+	a.InvalidatePageCache()
 	if id == 0 {
 		a.auditCurrent(r, "post.create", "post", savedID, post.Title, "status: "+post.Status+", slug: "+post.Slug)
 	} else {
@@ -432,6 +433,7 @@ func (a *App) DeletePost(w http.ResponseWriter, r *http.Request) {
 		a.serverError(w, "hapus artikel", err)
 		return
 	}
+	a.InvalidatePageCache()
 	a.auditCurrent(r, "post.delete", "post", id, existing.Title, "slug: "+existing.Slug)
 	http.Redirect(w, r, "/admin/posts?flash=Artikel+dihapus", http.StatusSeeOther)
 }
@@ -476,6 +478,7 @@ func (a *App) CreateCategory(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
+	a.InvalidatePageCache()
 	a.auditCurrent(r, "category.create", "category", catID, cat.Name, "slug: "+cat.Slug)
 	http.Redirect(w, r, "/admin/taxonomy?flash=Kategori+ditambah", http.StatusSeeOther)
 }
@@ -491,6 +494,7 @@ func (a *App) DeleteCategory(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	_ = a.Store.DeleteCategory(r.Context(), id)
+	a.InvalidatePageCache()
 	a.auditCurrent(r, "category.delete", "category", id, label, "")
 	http.Redirect(w, r, "/admin/taxonomy?flash=Kategori+dihapus", http.StatusSeeOther)
 }
@@ -515,6 +519,7 @@ func (a *App) CreateTag(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
+	a.InvalidatePageCache()
 	a.auditCurrent(r, "tag.create", "tag", tagID, tag.Name, "slug: "+tag.Slug)
 	http.Redirect(w, r, "/admin/taxonomy?flash=Tag+ditambah", http.StatusSeeOther)
 }
@@ -530,6 +535,7 @@ func (a *App) DeleteTag(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	_ = a.Store.DeleteTag(r.Context(), id)
+	a.InvalidatePageCache()
 	a.auditCurrent(r, "tag.delete", "tag", id, label, "")
 	http.Redirect(w, r, "/admin/taxonomy?flash=Tag+dihapus", http.StatusSeeOther)
 }

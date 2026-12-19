@@ -77,6 +77,11 @@ func New(app *controllers.App) http.Handler {
 	mux.HandleFunc("POST /admin/profile/2fa/cancel", admin(app.CancelTOTPSetup))
 	mux.HandleFunc("POST /admin/profile/2fa/disable", admin(app.DisableTOTP))
 	mux.HandleFunc("POST /admin/profile/2fa/recovery", admin(app.RegenerateRecoveryCodes))
+	mux.HandleFunc("GET /admin/redirects", admin(app.Redirects))
+	mux.HandleFunc("POST /admin/redirects", admin(app.SaveRedirect))
+	mux.HandleFunc("GET /admin/redirects/{id}/edit", admin(app.EditRedirectForm))
+	mux.HandleFunc("POST /admin/redirects/{id}/edit", admin(app.SaveRedirect))
+	mux.HandleFunc("POST /admin/redirects/{id}/delete", admin(app.DeleteRedirect))
 	mux.HandleFunc("GET /admin/audit", admin(app.AuditLog))
 	mux.HandleFunc("GET /admin/system", admin(app.System))
 	mux.HandleFunc("POST /admin/system/check-update", admin(app.CheckUpdate))
@@ -121,7 +126,9 @@ func New(app *controllers.App) http.Handler {
 		case strings.HasPrefix(r.URL.Path, "/uploads/"):
 			uploads.ServeHTTP(w, r)
 		default:
-			mux.ServeHTTP(w, r)
+			// Redirect manager + cache halaman publik membungkus mux;
+			// middleware sendiri mengecualikan admin/install/API/login.
+			app.PublicMiddleware(mux).ServeHTTP(w, r)
 		}
 	}))
 }

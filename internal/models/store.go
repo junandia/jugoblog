@@ -239,21 +239,6 @@ func (s *Store) SitemapEntries(ctx context.Context) ([]Post, error) {
 	return s.queryPosts(ctx, visibleWhere+" ORDER BY p.published_at DESC LIMIT 5000", now, now)
 }
 
-// RedirectFor mencari redirect 301 untuk path lama.
-func (s *Store) RedirectFor(ctx context.Context, path string) (string, int, bool) {
-	if s.DB == nil {
-		return "", 0, false
-	}
-	var target string
-	var code int
-	err := s.DB.QueryRowContext(ctx,
-		"SELECT new_path, status_code FROM redirects WHERE old_path=?", path).Scan(&target, &code)
-	if err != nil {
-		return "", 0, false
-	}
-	return target, code, true
-}
-
 // --- Admin / tulis (butuh DB) ---
 
 func (s *Store) requireDB() error {

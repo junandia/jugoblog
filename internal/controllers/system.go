@@ -198,6 +198,7 @@ func (a *App) RefreshInstall(w http.ResponseWriter, r *http.Request) {
 	_ = a.Store.SetSettings(ctx, map[string]string{
 		"last_refresh_at": now, "last_refresh_by": user.Username,
 	})
+	a.InvalidateRedirects() // settings/seed bisa berubah: cache publik dibuang
 	log.Printf("refresh instalasi oleh %s: migration baru %v, seed dasar dipastikan", user.Username, applied)
 	a.audit(r, user, "", "system.refresh", "system", 0, "refresh instalasi",
 		"migration baru: "+strings.Join(applied, ","))

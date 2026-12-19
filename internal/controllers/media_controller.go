@@ -52,6 +52,7 @@ func (a *App) UploadMedia(w http.ResponseWriter, r *http.Request) {
 			http.StatusUnprocessableEntity)
 		return
 	}
+	a.InvalidatePageCache()
 	http.Redirect(w, r, "/admin/media?flash=Gambar+terupload", http.StatusSeeOther)
 }
 
@@ -67,6 +68,7 @@ func (a *App) UpdateMediaAlt(w http.ResponseWriter, r *http.Request) {
 	if media, err := a.Store.GetMedia(r.Context(), id); err == nil {
 		label = media.FileName
 	}
+	a.InvalidatePageCache()
 	a.auditCurrent(r, "media.alt_update", "media", id, label, "alt: "+alt)
 	http.Redirect(w, r, "/admin/media?flash=Alt+text+tersimpan", http.StatusSeeOther)
 }
@@ -93,6 +95,7 @@ func (a *App) DeleteMedia(w http.ResponseWriter, r *http.Request) {
 	for _, path := range []string{media.FilePath, media.WebPPath, media.ThumbPath} {
 		a.removeUploadFile(path)
 	}
+	a.InvalidatePageCache()
 	a.auditCurrent(r, "media.delete", "media", id, media.FileName, media.FilePath)
 	http.Redirect(w, r, "/admin/media?flash=Media+dihapus", http.StatusSeeOther)
 }
@@ -158,6 +161,7 @@ func (a *App) RestoreRevision(w http.ResponseWriter, r *http.Request) {
 		a.serverError(w, "restore revisi", err)
 		return
 	}
+	a.InvalidatePageCache()
 	a.auditCurrent(r, "post.revision_restore", "post", postID, post.Title,
 		"revisi #"+strconv.FormatInt(revID, 10))
 	http.Redirect(w, r,
