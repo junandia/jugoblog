@@ -325,3 +325,7 @@ Menu **Analytics / A-B** menampilkan pageview dan pengunjung unik agregat 30 har
 ## Newsletter dan share terjadwal
 
 Form newsletter di footer memakai double opt-in: pelanggan baru berstatus pending sampai mengklik tautan konfirmasi email, dan bisa berhenti lewat tautan unsubscribe. Menu **Newsletter / Share** mengatur SMTP (atau env `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`), campaign terjadwal termasuk ringkasan 10 artikel terbaru, dan share media sosial terjadwal lewat webhook milikmu (`SOCIAL_WEBHOOK_URL`, `SOCIAL_WEBHOOK_SECRET`). Tanpa SMTP/webhook, pengiriman berstatus failed dengan alasan jelas — tidak diklaim terkirim. JuGoBlog tidak mendaftarkan akun provider atas namamu.
+
+## Tema dan multi-site
+
+Menu **Tema / Multi-site**: pilih tema bawaan (berita, minimal, gelap, majalah) dan warna aksen tanpa mengubah kode inti; pratinjau tema hanya untuk admin login lewat tautan pratinjau. Multi-site: arahkan host tambahan ke binary yang sama, daftarkan host beserta judul/tema sendiri, lalu tugaskan artikel ke situs itu — situs tambahan hanya menampilkan artikel yang ditugaskan, situs utama menampilkan semua.

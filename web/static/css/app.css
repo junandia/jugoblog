@@ -249,3 +249,6 @@ img { max-width: 100%; }
 .lang-switch { font-weight: 700; }
 .lang-switch .lang-active { text-decoration: underline; text-underline-offset: 3px; }
 .comments{margin-top:2rem}.comment{border-top:1px solid #e5e7eb;padding:1rem 0}.comment-reply{margin-left:2rem;border-left:3px solid #99f6e4;padding-left:1rem}.comment-form input,.comment-form textarea,.comments input,.comments textarea{width:100%;max-width:640px;padding:.55rem;border:1px solid #cbd5e1;border-radius:.4rem}.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+body.theme-minimal{--bg:#fff;--shadow:none;font-family:Georgia,serif}body.theme-minimal .masthead,body.theme-minimal .card{box-shadow:none;border:1px solid var(--line)}body.theme-minimal .cat-nav{background:#fff}body.theme-minimal .cat-nav a{color:var(--ink)}
+body.theme-gelap{--bg:#0f172a;--ink:#e2e8f0;--muted:#94a3b8;--line:#334155;--shadow:none}body.theme-gelap .masthead,body.theme-gelap .card,body.theme-gelap .side-box,body.theme-gelap .post{background:#1e293b;color:var(--ink)}body.theme-gelap .logo{color:#f8fafc}
+body.theme-majalah{--radius:2px}body.theme-majalah .logo-text{font-family:Georgia,serif;text-transform:uppercase}body.theme-majalah .card-title{font-family:Georgia,serif;font-size:1.35rem}body.theme-majalah .container{max-width:1320px}

@@ -129,6 +129,8 @@ type Page struct {
 	AltURLs         []altURL      // hreflang pasangan terjemahan (bila ada)
 	SwitchID        string        // tautan pengalih ke versi Indonesia
 	SwitchEN        string        // tautan pengalih ke versi Inggris
+	Theme           string        // tema frontend: berita/minimal/gelap/majalah
+	Accent          string        // warna aksen #rrggbb (opsional)
 }
 
 // altURL satu tautan hreflang di head.
@@ -161,6 +163,28 @@ func (a *App) pageLang(w http.ResponseWriter, r *http.Request, title, lang strin
 	}
 	if u, ok := a.currentUser(r); ok {
 		p.User = &u
+	}
+	// Tema + multi-site: host terdaftar memakai judul/tema sendiri.
+	site := a.currentSite(r)
+	if site.ID > 1 {
+		if site.Title != "" {
+			p.SiteTitle = site.Title
+		}
+		if site.Description != "" {
+			p.SiteDescription = site.Description
+		}
+		p.Theme = models.NormalizeTheme(site.Theme)
+		p.Accent = site.Accent
+	} else {
+		if v, _ := a.Store.GetSetting(r.Context(), "theme"); v != "" {
+			p.Theme = models.NormalizeTheme(v)
+		} else {
+			p.Theme = "berita"
+		}
+		p.Accent, _ = a.Store.GetSetting(r.Context(), "theme_accent")
+	}
+	if preview := r.URL.Query().Get("theme_preview"); preview != "" && p.User != nil {
+		p.Theme = models.NormalizeTheme(preview)
 	}
 	if f := r.URL.Query().Get("flash"); f != "" {
 		p.Flash = f
@@ -223,6 +247,7 @@ func (a *App) IndexLang(lang string) http.HandlerFunc {
 			{Hreflang: "en", URL: a.Cfg.SiteURL + "/en/"},
 			{Hreflang: "x-default", URL: a.Cfg.SiteURL + "/"},
 		}
+		posts = a.filterPostsForSite(r, posts)
 		data := homeData{Page: p, Posts: posts}
 		if len(posts) > 0 {
 			data.Hero = &posts[0]
@@ -317,6 +342,10 @@ func (a *App) ShowPostLang(lang string) http.HandlerFunc {
 		}
 		if err != nil {
 			a.serverError(w, "artikel", err)
+			return
+		}
+		if !a.postVisibleOnSite(r, post.ID) {
+			a.NotFound(w, r)
 			return
 		}
 		// A/B test berjalan: varian deterministik tanpa cookie.
@@ -436,7 +465,7 @@ func (a *App) ArchiveLang(kind, lang string) http.HandlerFunc {
 		p.JSONLD = a.archiveJSONLDFor(title, p.Canonical, p.MetaDescription, lang)
 		a.render(w, "archive", archiveData{
 			Page: p, ArchiveTitle: label + ": " + title, Kind: kind,
-			Posts: posts, Latest: a.latestPostsLang(r, "", 5, lang),
+			Posts: a.filterPostsForSite(r, posts), Latest: a.latestPostsLang(r, "", 5, lang),
 		}, http.StatusOK)
 	}
 }
@@ -492,7 +521,7 @@ func (a *App) SearchLang(lang string) http.HandlerFunc {
 			p.MetaDescription = "Cari artikel di " + a.Cfg.SiteTitle + "."
 		}
 		data := searchData{
-			Page: p, Query: q, Posts: res.Posts, Total: res.Total,
+			Page: p, Query: q, Posts: a.filterPostsForSite(r, res.Posts), Total: res.Total,
 			CurrentPage: res.Page, TotalPages: res.TotalPages,
 			Latest: a.latestPostsLang(r, "", 5, lang),
 		}

@@ -1,0 +1,32 @@
+{{define "content"}}
+<div class="card"><div class="card-header"><h3 class="card-title">Tema Situs Utama</h3></div><div class="card-body">
+<form method="post" action="/admin/sites/theme"><input type="hidden" name="csrf" value="{{.CSRF}}">
+<div class="form-row"><div class="form-group col-md-4"><label>Tema</label>
+<select name="theme" class="form-control">{{range .Themes}}<option value="{{.}}"{{if eq . $.Theme}} selected{{end}}>{{.}}</option>{{end}}</select></div>
+<div class="form-group col-md-3"><label>Warna aksen</label><input name="accent" value="{{.Accent}}" class="form-control" placeholder="#0f766e"></div>
+<div class="form-group col-md-5"><label>Pratinjau</label><br>
+{{range .Themes}}<a class="btn btn-sm btn-outline-primary" target="_blank" rel="noopener" href="/?theme_preview={{.}}">{{.}}</a> {{end}}</div></div>
+<button class="btn btn-primary">Simpan tema</button></form>
+<p class="text-muted mt-2">Pratinjau hanya untuk admin yang login dan tidak mengubah tema publik.</p></div></div>
+
+<div class="card"><div class="card-header"><h3 class="card-title">Multi-site (satu binary, banyak host)</h3></div><div class="card-body">
+<p>Host saat ini: <code>{{.CurrentHost}}</code>. Arahkan DNS/host tambahan ke binary yang sama, daftarkan host-nya di bawah, lalu tugaskan artikel ke situs itu. Situs tambahan hanya menampilkan artikel yang ditugaskan; situs utama menampilkan semua.</p>
+<form method="post" action="/admin/sites" class="mb-3"><input type="hidden" name="csrf" value="{{.CSRF}}">
+<div class="form-row">
+<div class="form-group col-md-3"><label>Host</label><input name="host" required class="form-control" placeholder="blog2.example.com"></div>
+<div class="form-group col-md-3"><label>Nama situs</label><input name="name" required class="form-control"></div>
+<div class="form-group col-md-3"><label>Judul</label><input name="title" class="form-control"></div>
+<div class="form-group col-md-3"><label>Tema</label><select name="theme" class="form-control">{{range .Themes}}<option value="{{.}}">{{.}}</option>{{end}}</select></div>
+<div class="form-group col-md-6"><label>Deskripsi</label><input name="description" class="form-control"></div>
+<div class="form-group col-md-3"><label>Aksen</label><input name="accent" class="form-control" placeholder="#0f766e"></div>
+<div class="form-group col-md-3"><label><input type="checkbox" name="active" value="1" checked> Aktif</label></div></div>
+<button class="btn btn-primary">Simpan situs</button></form>
+<div class="table-responsive"><table class="table table-sm"><thead><tr><th>Host</th><th>Nama</th><th>Tema</th><th>Artikel ditugaskan</th><th>Aktif</th></tr></thead><tbody>
+{{range .Sites}}<tr><td>{{if .Host}}{{.Host}}{{else}}(utama){{end}}</td><td>{{.Name}}</td><td>{{.Theme}}</td><td>{{.PostCount}}</td><td>{{.Active}}</td></tr>{{end}}
+</tbody></table></div>
+<form method="post" action="/admin/sites/assign"><input type="hidden" name="csrf" value="{{.CSRF}}">
+<div class="form-row"><div class="form-group col-md-5"><label>Artikel</label><select name="post_id" class="form-control">{{range .Posts}}<option value="{{.ID}}">{{.Title}}</option>{{end}}</select></div>
+<div class="form-group col-md-4"><label>Situs</label><select name="site_id" class="form-control">{{range .Sites}}{{if gt .ID 1}}<option value="{{.ID}}">{{.Host}} — {{.Name}}</option>{{end}}{{end}}</select></div>
+<div class="form-group col-md-3"><label><input type="checkbox" name="assign" value="1" checked> Tugaskan (kosong = lepas)</label><br><button class="btn btn-secondary">Simpan penugasan</button></div></div></form>
+</div></div>
+{{end}}

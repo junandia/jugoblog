@@ -370,3 +370,7 @@ Posts accept comments and one level of replies. Use **Comments** in the admin to
 ## Newsletter and scheduled sharing
 
 The footer newsletter form uses double opt-in: new subscribers stay pending until they click the email confirmation link, and can leave via the unsubscribe link. **Newsletter / Share** configures SMTP (or `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` env vars), scheduled campaigns including a latest-10-posts digest, and scheduled social shares through your own webhook (`SOCIAL_WEBHOOK_URL`, `SOCIAL_WEBHOOK_SECRET`). Without SMTP/webhook configured, sends are marked failed with a clear reason — never claimed as sent. JuGoBlog does not register provider accounts for you.
+
+## Themes and multi-site
+
+**Tema / Multi-site** (Themes / Multi-site): pick a built-in theme (berita/news, minimal, gelap/dark, majalah/magazine) and accent colour without touching core code; theme preview links work only for signed-in admins. Multi-site: point an extra host at the same binary, register the host with its own title/theme, then assign posts to it — extra sites only show assigned posts, the main site shows everything.
