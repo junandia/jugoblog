@@ -1,0 +1,5 @@
+# Rapikan arsip dist Composer/GitHub: buang yang tidak dibutuhkan
+# launcher Composer maupun build dari source (create-project).
+/.gitattributes export-ignore
+/npm            export-ignore
+**/*_test.go    export-ignore

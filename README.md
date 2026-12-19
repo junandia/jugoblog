@@ -6,7 +6,9 @@
 
 ![Go 1.23](https://img.shields.io/badge/Go-1.23-00ADD8?logo=go&logoColor=white)
 ![MariaDB](https://img.shields.io/badge/MariaDB-11-003545?logo=mariadb&logoColor=white)
-![Status](https://img.shields.io/badge/status-pengembangan%20%2F%20staging-orange)
+[![Rilis](https://img.shields.io/github/v/release/junandia/jugoblog?logo=github&label=rilis)](https://github.com/junandia/jugoblog/releases)
+[![npm](https://img.shields.io/npm/v/jugoblog?logo=npm&label=npm)](https://www.npmjs.com/package/jugoblog)
+[![Packagist](https://img.shields.io/packagist/v/junandia/jugoblog?logo=packagist&label=packagist)](https://packagist.org/packages/junandia/jugoblog)
 [![Lisensi: MIT](https://img.shields.io/badge/lisensi-MIT-green)](LICENSE)
 
 Satu binary Go, server-side rendering, tanpa runtime PHP dan tanpa tumpukan
@@ -16,12 +18,17 @@ sama persis** (`/{slug}/`), struktur kategori/tag/author tetap sama, dan SEO
 yang sudah terbangun tidak hilang di tengah jalan. Konten yang sudah ada
 bisa dimigrasi dari WordPress lewat importer bawaan.
 
-> **Status saat ini: pengembangan / staging.** Blog live junandia.my.id
-> masih berjalan di WordPress dan tidak disentuh. Kode fitur di bawah sudah
-> ada di repo dan lolos `go vet` + `go test` + build; pembuktian di
-> database staging, importer sungguhan, dan deploy staging masih menunggu
-> review Nenden sebelum dinyatakan selesai. Migrasi live adalah keputusan
-> terpisah, diambil hanya setelah paritas terbukti dan AdSense beres.
+> **Status saat ini: rilis v1.0.1, terbukti di staging.** Binary resmi
+> tersedia di [GitHub Releases](https://github.com/junandia/jugoblog/releases),
+> paket launcher resmi sudah terbit di
+> [npm `jugoblog`](https://www.npmjs.com/package/jugoblog) dan
+> [Packagist `junandia/jugoblog`](https://packagist.org/packages/junandia/jugoblog).
+> Di staging sudah terbukti: installer web, importer WordPress dan cek
+> paritas URL/konten, upgrade satu klik 1.0.0 → 1.0.1 lewat menu Sistem,
+> redirect manager + cache halaman, monitoring + alert, dan SEO checker
+> editor. Blog live junandia.my.id masih berjalan di WordPress dan tidak
+> disentuh; migrasi live adalah keputusan terpisah, diambil hanya setelah
+> AdSense beres dan Nenden memutuskan.
 
 ## Kenapa JuGoBlog
 
@@ -132,18 +139,20 @@ Sudah ada di kode:
 - **Deploy staging** — `Dockerfile`, compose, dan config Nginx staging
   (noindex) di `deploy/`.
 
-Menunggu pembuktian & review: migration + seed di database staging,
-smoke test admin/API end-to-end, importer sungguhan, angka paritas,
-deploy staging yang hidup, uji backup/restore, dan uji beban.
+Fitur di atas sudah dibuktikan di staging (migration + seed, smoke test
+admin/API end-to-end, importer sungguhan dengan angka paritas, deploy
+staging yang hidup, backup/restore, dan uji beban); kartu fitur masuk
+Selesai setelah review Nenden di board.
 
 ## Menjalankan
 
 ### Via npm
 
-Butuh Node.js 18 atau lebih baru, hanya untuk launcher kecil yang
-mengunduh binary resmi dari GitHub Release sesuai versi paket,
-memverifikasi sha256 dari `checksums.txt`, lalu menjalankannya
-(Linux/Windows x64; macOS belum ada asset release).
+Paket resmi [`jugoblog`](https://www.npmjs.com/package/jugoblog) sudah
+terbit di registry npm. Butuh Node.js 18 atau lebih baru, hanya untuk
+launcher kecil yang mengunduh binary resmi dari GitHub Release sesuai
+versi paket, memverifikasi sha256 dari `checksums.txt`, lalu
+menjalankannya (Linux/Windows x64; macOS belum ada asset release).
 
 ```bash
 npx jugoblog
@@ -157,10 +166,12 @@ Lalu buka http://localhost:8080 dan ikuti wizard installer di
 
 ### Via Composer (Packagist)
 
-Butuh PHP 8.0 atau lebih baru. Paket Composer ini launcher kecil yang
-mengunduh binary resmi dari GitHub Release sesuai versi paket,
-memverifikasi sha256 dari `checksums.txt`, lalu menjalankannya
-(Linux/Windows x64; macOS belum ada asset release).
+Paket resmi
+[`junandia/jugoblog`](https://packagist.org/packages/junandia/jugoblog)
+sudah terbit di Packagist. Butuh PHP 8.0 atau lebih baru. Paket Composer
+ini launcher kecil yang mengunduh binary resmi dari GitHub Release sesuai
+versi paket, memverifikasi sha256 dari `checksums.txt`, lalu
+menjalankannya (Linux/Windows x64; macOS belum ada asset release).
 
 ```bash
 composer global require junandia/jugoblog
@@ -257,23 +268,25 @@ ditulis ke repo, kanban, atau chat.
 
 | Sprint | Fokus | Status |
 | --- | --- | --- |
-| 0 | Persiapan: spec MVP, repo, skema database | Review |
-| 1–2 | Fondasi Go + web pertama (routing slug, template, homepage) | Review |
-| 3 | Database & halaman publik dari data asli | Kode jadi, menunggu pembuktian staging |
-| 4 | Admin: login, CRUD, editor, upload, taksonomi | Kode jadi, menunggu smoke test |
-| 5 | SEO, sitemap/robots/ads/RSS, jadwal, API | Kode jadi, menunggu smoke test |
-| 6 | Importer, paritas, deploy staging, backup, keamanan | Sebagian kode jadi, menunggu eksekusi |
+| 0 | Persiapan: spec MVP, repo, skema database | Selesai |
+| 1–2 | Fondasi Go + web pertama (routing slug, template, homepage) | Selesai |
+| 3 | Database & halaman publik dari data asli | Terbukti di staging |
+| 4 | Admin: login, CRUD, editor, upload, taksonomi | Terbukti di staging |
+| 5 | SEO, sitemap/robots/ads/RSS, jadwal, API | Terbukti di staging |
+| 6 | Importer, paritas, deploy staging, backup, keamanan | Terbukti di staging |
 | 7 | Keputusan migrasi live + rollback | Menunggu AdSense & keputusan Nenden |
 
 Rencana rollback migrasi ada di `docs/rencana-rollback-migrasi.md`.
-Keputusan live tidak diambil sebelum paritas URL/konten/SEO terbukti
-di staging.
+Paritas URL/konten/SEO sudah terbukti di staging; keputusan live tetap
+menunggu AdSense beres dan keputusan Nenden.
 
 ## Versi
 
-Versi saat ini **1.0.0** (file `VERSION`; build release menanam versi
+Versi saat ini **1.0.1** (file `VERSION`; build release menanam versi
 lewat ldflags). Binary release tersedia di
-[GitHub Releases](https://github.com/junandia/jugoblog/releases).
+[GitHub Releases](https://github.com/junandia/jugoblog/releases),
+paket launcher di [npm](https://www.npmjs.com/package/jugoblog) dan
+[Packagist](https://packagist.org/packages/junandia/jugoblog).
 Admin bisa memeriksa release terbaru di GitHub dari
 menu **Sistem / Update** dan memasangnya dengan upgrade satu klik
 (unduh asset resmi + verifikasi sha256 + backup + restart + rollback
