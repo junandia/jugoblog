@@ -1,0 +1,8 @@
+{{define "content"}}
+<section class="donation"><h1>Donasi untuk {{.SiteTitle}}</h1>
+{{if .Text}}<p>{{.Text}}</p>{{else}}<p>Dukunganmu membantu blog ini tetap berjalan dan gratis dibaca.</p>{{end}}
+{{if .QRISImage}}<p><img src="{{.QRISImage}}" alt="QRIS donasi" style="max-width:320px"></p><p>Scan QRIS di atas dengan aplikasi pembayaran apa pun.</p>{{end}}
+{{if .DonationURL}}<p><a class="btn-primary" href="{{.DonationURL}}" rel="noopener">Donasi via tautan resmi</a></p>
+{{else if not .QRISImage}}<p>Halaman donasi belum diatur admin.</p>{{end}}
+</section>
+{{end}}

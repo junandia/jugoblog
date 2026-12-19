@@ -382,3 +382,7 @@ The `/membership` landing page handles member sign-up/sign-in and plan subscript
 ## Portable import/export and PWA
 
 **Import / Export** downloads portable JSON (posts, pages, categories, tags; no passwords/tokens/secrets) and imports it back with slug+language upserts so round-trips never duplicate. The frontend is a PWA: installable, previously opened articles readable offline, admin/API never cached by the service worker.
+
+## Digital products and donations
+
+**Produk / Donasi** (Products / Donations): add products with your own buy links (e.g. Lynk.id), the catalog shows at `/produk`, and buy-button clicks are recorded before redirecting. The `/donasi` page uses your official donation link and/or QRIS image. JuGoBlog does not create Lynk accounts/products/QRIS for you.

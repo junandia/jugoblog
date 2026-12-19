@@ -1,0 +1,23 @@
+{{define "content"}}
+<div class="card"><div class="card-header"><h3 class="card-title">Produk Digital (Lynk.id dll) — total klik {{.TotalClicks}}</h3></div><div class="card-body">
+<p>Tempel tautan beli produkmu sendiri (mis. halaman Lynk.id). JuGoBlog tidak membuat akun/produk atas namamu; klik tombol beli tercatat sebelum redirect.</p>
+<form method="post" action="/admin/products" class="mb-3"><input type="hidden" name="csrf" value="{{.CSRF}}">
+<div class="form-row"><div class="form-group col-md-4"><label>Nama produk</label><input name="name" required class="form-control"></div>
+<div class="form-group col-md-2"><label>Harga Rp</label><input name="price" type="number" min="0" class="form-control"></div>
+<div class="form-group col-md-6"><label>Tautan beli</label><input name="buy_url" required class="form-control" placeholder="https://lynk.id/..."></div>
+<div class="form-group col-md-6"><label>Deskripsi</label><input name="description" class="form-control"></div>
+<div class="form-group col-md-6"><label>URL gambar</label><input name="image_url" class="form-control"></div></div>
+<label><input type="checkbox" name="active" value="1" checked> Aktif</label> <button class="btn btn-primary">Simpan produk</button></form>
+<table class="table table-sm"><thead><tr><th>Produk</th><th>Harga</th><th>Klik</th><th>Aktif</th><th>Aksi</th></tr></thead><tbody>
+{{range .Products}}<tr><td>{{.Name}}<br><small>{{.BuyURL}}</small></td><td>Rp{{.Price}}</td><td>{{.Clicks}}</td><td>{{.Active}}</td>
+<td><form method="post" action="/admin/products/{{.ID}}/delete"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="btn btn-xs btn-danger">Hapus</button></form></td></tr>
+{{else}}<tr><td colspan="5">Belum ada produk.</td></tr>{{end}}</tbody></table>
+<p><a href="/produk" target="_blank" rel="noopener">Lihat katalog publik</a></p></div></div>
+<div class="card"><div class="card-header"><h3 class="card-title">Halaman Donasi</h3></div><div class="card-body">
+<form method="post" action="/admin/products/donation"><input type="hidden" name="csrf" value="{{.CSRF}}">
+<div class="form-row"><div class="form-group col-md-6"><label>Tautan donasi resmi</label><input name="donation_url" value="{{.DonationURL}}" class="form-control" placeholder="https://lynk.id/... atau tautan QRIS"></div>
+<div class="form-group col-md-6"><label>URL gambar QRIS</label><input name="donation_qris_image" value="{{.QRISImage}}" class="form-control"></div>
+<div class="form-group col-md-12"><label>Teks donasi</label><input name="donation_text" value="{{.Text}}" class="form-control"></div></div>
+<button class="btn btn-primary">Simpan donasi</button> <a href="/donasi" target="_blank" rel="noopener">Lihat halaman donasi</a></form>
+</div></div>
+{{end}}

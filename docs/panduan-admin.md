@@ -337,3 +337,7 @@ Halaman landing `/membership` untuk daftar/masuk member dan berlangganan paket. 
 ## Import/export portabel dan PWA
 
 Menu **Import / Export** mengunduh JSON portabel (artikel, halaman, kategori, tag; tanpa password/token/secret) dan mengimpornya kembali dengan upsert slug+bahasa sehingga round-trip tidak menggandakan. Frontend adalah PWA: bisa di-install, artikel yang sudah dibuka bisa dibaca offline, admin/API tidak pernah di-cache service worker.
+
+## Produk digital dan donasi
+
+Menu **Produk / Donasi**: tambah produk dengan tautan beli milikmu sendiri (mis. Lynk.id), katalog tampil di `/produk`, klik tombol beli tercatat sebelum redirect. Halaman `/donasi` memakai tautan donasi resmi dan/atau gambar QRIS yang kamu atur. JuGoBlog tidak membuat akun Lynk/produk/QRIS atas namamu.

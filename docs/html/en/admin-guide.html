@@ -108,6 +108,8 @@ footer{color:var(--muted);border-top:1px solid var(--line);padding:16px 20px;fon
 <p>The <code>/membership</code> landing page handles member sign-up/sign-in and plan subscriptions. <strong>Membership</strong> in the admin manages plans, discount coupons, per-post paywalls (free paragraphs for non-members), orders, and members. Payment uses your own gateway link (<code>{order}</code>/<code>{amount}</code> template) with an HMAC-signed webhook callback, or manual paid marking by an admin; without payment settings orders stay pending and are never claimed paid.</p>
 <h2 id="portable-import-export-and-pwa">Portable import/export and PWA</h2>
 <p><strong>Import / Export</strong> downloads portable JSON (posts, pages, categories, tags; no passwords/tokens/secrets) and imports it back with slug+language upserts so round-trips never duplicate. The frontend is a PWA: installable, previously opened articles readable offline, admin/API never cached by the service worker.</p>
+<h2 id="digital-products-and-donations">Digital products and donations</h2>
+<p><strong>Produk / Donasi</strong> (Products / Donations): add products with your own buy links (e.g. Lynk.id), the catalog shows at <code>/produk</code>, and buy-button clicks are recorded before redirecting. The <code>/donasi</code> page uses your official donation link and/or QRIS image. JuGoBlog does not create Lynk accounts/products/QRIS for you.</p>
 </main>
 </div>
 <footer>JuGoBlog · MIT License · Dokumentasi offline hasil generate dari Markdown (scripts/build-docs-html.py)</footer>

@@ -208,7 +208,7 @@ func (a *App) absURL(path string) string {
 var reservedSlugs = map[string]bool{
 	"kategori": true, "tag": true, "author": true, "admin": true,
 	"static": true, "uploads": true, "healthz": true, "feed": true, "api": true,
-	"newsletter": true, "membership": true, "offline": true, "sitemap.xml": true, "sitemap-images.xml": true, "robots.txt": true, "ads.txt": true,
+	"newsletter": true, "membership": true, "offline": true, "produk": true, "donasi": true, "sitemap.xml": true, "sitemap-images.xml": true, "robots.txt": true, "ads.txt": true,
 	"wp-admin": true, "wp-login.php": true, "cari": true, "install": true, "en": true,
 }
 
