@@ -268,6 +268,20 @@ func (c *captureWriter) Write(p []byte) (int, error) {
 	return c.body.Write(p)
 }
 
+// redirectWithCacheHeaders mengalihkan dengan header cache yang
+// benar: 301 boleh di-cache CDN/browser lama, 302 jangan.
+func redirectWithCacheHeaders(w http.ResponseWriter, r *http.Request, target string, code int) {
+	if code != http.StatusMovedPermanently && code != http.StatusFound {
+		code = http.StatusMovedPermanently
+	}
+	if code == http.StatusMovedPermanently {
+		w.Header().Set("Cache-Control", "public, max-age=3600, s-maxage=86400")
+	} else {
+		w.Header().Set("Cache-Control", "no-store")
+	}
+	http.Redirect(w, r, target, code)
+}
+
 // PublicMiddleware membungkus mux publik: redirect dulu, lalu cache
 // halaman. Route admin/install/API/login/static/uploads tidak
 // di-cache dan tidak dialihkan aturan redirect.
@@ -289,17 +303,7 @@ func (a *App) PublicMiddleware(next http.Handler) http.Handler {
 			if r.URL.RawQuery != "" && !strings.Contains(target, "?") {
 				target += "?" + r.URL.RawQuery
 			}
-			code := rd.StatusCode
-			if code != http.StatusMovedPermanently && code != http.StatusFound {
-				code = http.StatusMovedPermanently
-			}
-			// 301 boleh di-cache CDN/browser lama; 302 jangan.
-			if code == http.StatusMovedPermanently {
-				w.Header().Set("Cache-Control", "public, max-age=3600, s-maxage=86400")
-			} else {
-				w.Header().Set("Cache-Control", "no-store")
-			}
-			http.Redirect(w, r, target, code)
+			redirectWithCacheHeaders(w, r, target, rd.StatusCode)
 			return
 		}
 		// 2) Cache halaman: hanya anonim tanpa query/sesi/otorisasi.

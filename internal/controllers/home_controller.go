@@ -239,7 +239,7 @@ func (a *App) ShowPost(w http.ResponseWriter, r *http.Request) {
 	post, err := a.Store.PostBySlug(r.Context(), slug)
 	if errors.Is(err, models.ErrPostNotFound) {
 		if target, code, ok := a.Store.RedirectFor(r.Context(), "/"+slug+"/"); ok {
-			http.Redirect(w, r, target, code)
+			redirectWithCacheHeaders(w, r, target, code)
 			return
 		}
 		a.NotFound(w, r)
@@ -379,7 +379,7 @@ type notFoundData struct {
 
 func (a *App) NotFound(w http.ResponseWriter, r *http.Request) {
 	if target, code, ok := a.Store.RedirectFor(r.Context(), r.URL.Path); ok {
-		http.Redirect(w, r, target, code)
+		redirectWithCacheHeaders(w, r, target, code)
 		return
 	}
 	a.render(w, "notfound", notFoundData{
