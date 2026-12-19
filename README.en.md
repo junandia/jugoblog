@@ -335,6 +335,12 @@ documentation is in [docs/README.md](docs/README.md).
 Regenerate it after editing the Markdown with
 `python3 scripts/build-docs-html.py`.
 
+## Contributing
+
+`main` holds stable releases, `dev` is the development branch; features
+and fixes land on `dev`, releases merge `dev` into `main` and tag. See
+[CONTRIBUTING.md](CONTRIBUTING.md) for the full branch and hotfix flow.
+
 ## License
 
 JuGoBlog is licensed under the **MIT License** — see [LICENSE](LICENSE)

@@ -310,6 +310,12 @@ relatif, tanpa CDN/font eksternal). HTML itu hasil generate dari
 Markdown ID+EN; perbarui dengan `python3 scripts/build-docs-html.py`
 setelah mengubah docs.
 
+## Kontribusi
+
+Branch `main` untuk rilis stabil, `dev` untuk pengembangan; fitur/fix
+masuk ke `dev`, rilis merge `dev` ke `main` lalu tag. Detail alur branch
+dan hotfix ada di [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## Lisensi
 
 JuGoBlog dilisensikan di bawah **MIT License** — lihat [LICENSE](LICENSE)
