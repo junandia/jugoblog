@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JuGoBlog Publishing API — JuGoBlog</title>
+<style>
+:root{--navy:#0b2239;--teal:#0f766e;--ink:#1f2937;--muted:#64748b;--line:#e2e8f0;--bg:#fff;--soft:#f8fafc}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:var(--ink);line-height:1.65;background:var(--bg)}
+header{background:var(--navy);color:#fff;padding:14px 20px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+header a{color:#fff;text-decoration:none;font-weight:700}
+.lang a{font-weight:400;opacity:.85}.lang a.on{font-weight:800;opacity:1;text-decoration:underline}
+.wrap{display:flex;max-width:1180px;margin:0 auto;align-items:flex-start}
+nav.side{flex:0 0 230px;padding:24px 16px;position:sticky;top:0}
+nav.side a{display:block;padding:6px 10px;border-radius:8px;color:var(--ink);text-decoration:none}
+nav.side a:hover{background:var(--soft)}nav.side a.on{background:#ccfbf1;font-weight:700}
+main{flex:1;min-width:0;padding:24px 28px 60px}
+h1,h2,h3{color:var(--navy);line-height:1.3}h1{font-size:2rem}h2{margin-top:2em;border-bottom:1px solid var(--line);padding-bottom:.3em}
+a{color:var(--teal)}code{background:var(--soft);border:1px solid var(--line);border-radius:5px;padding:.1em .35em;font-size:.92em}
+pre{background:#0f172a;color:#e2e8f0;padding:16px;border-radius:10px;overflow-x:auto}pre code{background:none;border:0;color:inherit;padding:0}
+table{border-collapse:collapse;width:100%;margin:1em 0;display:block;overflow-x:auto}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--soft)}
+blockquote{border-left:4px solid var(--teal);margin:1em 0;padding:.4em 1em;background:var(--soft);color:#334155}
+img{max-width:100%;height:auto}hr{border:0;border-top:1px solid var(--line);margin:2em 0}
+footer{color:var(--muted);border-top:1px solid var(--line);padding:16px 20px;font-size:.9rem;text-align:center}
+@media(max-width:760px){.wrap{flex-direction:column}nav.side{position:static;flex:none;width:100%;padding-bottom:0}main{padding:16px}}
+</style>
+</head>
+<body>
+<header><a href="index.html">JuGoBlog — CMS bikinan Junandia dari Golang</a>
+<span class="lang"><a href="../api.html">ID</a> | <a href="api.html" class="on">EN</a></span></header>
+<div class="wrap">
+<nav class="side"><a href="readme.html">README</a>
+<a href="index.html">Documentation</a>
+<a href="installation.html">Installation</a>
+<a href="admin-guide.html">Admin Guide</a>
+<a href="api.html" class="on">API</a>
+<a href="wordpress-migration.html">WordPress Migration</a>
+<a href="monitoring.html">Monitoring &amp; Alerts</a>
+<a href="architecture.html">Architecture</a></nav>
+<main>
+<p><a href="../api.html">Bahasa Indonesia</a> | <strong>English</strong></p>
+<h1 id="jugoblog-publishing-api">JuGoBlog Publishing API</h1>
+<p>One endpoint for automated publishing pipelines (scheduled articles, controlled imports). There is no public read API yet; the public pages are HTML.</p>
+<h2 id="endpoint">Endpoint</h2>
+<pre><code>POST /api/posts
+Authorization: Bearer &lt;API token&gt;
+Content-Type: application/json</code></pre>
+<p>You get the token from the installer&#x27;s success page (shown once), or the operator creates one with <code>API_TOKEN=... ./jugoblog -seed</code>. The database only stores the token&#x27;s SHA-256 hash.</p>
+<h2 id="request">Request</h2>
+<table><thead><tr><th>Field</th><th>Required</th><th>Description</th></tr></thead><tbody><tr><td><code>title</code></td><td>yes</td><td>Article title</td></tr><tr><td><code>content</code></td><td>yes</td><td>Clean HTML article body</td></tr><tr><td><code>slug</code></td><td>no</td><td>Empty = generated from the title</td></tr><tr><td><code>excerpt</code></td><td>no</td><td>Summary</td></tr><tr><td><code>type</code></td><td>no</td><td><code>post</code> (default) or <code>page</code></td></tr><tr><td><code>status</code></td><td>no</td><td><code>draft</code> (default), <code>scheduled</code>, <code>published</code></td></tr><tr><td><code>published_at</code></td><td>for scheduled</td><td>RFC3339, or <code>YYYY-MM-DD HH:MM</code> in WIB (Asia/Jakarta)</td></tr><tr><td><code>author_slug</code></td><td>no</td><td>Author slug; empty = the first admin</td></tr><tr><td><code>category_slug</code></td><td>no</td><td>Slug of an existing category</td></tr><tr><td><code>tags</code></td><td>no</td><td>Array of tag names; created if they do not exist yet</td></tr><tr><td><code>meta_title</code>, <code>meta_description</code>, <code>focus_keyword</code>, <code>canonical_url</code></td><td>no</td><td>SEO fields</td></tr><tr><td><code>language</code></td><td>no</td><td><code>id</code> (Indonesian, the default) or <code>en</code> (English)</td></tr><tr><td><code>translation_of_id</code></td><td>no</td><td>ID of the article this one is the translation of — pairs the two language versions</td></tr></tbody></table>
+<h3 id="bilingual-publishing">Bilingual publishing</h3>
+<p>Indonesian and English articles are separate posts paired together. The Indonesian version keeps the root URL (<code>/{slug}/</code>); the English version is served under the <code>/en/</code> prefix (<code>/en/{slug}/</code>). Paired pages emit <code>hreflang</code> alternates, and the ID | EN switcher on the frontend links readers to the paired version.</p>
+<p>To publish a pair through the API, create the Indonesian article first, note the <code>id</code> in the response, then create the English article with <code>&quot;language&quot;: &quot;en&quot;</code> and <code>&quot;translation_of_id&quot;</code> set to that ID. For example, after creating &quot;Halo dari JuGoBlog&quot; (say it got ID 123), its English counterpart &quot;Hello from JuGoBlog&quot; is created like this:</p>
+<pre><code>curl -X POST https://blog.example.com/api/posts \
+  -H &quot;Authorization: Bearer $JUGOBLOG_API_TOKEN&quot; \
+  -H &quot;Content-Type: application/json&quot; \
+  -d &#x27;{
+    &quot;title&quot;: &quot;Hello from JuGoBlog&quot;,
+    &quot;content&quot;: &quot;&lt;p&gt;Hello, and welcome.&lt;/p&gt;&quot;,
+    &quot;slug&quot;: &quot;hello-from-jugoblog&quot;,
+    &quot;status&quot;: &quot;published&quot;,
+    &quot;language&quot;: &quot;en&quot;,
+    &quot;translation_of_id&quot;: 123,
+    &quot;meta_description&quot;: &quot;A short hello from JuGoBlog.&quot;
+  }&#x27;</code></pre>
+<p>The response URL for an English article carries the <code>/en/</code> prefix (<code>https://blog.example.com/en/hello-from-jugoblog/</code>). An article created without <code>language</code> is Indonesian, and one created without <code>translation_of_id</code> simply has no paired version yet — it can be paired later by creating its translation.</p>
+<h2 id="example">Example</h2>
+<pre><code>curl -X POST https://blog.example.com/api/posts \
+  -H &quot;Authorization: Bearer $JUGOBLOG_API_TOKEN&quot; \
+  -H &quot;Content-Type: application/json&quot; \
+  -d &#x27;{
+    &quot;title&quot;: &quot;Article Title&quot;,
+    &quot;content&quot;: &quot;&lt;p&gt;The article body.&lt;/p&gt;&quot;,
+    &quot;status&quot;: &quot;scheduled&quot;,
+    &quot;published_at&quot;: &quot;2026-12-19 06:00&quot;,
+    &quot;category_slug&quot;: &quot;umum&quot;,
+    &quot;author_slug&quot;: &quot;admin&quot;,
+    &quot;tags&quot;: [&quot;example&quot;],
+    &quot;meta_description&quot;: &quot;A summary for search engines.&quot;
+  }&#x27;</code></pre>
+<h2 id="response">Response</h2>
+<p>Success is <code>201 Created</code>:</p>
+<pre><code>{&quot;id&quot;: 123, &quot;slug&quot;: &quot;article-title&quot;, &quot;status&quot;: &quot;scheduled&quot;,
+ &quot;url&quot;: &quot;https://blog.example.com/article-title/&quot;}</code></pre>
+<p>Errors are always JSON <code>{&quot;error&quot;: &quot;...&quot;}</code>:</p>
+<table><thead><tr><th>Status</th><th>Meaning</th></tr></thead><tbody><tr><td>401</td><td>Token missing or wrong</td></tr><tr><td>400</td><td>Body is not valid JSON</td></tr><tr><td>422</td><td>A required field is empty, <code>published_at</code> is invalid, the author/category is unknown, the slug clashes, <code>language</code> is not <code>id</code>/<code>en</code>, or <code>translation_of_id</code> does not point at an existing article</td></tr></tbody></table>
+<p>The body size limit is 2 MB. A <code>scheduled</code> article is not publicly visible before its <code>published_at</code> arrives; a <code>draft</code> stays hidden until it is published from the admin or the API. That applies to each language version independently — an English translation can stay in draft while its Indonesian original is already live.</p>
+</main>
+</div>
+<footer>JuGoBlog · MIT License · Dokumentasi offline hasil generate dari Markdown (scripts/build-docs-html.py)</footer>
+</body>
+</html>

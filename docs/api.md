@@ -30,6 +30,8 @@ menyimpan hash SHA-256 token.
 | `category_slug` | tidak | Slug kategori yang sudah ada |
 | `tags` | tidak | Array nama tag; dibuat bila belum ada |
 | `meta_title`, `meta_description`, `focus_keyword`, `canonical_url` | tidak | Field SEO |
+| `language` | tidak | `id` (default, path biasa) atau `en` (prefix `/en/`) |
+| `translation_of_id` | tidak | ID artikel pasangan bahasa lain yang ditautkan sebagai terjemahan |
 
 Contoh:
 
@@ -55,7 +57,7 @@ Sukses `201 Created`:
 
 ```json
 {"id": 123, "slug": "judul-artikel", "status": "scheduled",
- "url": "https://blog.example.com/judul-artikel/"}
+ "language": "id", "url": "https://blog.example.com/judul-artikel/"}
 ```
 
 Error selalu JSON `{"error": "..."}`:

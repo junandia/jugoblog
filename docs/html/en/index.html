@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JuGoBlog Documentation — JuGoBlog</title>
+<style>
+:root{--navy:#0b2239;--teal:#0f766e;--ink:#1f2937;--muted:#64748b;--line:#e2e8f0;--bg:#fff;--soft:#f8fafc}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:var(--ink);line-height:1.65;background:var(--bg)}
+header{background:var(--navy);color:#fff;padding:14px 20px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+header a{color:#fff;text-decoration:none;font-weight:700}
+.lang a{font-weight:400;opacity:.85}.lang a.on{font-weight:800;opacity:1;text-decoration:underline}
+.wrap{display:flex;max-width:1180px;margin:0 auto;align-items:flex-start}
+nav.side{flex:0 0 230px;padding:24px 16px;position:sticky;top:0}
+nav.side a{display:block;padding:6px 10px;border-radius:8px;color:var(--ink);text-decoration:none}
+nav.side a:hover{background:var(--soft)}nav.side a.on{background:#ccfbf1;font-weight:700}
+main{flex:1;min-width:0;padding:24px 28px 60px}
+h1,h2,h3{color:var(--navy);line-height:1.3}h1{font-size:2rem}h2{margin-top:2em;border-bottom:1px solid var(--line);padding-bottom:.3em}
+a{color:var(--teal)}code{background:var(--soft);border:1px solid var(--line);border-radius:5px;padding:.1em .35em;font-size:.92em}
+pre{background:#0f172a;color:#e2e8f0;padding:16px;border-radius:10px;overflow-x:auto}pre code{background:none;border:0;color:inherit;padding:0}
+table{border-collapse:collapse;width:100%;margin:1em 0;display:block;overflow-x:auto}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--soft)}
+blockquote{border-left:4px solid var(--teal);margin:1em 0;padding:.4em 1em;background:var(--soft);color:#334155}
+img{max-width:100%;height:auto}hr{border:0;border-top:1px solid var(--line);margin:2em 0}
+footer{color:var(--muted);border-top:1px solid var(--line);padding:16px 20px;font-size:.9rem;text-align:center}
+@media(max-width:760px){.wrap{flex-direction:column}nav.side{position:static;flex:none;width:100%;padding-bottom:0}main{padding:16px}}
+</style>
+</head>
+<body>
+<header><a href="index.html">JuGoBlog — CMS bikinan Junandia dari Golang</a>
+<span class="lang"><a href="../index.html">ID</a> | <a href="index.html" class="on">EN</a></span></header>
+<div class="wrap">
+<nav class="side"><a href="readme.html">README</a>
+<a href="index.html" class="on">Documentation</a>
+<a href="installation.html">Installation</a>
+<a href="admin-guide.html">Admin Guide</a>
+<a href="api.html">API</a>
+<a href="wordpress-migration.html">WordPress Migration</a>
+<a href="monitoring.html">Monitoring &amp; Alerts</a>
+<a href="architecture.html">Architecture</a></nav>
+<main>
+<p><a href="../index.html">Bahasa Indonesia</a> | <strong>English</strong></p>
+<h1 id="jugoblog-documentation">JuGoBlog Documentation</h1>
+<p>JuGoBlog — a CMS built by Junandia in Go. This documentation is in English and only describes behaviour that actually exists in the code (current version v1.0.1). The original Indonesian documentation lives one level up, in <a href="../index.html">../README.md</a>.</p>
+<table><thead><tr><th>Document</th><th>Contents</th></tr></thead><tbody><tr><td><a href="installation.html">Installation</a></td><td>Requirements, the <code>/install/</code> wizard, manual env/CLI install, Docker, Nginx+HTTPS, updates, reset, troubleshooting</td></tr><tr><td><a href="admin-guide.html">Admin Guide</a></td><td>Login + 2FA, dashboard, articles/editor/SEO checker, bilingual articles, media library, redirects, monitoring, audit log, system/upgrade</td></tr><tr><td><a href="api.html">API</a></td><td>Token-authenticated publishing endpoint, curl examples, request/response format, errors, bilingual fields</td></tr><tr><td><a href="wordpress-migration.html">WordPress Migration</a></td><td>The read-only importer and the URL/content parity check</td></tr><tr><td><a href="monitoring.html">Monitoring &amp; Alerts</a></td><td>Internal monitoring, webhook alerts, health checks, noindex mode</td></tr><tr><td><a href="architecture.html">Architecture</a></td><td>MVC, folder structure, database/migrations (including the bilingual migration 0009), config, security, backup/restore</td></tr></tbody></table>
+<p>Starting from zero? Read <a href="installation.html">Installation</a>. Running a site that is already up? See the <a href="admin-guide.html">Admin Guide</a>.</p>
+<h2 id="a-note-on-bilingual-content">A note on bilingual content</h2>
+<p>JuGoBlog publishes in two languages. Indonesian articles keep the root URLs (<code>/{slug}/</code>); their English counterparts live under the <code>/en/</code> prefix (<code>/en/{slug}/</code>). The two versions are paired, pages carry <code>hreflang</code> alternates, and readers switch with the ID | EN switcher. A fresh install seeds a bilingual pair of welcome articles — &quot;Halo dari JuGoBlog&quot; and &quot;Hello from JuGoBlog&quot; — so you can see the pairing work before writing anything of your own.</p>
+<h2 id="reading-offline-html">Reading offline (HTML)</h2>
+<p>A static HTML version of this documentation is generated in <a href="../index.html"><code>../html/</code></a> — open <code>docs/html/index.html</code> in any browser and read it offline (no server, no internet, relative links). After editing the Markdown, regenerate it with <code>python3 scripts/build-docs-html.py</code> from the repository root.</p>
+</main>
+</div>
+<footer>JuGoBlog · MIT License · Dokumentasi offline hasil generate dari Markdown (scripts/build-docs-html.py)</footer>
+</body>
+</html>

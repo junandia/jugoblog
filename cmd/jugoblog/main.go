@@ -369,19 +369,13 @@ func runSeed(ctx context.Context, store *models.Store) error {
 			catID = c.ID
 		}
 	}
-	welcome := models.Post{
-		AuthorID: adminID, CategoryID: catID, Type: "post",
-		Title: "Halo dari JuGoBlog", Slug: "halo-dari-jugoblog",
-		Excerpt:     "Artikel pertama situs ini, dibuat otomatis oleh JuGoBlog.",
-		ContentHTML: "<p>Selamat datang. Situs ini berjalan di JuGoBlog, CMS bikinan Junandia dari Golang. Masuk ke <a href=\"/admin/\">panel admin</a> untuk menulis artikel pertama Anda, lalu hapus atau ubah artikel contoh ini.</p>",
-		Status:      "published", PublishedAt: time.Now().In(models.Jakarta),
+	siteTitle, _ := store.GetSetting(ctx, "site_title")
+	if siteTitle == "" {
+		siteTitle = "JuGoBlog"
 	}
-	if existing, err := store.PostBySlug(ctx, welcome.Slug); err == nil {
-		welcome.ID = existing.ID
-	}
-	if _, err := store.SavePost(ctx, welcome); err != nil {
+	if err := store.SeedWelcomePosts(ctx, adminID, catID, siteTitle); err != nil {
 		return err
 	}
-	log.Printf("artikel pertama siap: /%s/", welcome.Slug)
+	log.Print("artikel pertama dwibahasa siap: /halo-dari-jugoblog/ + /en/hello-from-jugoblog/")
 	return nil
 }

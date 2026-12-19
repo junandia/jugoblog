@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Instalasi JuGoBlog — JuGoBlog</title>
+<style>
+:root{--navy:#0b2239;--teal:#0f766e;--ink:#1f2937;--muted:#64748b;--line:#e2e8f0;--bg:#fff;--soft:#f8fafc}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:var(--ink);line-height:1.65;background:var(--bg)}
+header{background:var(--navy);color:#fff;padding:14px 20px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+header a{color:#fff;text-decoration:none;font-weight:700}
+.lang a{font-weight:400;opacity:.85}.lang a.on{font-weight:800;opacity:1;text-decoration:underline}
+.wrap{display:flex;max-width:1180px;margin:0 auto;align-items:flex-start}
+nav.side{flex:0 0 230px;padding:24px 16px;position:sticky;top:0}
+nav.side a{display:block;padding:6px 10px;border-radius:8px;color:var(--ink);text-decoration:none}
+nav.side a:hover{background:var(--soft)}nav.side a.on{background:#ccfbf1;font-weight:700}
+main{flex:1;min-width:0;padding:24px 28px 60px}
+h1,h2,h3{color:var(--navy);line-height:1.3}h1{font-size:2rem}h2{margin-top:2em;border-bottom:1px solid var(--line);padding-bottom:.3em}
+a{color:var(--teal)}code{background:var(--soft);border:1px solid var(--line);border-radius:5px;padding:.1em .35em;font-size:.92em}
+pre{background:#0f172a;color:#e2e8f0;padding:16px;border-radius:10px;overflow-x:auto}pre code{background:none;border:0;color:inherit;padding:0}
+table{border-collapse:collapse;width:100%;margin:1em 0;display:block;overflow-x:auto}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--soft)}
+blockquote{border-left:4px solid var(--teal);margin:1em 0;padding:.4em 1em;background:var(--soft);color:#334155}
+img{max-width:100%;height:auto}hr{border:0;border-top:1px solid var(--line);margin:2em 0}
+footer{color:var(--muted);border-top:1px solid var(--line);padding:16px 20px;font-size:.9rem;text-align:center}
+@media(max-width:760px){.wrap{flex-direction:column}nav.side{position:static;flex:none;width:100%;padding-bottom:0}main{padding:16px}}
+</style>
+</head>
+<body>
+<header><a href="index.html">JuGoBlog — CMS bikinan Junandia dari Golang</a>
+<span class="lang"><a href="instalasi.html" class="on">ID</a> | <a href="en/installation.html">EN</a></span></header>
+<div class="wrap">
+<nav class="side"><a href="readme.html">README</a>
+<a href="index.html">Dokumentasi</a>
+<a href="instalasi.html" class="on">Instalasi</a>
+<a href="panduan-admin.html">Panduan Admin</a>
+<a href="api.html">API</a>
+<a href="migrasi-wordpress.html">Migrasi WordPress</a>
+<a href="monitoring.html">Monitoring &amp; Alert</a>
+<a href="arsitektur.html">Arsitektur</a></nav>
+<main>
+<h1 id="instalasi-jugoblog">Instalasi JuGoBlog</h1>
+<p>Jalan resmi memasang JuGoBlog:</p>
+<ol><li><strong>Binary langsung</strong> dari <a href="https://github.com/junandia/jugoblog/releases">GitHub Releases</a> (Linux/Windows x64), tanpa PHP/Node.</li><li><strong>npm</strong>: <code>npx jugoblog</code> atau <code>npm install -g jugoblog</code> (paket resmi <a href="https://www.npmjs.com/package/jugoblog"><code>jugoblog</code></a>, butuh Node.js 18+ hanya untuk launcher yang mengunduh binary resmi dan memverifikasi sha256-nya).</li><li><strong>Composer</strong>: <code>composer global require junandia/jugoblog</code> lalu <code>jugoblog</code> (paket resmi <a href="https://packagist.org/packages/junandia/jugoblog"><code>junandia/jugoblog</code></a>, butuh PHP 8.0+ hanya untuk launcher yang sama).</li><li><strong>Docker</strong>: build image lokal dari <code>Dockerfile</code> resmi (workflow publish ke <code>ghcr.io/junandia/jugoblog</code> sudah disiapkan, image-nya belum terbit; lihat bagian Docker di bawah).</li><li><strong>Dari source</strong> dengan Go 1.23+: <code>go run ./cmd/jugoblog</code>.</li></ol>
+<p>Setelah binary jalan, ada dua cara konfigurasi:</p>
+<ol><li><strong>Wizard web <code>/install/</code></strong> (seperti wp-install WordPress) — untuk install baru dari nol, tanpa menyentuh file config manual.</li><li><strong>Manual via environment/CLI</strong> — untuk server yang dikelola operator.</li></ol>
+<p>Keduanya menghasilkan instalasi yang sama: migration jalan, kategori generik <strong>Umum</strong> dan settings ter-seed, akun admin ada, token API awal dibuat.</p>
+<h2 id="syarat">Syarat</h2>
+<ul><li>Binary JuGoBlog (build dengan Go 1.23+) atau Docker.</li><li>MariaDB 11 / MySQL 8 yang bisa dijangkau aplikasi, plus satu user database. Untuk wizard, user itu perlu hak <code>CREATE</code> bila database belum dibuat, dan hak penuh di database JuGoBlog (migration membuat tabel).</li><li>Folder data dan uploads bisa ditulis user aplikasi. Di image hasil <code>Dockerfile</code> resmi user-nya non-root uid 10001, folder data <code>/data</code>.</li><li>Port aplikasi (default 8080) di belakang Nginx/HTTPS untuk pemakaian publik. Jangan expose port database ke internet.</li></ul>
+<h2 id="install-dari-nol-via-wizard">Install dari nol via wizard</h2>
+<ol><li>Jalankan binary tanpa konfigurasi database apa pun:</li></ol>
+<p>``<code>bash ./jugoblog            # atau: go run ./cmd/jugoblog </code>``</p>
+<p>Di Docker:</p>
+<p>``<code>bash docker build -t jugoblog . docker run -d --name jugoblog -p 127.0.0.1:8080:8080 \ -v jugoblog-data:/data jugoblog </code>``</p>
+<ol><li>Buka <code>http://localhost:8080/</code>. Karena belum terinstall, semua halaman otomatis diarahkan ke wizard <code>/install/</code>:</li></ol>
+<p><img src="assets/installer.png" alt="Wizard installer JuGoBlog"></p>
+<ol><li><strong>Langkah 1 — Selamat Datang.</strong> Wizard mengecek kebutuhan: versi Go binary, driver MySQL, folder config dan uploads bisa ditulis, data zona waktu. Semua harus &quot;Lolos&quot; sebelum lanjut.</li><li><strong>Langkah 2 — Database.</strong> Isi host, port, nama database, user, dan password. Centang &quot;Buat database bila belum ada&quot; bila user punya hak <code>CREATE</code>. Klik <strong>Tes Koneksi</strong> dulu; pesan error dibuat ramah (user/ password salah, host tidak terjangkau, database belum ada). Skema JuGoBlog memakai nama tabel tetap, jadi tidak ada kolom prefix tabel. Database yang sudah berisi instalasi JuGoBlog lain ditolak — installer tidak akan menimpa data.</li><li><strong>Langkah 3 — Informasi Situs.</strong> Judul, deskripsi, URL situs (untuk canonical/sitemap/RSS), zona waktu (default Asia/Jakarta), bahasa.</li><li><strong>Langkah 4 — Akun Admin.</strong> Username, nama tampil, email, password minimal 10 karakter dengan indikator kekuatan dan tombol <strong>Generate Password Kuat</strong>. Hindari username <code>admin</code> bila bisa.</li><li><strong>Langkah 5 — Ringkasan, lalu Install.</strong> Installer menulis file config <code>data/config.env</code> (izin 600, folder 700), menjalankan migration, seed kategori/settings, membuat admin (bcrypt), token API awal, dan artikel pertama dwibahasa berpasangan &quot;Halo dari JuGoBlog&quot; + &quot;Hello from JuGoBlog&quot; (versi Inggris di <code>/en/hello-from-jugoblog/</code>).</li><li>Halaman sukses menampilkan <strong>token API sekali saja</strong> — simpan di password manager saat itu juga. Klik <strong>Masuk ke Admin</strong> untuk login di <code>/admin/login</code>.</li></ol>
+<p>Setelah terinstall, <code>/install/</code> terkunci permanen: membuka halamannya mengarahkan ke beranda dan POST install ulang ditolak 403. Restart aplikasi tetap terinstall karena config terbaca dari <code>data/config.env</code> dan status &quot;ada admin&quot; dicek di database.</p>
+<h3 id="di-mana-config-disimpan">Di mana config disimpan</h3>
+<table><thead><tr><th>Hal</th><th>Nilai</th></tr></thead><tbody><tr><td>File config</td><td><code>$JUGOBLOG_CONFIG</code>, atau <code>$DATA_DIR/config.env</code>, default <code>data/config.env</code></td></tr><tr><td>Izin file/folder</td><td>600 / 700</td></tr><tr><td>Isi</td><td>DB host/port/nama/user/password, judul/URL situs, <code>INSTALLED=1</code></td></tr><tr><td>Prioritas</td><td><strong>Environment variable menang atas file config.</strong> Mengubah env selalu mengalahkan isi file.</td></tr></tbody></table>
+<p>File config tidak boleh di-commit (folder <code>data/</code> diblokir <code>.gitignore</code>) dan tidak boleh dibagikan: isinya password database.</p>
+<h2 id="install-manual-via-env-cli">Install manual via env/CLI</h2>
+<p>Untuk server yang dikelola operator:</p>
+<pre><code>export APP_PORT=8080
+export SITE_URL=https://blog.example.com
+export DB_HOST=127.0.0.1 DB_PORT=3306 DB_NAME=jugoblog
+export DB_USER=jugoblog DB_PASSWORD=&#x27;...&#x27;
+./jugoblog -migrate   # migration saja, lalu keluar
+ADMIN_USERNAME=admin ADMIN_PASSWORD=&#x27;...&#x27; API_TOKEN=&#x27;...&#x27; ./jugoblog -seed
+./jugoblog            # jalan sebagai server</code></pre>
+<ul><li><code>-migrate</code> menjalankan migration berversi lalu keluar.</li><li><code>-seed</code> membuat admin dari <code>ADMIN_USERNAME</code>/<code>ADMIN_PASSWORD</code>, token API dari <code>API_TOKEN</code>, kategori generik <strong>Umum</strong>, dan artikel pertama. Fresh install tidak membawa kategori/halaman situs tertentu; kategori dan halaman lain dibuat admin atau datang dari importer.</li><li>Begitu ada user admin di database, aplikasi dianggap terinstall dan wizard terkunci — instalasi env tidak akan tiba-tiba masuk mode installer.</li><li>Contoh lengkap variabel ada di <code>.env.example</code>. Env menang atas file config installer, jadi instalasi yang dikelola env tidak terpengaruh file config apa pun.</li><li>Untuk environment uji yang tidak boleh terindeks mesin pencari, set <code>APP_ENV=staging</code> dan/atau <code>NOINDEX=1</code>: robots.txt, header <code>X-Robots-Tag</code>, dan meta robots memaksa noindex.</li></ul>
+<h2 id="docker-compose">Docker / Compose</h2>
+<p>Workflow publish image resmi ke GitHub Packages (GHCR) sudah disiapkan (<code>.github/workflows/docker.yml</code>): setiap rilis akan menerbitkan <strong><code>ghcr.io/junandia/jugoblog</code></strong> dengan tag versi (mis. <code>1.0.1</code>), tag <code>1.0</code>, dan <code>latest</code> untuk rilis stabil; multi-arch linux/amd64 dan linux/arm64. Image-nya belum terbit, jadi untuk sekarang build lokal dari <code>Dockerfile</code> resmi seperti contoh di bawah. Image berjalan non-root (uid 10001), port 8080, volume <code>/data</code>, healthcheck <code>/healthz</code>, dan tidak membawa credential apa pun — konfigurasi datang dari wizard (tersimpan di volume) atau env saat container dijalankan.</p>
+<p>Jalan tercepat, database eksternal yang sudah ada:</p>
+<pre><code>docker build -t jugoblog .
+docker run -d --name jugoblog --restart unless-stopped \
+  -p 127.0.0.1:8080:8080 \
+  -v jugoblog-data:/data \
+  jugoblog</code></pre>
+<p>Lalu buka http://localhost:8080 dan selesaikan wizard <code>/install/</code>. Perhatian host database di langkah 2: dari dalam container, <code>127.0.0.1</code> adalah container itu sendiri — pakai nama container/host database yang bisa dijangkau jaringan Docker.</p>
+<p>Contoh compose lengkap dengan database terpisah dalam satu file (password contoh wajib diganti, simpan di file <code>.env</code> di samping compose, jangan di-commit):</p>
+<pre><code>services:
+  app:
+    build: .
+    image: jugoblog:local
+    restart: unless-stopped
+    ports:
+      - &quot;127.0.0.1:8080:8080&quot;
+    volumes:
+      - jugoblog-data:/data
+    depends_on:
+      - db
+  db:
+    image: mariadb:11
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: jugoblog
+      MARIADB_USER: jugoblog
+      MARIADB_PASSWORD: ${DB_PASSWORD:?isi di file .env}
+      MARIADB_RANDOM_ROOT_PASSWORD: &quot;1&quot;
+    volumes:
+      - jugoblog-db:/var/lib/mysql
+volumes:
+  jugoblog-data:
+  jugoblog-db:</code></pre>
+<p>Dengan compose di atas, isian wizard langkah 2: host <code>db</code>, port <code>3306</code>, database/user <code>jugoblog</code>, password sesuai <code>.env</code> Anda. Database tidak di-expose ke internet; aplikasi di-bind localhost dan ditaruh di belakang Nginx/HTTPS (bagian berikutnya).</p>
+<p>Volume <code>/data</code> wajib persisten: di sanalah <code>config.env</code>, uploads, backup, dan binary persisten <code>/data/bin/jugoblog</code> hasil upgrade satu klik tinggal (entrypoint image mengelolanya; lihat bagian Update versi). Update image: build ulang dari source terbaru (<code>docker build -t jugoblog .</code>; setelah image resmi terbit di GHCR, cukup <code>docker pull ghcr.io/junandia/jugoblog:latest</code>) lalu recreate container; binary image yang lebih baru dipasang entrypoint, data di volume tidak berubah.</p>
+<p>Contoh compose + Nginx lain ada di <code>deploy/</code> untuk pola bind mount dan <code>env_file</code> dari file server di luar repo.</p>
+<h2 id="nginx-https">Nginx + HTTPS</h2>
+<p>Pola umumnya: Nginx reverse-proxy ke port aplikasi di localhost, sertifikat Let&#x27;s Encrypt, dan header <code>X-Robots-Tag: noindex</code> hanya untuk environment uji. Contoh config ada di <code>deploy/nginx-staging.conf</code>. Pastikan vhost situs publik tidak membawa header noindex. Bila memakai Cloudflare, sesuaikan mode proxy dan firewall origin dengan kebutuhan server Anda.</p>
+<h2 id="keamanan-setelah-install-tidak-perlu-menghapus-folder">Keamanan setelah install: tidak perlu menghapus folder</h2>
+<p>Berbeda dengan WordPress/PHP, installer JuGoBlog ter-embed di dalam binary — <strong>tidak ada folder <code>install/</code> fisik yang perlu (atau bisa) dihapus</strong>. Begitu instalasi selesai, route installer dinonaktifkan total secara otomatis:</p>
+<ul><li><code>GET /install/</code> redirect ke beranda.</li><li><code>POST</code>/<code>PUT</code>/<code>DELETE</code> dan semua subpath <code>/install/*</code> ditolak 403, kecuali <code>GET /install/status</code> yang hanya menjawab status terinstall.</li><li>Setiap percobaan akses installer setelah terinstall dicatat di log server (method, path, IP) untuk audit.</li><li>Penanda terinstall ganda: user admin + <code>installed_at</code> di settings database, dan file <code>data/installed.lock</code> di folder data.</li><li>Satu-satunya jalan membuka wizard lagi adalah <strong>reinstall bersih</strong> dari menu admin Sistem oleh admin yang login (backup otomatis + konfirmasi ketik <code>REINSTALL</code> + password admin), atau reset manual operator seperti bagian Reset install untuk dev di bawah.</li></ul>
+<h2 id="update-versi">Update versi</h2>
+<p>Versi terpasang tampil di footer admin dan halaman <strong>Sistem</strong> (<code>./jugoblog -version</code> juga mencetaknya). Di halaman yang sama ada tombol <strong>Cek Update</strong> yang memeriksa release terbaru di GitHub (<code>junandia/jugoblog</code>): hasil di-cache 6 jam, tombol selalu memaksa cek baru. Repo bersifat public, jadi cek update tidak butuh token; <code>GITHUB_TOKEN</code> opsional boleh diisi di config server untuk menghindari rate limit GitHub API dan tidak pernah ditampilkan di admin. Bila belum ada release yang diterbitkan, halaman menampilkan pesan jujur bahwa versi terbaru belum bisa dipastikan.</p>
+<h3 id="upgrade-satu-klik-dari-admin">Upgrade satu klik dari admin</h3>
+<p>Bila cek update menemukan versi lebih baru, halaman <strong>Sistem</strong> menampilkan form <strong>Upgrade ke vX</strong> (khusus admin): wajib centang konfirmasi, memasukkan ulang password admin, dan lolos CSRF. Yang terjadi berurutan:</p>
+<ol><li>Asset resmi release diunduh dari GitHub: <code>jugoblog-linux-amd64</code> atau <code>jugoblog-windows-amd64.exe</code> sesuai platform, plus <code>checksums.txt</code> dari release yang sama. URL asset divalidasi ketat (https, host <code>github.com</code>, path <code>/junandia/jugoblog/releases/download/</code>; redirect hanya ke <code>*.githubusercontent.com</code>). Batas unduhan 100 MB. Platform lain (mis. linux/arm64, macOS) tidak didukung upgrade satu klik dan halaman Sistem menyatakannya apa adanya — pakai update manual di bawah.</li><li>sha256 binary diverifikasi terhadap <code>checksums.txt</code>. Tidak ada asset/checksum atau hash tidak cocok = upgrade batal, versi tidak berubah, kegagalan tercatat di audit log.</li><li>Backup wajib: dump database ke <code>data/backups/</code> (izin 600) dan salin binary lama ke <code>data/backups/</code>. Salah satu gagal = batal.</li><li>Penanda <code>data/upgrade-pending.json</code> ditulis, binary diganti atomik (temp di folder executable yang sama, chmod +x, fsync, rename; Windows: binary berjalan di-rename ke <code>.old</code> dulu), lalu aplikasi restart sendiri (Unix <code>exec</code>, Windows spawn proses baru).</li><li>Binary baru menjalankan migration lalu self health check <code>/healthz</code> (batas 60 detik). Sehat = penanda dihapus, audit <code>system.upgrade_success</code>. Gagal start/migration/health = rollback otomatis ke binary lama dari backup, audit <code>system.upgrade_rollback</code>. Binary baru yang crash berulang juga di-rollback (anti loop). Semua tahap tercatat di audit log (<code>system.upgrade_started/success/failed/rollback</code>) tanpa secret.</li></ol>
+<p>Syarat: <strong>folder binary harus bisa ditulis</strong> user aplikasi (di Docker sudah diatur entrypoint, lihat di bawah). Bila tidak bisa, form upgrade menolak dengan pesan jujur sebelum mengunduh apa pun.</p>
+<p>Di Docker, image membawa binary di <code>/app/jugoblog</code>, tetapi entrypoint (<code>scripts/docker-entrypoint.sh</code>) menyalinnya ke binary persisten <code>/data/bin/jugoblog</code> hanya bila belum ada atau versi image lebih baru (dibandingkan lewat <code>-version</code>), lalu menjalankan binary persisten itu. Upgrade satu klik mengganti <code>/data/bin/jugoblog</code>, jadi versi hasil upgrade bertahan saat container di-recreate dengan image lama; sebaliknya deploy image yang lebih baru tetap menang. Entrypoint juga berperan supervisor: bila binary baru keluar/hang melewati batas watchdog (default 120 detik, <code>UPGRADE_ENTRYPOINT_TIMEOUT_SECONDS</code>) selagi penanda pending masih ada, binary lama dipulihkan dari backup dan dijalankan lagi — termasuk binary baru yang bahkan tidak bisa start sama sekali. Volume <code>/data</code> karena itu wajib persisten dan bisa ditulis uid 10001.</p>
+<p>Keterbatasan jujur:</p>
+<ul><li>Windows di bawah service manager (NSSM/Task Scheduler): restart upgrade men-spawn proses baru sebagai anak proses lama, bukan service itu sendiri; service manager bisa menganggap service berhenti dan/atau menjalankan binary lagi sehingga dua proses berebut port. Untuk Windows production, jadwalkan restart service manual setelah upgrade, atau jalankan tanpa service manager. File <code>.old</code> dibersihkan otomatis pada start sehat berikutnya.</li><li>Di luar Docker, binary baru yang hang tanpa pernah exit dan tanpa menjawab health check tidak di-rollback otomatis (tidak ada supervisor); yang ter-rollback otomatis adalah gagal start/migration/health check dari proses yang benar-benar jalan, crash berulang, dan semua kasus di Docker lewat entrypoint.</li><li>Rollback memulihkan binary, bukan database. Migration JuGoBlog bersifat aditif; backup database sebelum upgrade tetap tersedia di <code>data/backups/</code> bila operator perlu restore manual.</li><li><code>GITHUB_API_URL</code>/<code>GITHUB_REPO</code> bisa dioverride di config server (mirror/test). Bila API dioverride, host asset boleh sama dengan host API tersebut — itu memang disengaja untuk server mock lokal saat test; jangan override di production kecuali mirror tepercaya.</li></ul>
+<h3 id="update-manual-operator">Update manual (operator)</h3>
+<ol><li>Backup dulu (<code>scripts/backup.sh</code>, lihat <a href="arsitektur.html">Arsitektur</a>).</li><li>Pull kode baru, build binary/image baru. Di Docker, image baru yang versinya lebih tinggi otomatis menggantikan binary persisten saat container start; binary persisten yang lebih baru dari image dipertahankan, jadi menurunkan versi lewat image lama saja tidak cukup — hapus <code>/data/bin/jugoblog</code> di volume bila memang ingin kembali ke binary image.</li><li>Restart aplikasi. Migration baru jalan otomatis saat start dan tercatat di tabel <code>schema_migrations</code>; migration lama tidak dijalankan ulang.</li><li>Cek <code>/healthz</code>, beranda, dan <code>/admin/login</code>.</li></ol>
+<h2 id="reset-install-untuk-dev">Reset install untuk dev</h2>
+<p>Hanya untuk environment dev/test, dan dilakukan secara sadar:</p>
+<ol><li>Hentikan aplikasi.</li><li>Hapus file config dan penanda: <code>rm data/config.env data/installed.lock</code> (atau path <code>$JUGOBLOG_CONFIG</code>).</li><li>Hapus/kosongkan database JuGoBlog dev tersebut, <strong>atau</strong> hapus semua user admin di dalamnya. Selama masih ada admin, installer tetap terkunci walaupun config dihapus — itu memang pengamannya.</li><li>Jalankan lagi aplikasi; wizard <code>/install/</code> muncul kembali.</li></ol>
+<p>Jangan lakukan ini di server yang datanya dipakai.</p>
+<h2 id="troubleshooting">Troubleshooting</h2>
+<table><thead><tr><th>Gejala</th><th>Penyebab &amp; perbaikan</th></tr></thead><tbody><tr><td>Selalu redirect ke <code>/install/</code></td><td>Belum ada admin di database, atau config database belum terbaca. Selesaikan wizard, atau periksa env/file config.</td></tr><tr><td>Tes koneksi: &quot;user atau password salah&quot;</td><td>Kredensial DB keliru atau user tidak punya hak ke database itu.</td></tr><tr><td>Tes koneksi: &quot;tidak bisa menjangkau server&quot;</td><td>Host/port salah, MariaDB mati, atau firewall. Di Docker, host adalah nama container database, bukan 127.0.0.1.</td></tr><tr><td>Tes koneksi: &quot;database belum ada&quot;</td><td>Centang &quot;Buat database bila belum ada&quot; (butuh hak CREATE) atau buat manual.</td></tr><tr><td>Langkah 1 ada yang &quot;Gagal&quot;</td><td>Folder data/uploads tidak bisa ditulis user aplikasi. Perbaiki kepemilikan folder (Docker: uid 10001).</td></tr><tr><td><code>/install/</code> redirect ke beranda</td><td>Sudah terinstall. Itu perilaku benar; installer terkunci.</td></tr><tr><td>Aplikasi berhenti: &quot;database: ...&quot; saat start</td><td>Env menunjuk database yang tidak terjangkau. Ini disengaja: perbaiki env/database, installer tidak dibuka untuk instalasi yang dikelola env.</td></tr><tr><td>Lupa password admin</td><td>Belum ada fitur reset via email. Atur ulang hash lewat akses database oleh operator, atau seed ulang admin di dev.</td></tr><tr><td>Lupa token API</td><td>Token hanya tampil sekali. Buat token baru dengan seed CLI (<code>API_TOKEN=... ./jugoblog -seed</code>) oleh operator server.</td></tr></tbody></table>
+</main>
+</div>
+<footer>JuGoBlog · MIT License · Dokumentasi offline hasil generate dari Markdown (scripts/build-docs-html.py)</footer>
+</body>
+</html>

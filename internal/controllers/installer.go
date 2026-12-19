@@ -14,7 +14,6 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"log"
 	"net/http"
 	"net/mail"
@@ -537,13 +536,9 @@ func (a *App) installRun(w http.ResponseWriter, r *http.Request, st *wizardState
 			}
 		}
 	}
-	// Artikel pertama seperti "Hello world!" WordPress.
-	if _, err := store.SavePost(ctx, models.Post{
-		AuthorID: adminID, CategoryID: umumID, Type: "post", Status: "published", PublishedAt: now,
-		Title: "Halo dari JuGoBlog", Slug: "halo-dari-jugoblog",
-		Excerpt:     "Artikel pertama situs ini, dibuat otomatis oleh installer JuGoBlog.",
-		ContentHTML: fmt.Sprintf("<p>Selamat datang di <strong>%s</strong>. Situs ini berjalan di JuGoBlog, CMS blog Golang. Masuk ke <a href=\"/admin/\">panel admin</a> untuk menulis artikel pertama Anda, lalu hapus atau ubah artikel contoh ini.</p>", st.SiteTitle),
-	}); err != nil {
+	// Artikel pertama dwibahasa berpasangan seperti "Hello world!"
+	// WordPress: Halo dari JuGoBlog + Hello from JuGoBlog.
+	if err := store.SeedWelcomePosts(ctx, adminID, umumID, st.SiteTitle); err != nil {
 		db.Close()
 		a.serverError(w, "artikel pertama", err)
 		return

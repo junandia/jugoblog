@@ -175,18 +175,21 @@ func ldScripts(objs ...any) []template.JS {
 }
 
 // homeJSONLD WebSite + SearchAction (publisher Organization nested).
-func (a *App) homeJSONLD() []template.JS {
+func (a *App) homeJSONLD() []template.JS { return a.homeJSONLDFor(a.ldLanguage()) }
+
+func (a *App) homeJSONLDFor(lang string) []template.JS {
+	lang = models.NormalizeLanguage(lang)
 	site := ldWebSite{
 		Context: ldContext, Type: "WebSite",
-		Name: a.Cfg.SiteTitle, URL: a.Cfg.SiteURL + "/",
+		Name: a.Cfg.SiteTitle, URL: a.Cfg.SiteURL + langPrefix(lang) + "/",
 		Description: a.Cfg.SiteDescription,
-		InLanguage:  a.ldLanguage(),
+		InLanguage:  lang,
 		Publisher:   a.ldOrganization(),
 		PotentialAction: ldSearchAction{
 			Type: "SearchAction",
 			Target: ldEntryPoint{
 				Type:        "EntryPoint",
-				URLTemplate: a.Cfg.SiteURL + "/cari/?q={search_term_string}",
+				URLTemplate: a.Cfg.SiteURL + langPrefix(lang) + "/cari/?q={search_term_string}",
 			},
 			QueryInput: "required name=search_term_string",
 		},
@@ -198,14 +201,14 @@ func (a *App) homeJSONLD() []template.JS {
 // pola tanya-jawab jelas). Halaman (type page): WebPage + breadcrumb
 // (+ FAQPage bila pola jelas).
 func (a *App) postJSONLD(post models.Post, canonical, description string) []template.JS {
-	home := [2]string{"Beranda", a.Cfg.SiteURL + "/"}
+	home := [2]string{labelsFor(post.Lang()).Home, a.Cfg.SiteURL + langPrefix(post.Lang()) + "/"}
 	last := [2]string{post.Title, canonical}
 	var objs []any
 	if post.Type == "page" {
 		objs = append(objs, ldWebPage{
 			Context: ldContext, Type: "WebPage",
 			Name: post.Title, Description: description, URL: canonical,
-			InLanguage: a.ldLanguage(), Publisher: a.ldOrganization(),
+			InLanguage: post.Lang(), Publisher: a.ldOrganization(),
 		}, ldBreadcrumbList([][2]string{home, last}))
 	} else {
 		bp := ldBlogPosting{
@@ -213,7 +216,7 @@ func (a *App) postJSONLD(post models.Post, canonical, description string) []temp
 			Headline: post.Title, Description: description,
 			Publisher:        a.ldOrganization(),
 			MainEntityOfPage: ldMainEntity{Type: "WebPage", ID: canonical},
-			InLanguage:       a.ldLanguage(),
+			InLanguage:       post.Lang(),
 		}
 		img := post.FeaturedImageURL
 		if img == "" {
@@ -256,7 +259,7 @@ func (a *App) postJSONLD(post models.Post, canonical, description string) []temp
 		bp.Keywords = strings.Join(keywords, ", ")
 		crumbs := [][2]string{home}
 		if post.CategorySlug != "" && post.CategoryName != "" {
-			crumbs = append(crumbs, [2]string{post.CategoryName, a.absURL("/kategori/" + post.CategorySlug + "/")})
+			crumbs = append(crumbs, [2]string{post.CategoryName, a.absURL(post.CategoryURLPath())})
 		}
 		crumbs = append(crumbs, last)
 		objs = append(objs, bp, ldBreadcrumbList(crumbs))
@@ -277,13 +280,18 @@ func tagNames(tags []models.Tag) []string {
 
 // archiveJSONLD arsip kategori/tag/author: CollectionPage + breadcrumb.
 func (a *App) archiveJSONLD(title, canonical, description string) []template.JS {
+	return a.archiveJSONLDFor(title, canonical, description, a.ldLanguage())
+}
+
+func (a *App) archiveJSONLDFor(title, canonical, description, lang string) []template.JS {
+	lang = models.NormalizeLanguage(lang)
 	page := ldWebPage{
 		Context: ldContext, Type: "CollectionPage",
 		Name: title, Description: description, URL: canonical,
-		InLanguage: a.ldLanguage(), Publisher: a.ldOrganization(),
+		InLanguage: lang, Publisher: a.ldOrganization(),
 	}
 	bc := ldBreadcrumbList([][2]string{
-		{"Beranda", a.Cfg.SiteURL + "/"},
+		{labelsFor(lang).Home, a.Cfg.SiteURL + langPrefix(lang) + "/"},
 		{title, canonical},
 	})
 	return ldScripts(page, bc)
@@ -496,7 +504,7 @@ func (a *App) SitemapImages(w http.ResponseWriter, r *http.Request) {
 			continue
 		}
 		set.URLs = append(set.URLs, imageSitemapURL{
-			Loc: a.absURL("/" + p.Slug + "/"), Images: images,
+			Loc: a.absURL(p.URLPath()), Images: images,
 		})
 	}
 	w.Header().Set("Content-Type", "application/xml; charset=utf-8")

@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Migrasi WordPress → JuGoBlog — JuGoBlog</title>
+<style>
+:root{--navy:#0b2239;--teal:#0f766e;--ink:#1f2937;--muted:#64748b;--line:#e2e8f0;--bg:#fff;--soft:#f8fafc}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:var(--ink);line-height:1.65;background:var(--bg)}
+header{background:var(--navy);color:#fff;padding:14px 20px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+header a{color:#fff;text-decoration:none;font-weight:700}
+.lang a{font-weight:400;opacity:.85}.lang a.on{font-weight:800;opacity:1;text-decoration:underline}
+.wrap{display:flex;max-width:1180px;margin:0 auto;align-items:flex-start}
+nav.side{flex:0 0 230px;padding:24px 16px;position:sticky;top:0}
+nav.side a{display:block;padding:6px 10px;border-radius:8px;color:var(--ink);text-decoration:none}
+nav.side a:hover{background:var(--soft)}nav.side a.on{background:#ccfbf1;font-weight:700}
+main{flex:1;min-width:0;padding:24px 28px 60px}
+h1,h2,h3{color:var(--navy);line-height:1.3}h1{font-size:2rem}h2{margin-top:2em;border-bottom:1px solid var(--line);padding-bottom:.3em}
+a{color:var(--teal)}code{background:var(--soft);border:1px solid var(--line);border-radius:5px;padding:.1em .35em;font-size:.92em}
+pre{background:#0f172a;color:#e2e8f0;padding:16px;border-radius:10px;overflow-x:auto}pre code{background:none;border:0;color:inherit;padding:0}
+table{border-collapse:collapse;width:100%;margin:1em 0;display:block;overflow-x:auto}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--soft)}
+blockquote{border-left:4px solid var(--teal);margin:1em 0;padding:.4em 1em;background:var(--soft);color:#334155}
+img{max-width:100%;height:auto}hr{border:0;border-top:1px solid var(--line);margin:2em 0}
+footer{color:var(--muted);border-top:1px solid var(--line);padding:16px 20px;font-size:.9rem;text-align:center}
+@media(max-width:760px){.wrap{flex-direction:column}nav.side{position:static;flex:none;width:100%;padding-bottom:0}main{padding:16px}}
+</style>
+</head>
+<body>
+<header><a href="index.html">JuGoBlog — CMS bikinan Junandia dari Golang</a>
+<span class="lang"><a href="migrasi-wordpress.html" class="on">ID</a> | <a href="en/wordpress-migration.html">EN</a></span></header>
+<div class="wrap">
+<nav class="side"><a href="readme.html">README</a>
+<a href="index.html">Dokumentasi</a>
+<a href="instalasi.html">Instalasi</a>
+<a href="panduan-admin.html">Panduan Admin</a>
+<a href="api.html">API</a>
+<a href="migrasi-wordpress.html" class="on">Migrasi WordPress</a>
+<a href="monitoring.html">Monitoring &amp; Alert</a>
+<a href="arsitektur.html">Arsitektur</a></nav>
+<main>
+<h1 id="migrasi-wordpress-jugoblog">Migrasi WordPress → JuGoBlog</h1>
+<p>Tujuan migrasi: semua URL, konten, dan sinyal SEO situs tetap sama persis setelah pindah platform. Situs WordPress sumber tidak diubah selama proses ini; importer hanya membaca.</p>
+<h2 id="importer">Importer</h2>
+<p><code>cmd/import-wordpress</code> membaca database WordPress secara <strong>read-only</strong> dan menulis ke database JuGoBlog tujuan:</p>
+<ul><li>artikel dan halaman terbit, kategori, tag (slug dipertahankan persis), author (slug dari nicename WordPress);</li><li>featured image URL + alt text dari metadata attachment;</li><li>field SEO Yoast: meta description, frasa kunci, SEO title.</li></ul>
+<p>Konfigurasi lewat environment: <code>WP_DB_HOST</code>, <code>WP_DB_PORT</code>, <code>WP_DB_NAME</code>, <code>WP_DB_USER</code>, <code>WP_DB_PASSWORD</code> untuk sumber WordPress, dan <code>DB_*</code> untuk tujuan JuGoBlog. Importer idempotent: dijalankan dua kali tidak menggandakan data. File gambar fisik saat ini masih dilayani dari URL uploads WordPress; metadata-nya yang pindah.</p>
+<h2 id="cek-paritas">Cek paritas</h2>
+<p><code>cmd/parity-check</code> membandingkan WordPress vs JuGoBlog: jumlah artikel, halaman, kategori, tag, dan sampel URL lama (status 200, judul, meta, gambar). URL yang berubah ditangani redirect 301 lewat tabel <code>redirects</code>. Paritas dinyatakan lolos hanya bila angka cocok dan sampel URL membuka konten yang sama — bukan sekadar importer selesai tanpa error.</p>
+<h2 id="checklist-sebelum-go-live">Checklist sebelum go-live</h2>
+<ul><li>[ ] Paritas konten dan URL terbukti dari sitemap WordPress, bukan sampel acak.</li><li>[ ] Tidak ada <code>noindex</code> yang ikut ke vhost publik; canonical menunjuk domain publik.</li><li>[ ] Kode iklan + <code>ads.txt</code> (bila dipakai) sama persis dengan situs lama.</li><li>[ ] Admin, editor, upload, dan jadwal terbukti di environment uji.</li><li>[ ] Backup WordPress dan JuGoBlog dibuat <strong>dan</strong> restore-nya teruji.</li><li>[ ] Uji beban ringan lolos, <code>/healthz</code> hijau.</li><li>[ ] Rencana rollback disiapkan: WordPress lama tetap utuh selama percobaan, sehingga arah reverse proxy bisa dikembalikan ke WordPress bila ada masalah.</li><li>[ ] Jendela cutover dipilih di jam trafik rendah.</li></ul>
+</main>
+</div>
+<footer>JuGoBlog · MIT License · Dokumentasi offline hasil generate dari Markdown (scripts/build-docs-html.py)</footer>
+</body>
+</html>

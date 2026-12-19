@@ -127,10 +127,15 @@ func (a *App) Dashboard(w http.ResponseWriter, r *http.Request) {
 type adminPostsData struct {
 	Page
 	Posts []models.Post
+	Lang  string // filter bahasa aktif: "", id, en
 }
 
 func (a *App) AdminPosts(w http.ResponseWriter, r *http.Request) {
-	posts, err := a.Store.ListPostsAdmin(r.Context())
+	lang := r.URL.Query().Get("lang")
+	if lang != "id" && lang != "en" {
+		lang = ""
+	}
+	posts, err := a.Store.ListPostsAdminLang(r.Context(), lang)
 	if err != nil {
 		a.serverError(w, "daftar artikel", err)
 		return
@@ -138,22 +143,24 @@ func (a *App) AdminPosts(w http.ResponseWriter, r *http.Request) {
 	page := a.page(w, r, "Artikel — JuGoBlog")
 	page.Active = "posts"
 	a.render(w, "admin_posts", adminPostsData{
-		Page: page, Posts: posts,
+		Page: page, Posts: posts, Lang: lang,
 	}, http.StatusOK)
 }
 
 type postFormData struct {
 	Page
-	Post             models.Post
-	Users            []models.User
-	Categories       []models.Category
-	Tags             []models.Tag
-	SelectedTags     map[int64]bool
-	PublishedAtInput string
-	Media            []models.Media        // picker featured image
-	Revisions        []models.PostRevision // daftar revisi (edit saja)
-	SEO              seocheck.Result       // skor awal panel SEO checker
-	SiteHost         string                // host situs sendiri untuk checker JS
+	Post               models.Post
+	Users              []models.User
+	Categories         []models.Category
+	Tags               []models.Tag
+	SelectedTags       map[int64]bool
+	PublishedAtInput   string
+	Media              []models.Media        // picker featured image
+	Revisions          []models.PostRevision // daftar revisi (edit saja)
+	SEO                seocheck.Result       // skor awal panel SEO checker
+	SiteHost           string                // host situs sendiri untuk checker JS
+	TranslationOptions []models.Post         // kandidat pasangan terjemahan
+	TranslationOfID    int64                 // pasangan saat ini, -1 = belum ada
 }
 
 func (a *App) renderPostForm(w http.ResponseWriter, r *http.Request, post models.Post, errMsg string, status int) {
@@ -164,6 +171,24 @@ func (a *App) renderPostForm(w http.ResponseWriter, r *http.Request, post models
 	var revisions []models.PostRevision
 	if post.ID > 0 {
 		revisions, _ = a.Store.ListRevisions(r.Context(), post.ID)
+	}
+	// Kandidat pasangan: semua artikel lain; server memvalidasi
+	// bahasa harus berbeda saat simpan.
+	allPosts, _ := a.Store.ListPostsAdmin(r.Context())
+	var translationOptions []models.Post
+	for _, op := range allPosts {
+		if op.ID != post.ID {
+			translationOptions = append(translationOptions, op)
+		}
+	}
+	translationOfID := int64(-1)
+	if post.TranslationOfID > 0 {
+		translationOfID = post.TranslationOfID
+	} else if counterpart, ok := a.Store.TranslationCounterpartAdmin(r.Context(), post); ok {
+		translationOfID = counterpart.ID
+	}
+	if post.Language == "" {
+		post.Language = "id"
 	}
 	selected := map[int64]bool{}
 	for _, t := range post.Tags {
@@ -181,14 +206,34 @@ func (a *App) renderPostForm(w http.ResponseWriter, r *http.Request, post models
 		SelectedTags: selected, PublishedAtInput: input,
 		Media: media, Revisions: revisions,
 		SEO: seocheck.Analyze(a.seoInputFromPost(post)), SiteHost: a.siteHost(),
+		TranslationOptions: translationOptions, TranslationOfID: translationOfID,
 	}, status)
 }
 
 func (a *App) NewPostForm(w http.ResponseWriter, r *http.Request) {
 	user, _ := a.currentUser(r)
-	a.renderPostForm(w, r, models.Post{
+	post := models.Post{
 		Type: "post", Status: "draft", AuthorID: user.ID,
-	}, "", http.StatusOK)
+		Language: models.NormalizeLanguage(r.URL.Query().Get("lang")),
+	}
+	// Prefill terjemahan: ?lang=en&translation_of=<id artikel id>
+	if tid, err := strconv.ParseInt(r.URL.Query().Get("translation_of"), 10, 64); err == nil && tid > 0 {
+		if src, err := a.Store.GetPostAdmin(r.Context(), tid); err == nil {
+			post.TranslationOfID = tid
+			post.CategoryID = src.CategoryID
+			post.FeaturedImageID = src.FeaturedImageID
+			post.FeaturedImageURL = src.FeaturedImageURL
+			post.FeaturedImageAlt = src.FeaturedImageAlt
+			if r.URL.Query().Get("lang") == "" {
+				if src.Lang() == "id" {
+					post.Language = "en"
+				} else {
+					post.Language = "id"
+				}
+			}
+		}
+	}
+	a.renderPostForm(w, r, post, "", http.StatusOK)
 }
 
 func (a *App) EditPostForm(w http.ResponseWriter, r *http.Request) {
@@ -230,6 +275,8 @@ func (a *App) SavePost(w http.ResponseWriter, r *http.Request) {
 	post.Excerpt = strings.TrimSpace(r.FormValue("excerpt"))
 	post.ContentHTML = r.FormValue("content")
 	post.Type = r.FormValue("type")
+	post.Language = models.NormalizeLanguage(r.FormValue("language"))
+	post.TranslationOfID, _ = strconv.ParseInt(r.FormValue("translation_of"), 10, 64)
 	post.Status = r.FormValue("status")
 	post.AuthorID, _ = strconv.ParseInt(r.FormValue("author_id"), 10, 64)
 	post.CategoryID, _ = strconv.ParseInt(r.FormValue("category_id"), 10, 64)

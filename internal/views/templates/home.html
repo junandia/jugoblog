@@ -1,31 +1,31 @@
 {{define "content"}}
 {{if .Hero}}
-<section class="hero-grid" aria-label="Sorotan utama">
+<section class="hero-grid" aria-label="{{.Labels.Highlights}}">
   <article class="hero">
-    <a class="hero-thumb" href="/{{.Hero.Slug}}/">
+    <a class="hero-thumb" href="{{.Hero.URLPath}}">
       {{if .Hero.FeaturedImageURL}}{{if .Hero.FeaturedImageWebPURL}}<picture><source type="image/webp" srcset="{{.Hero.FeaturedImageWebPURL}}"><img src="{{.Hero.FeaturedImageURL}}" alt="{{.Hero.FeaturedImageAlt}}"></picture>{{else}}<img src="{{.Hero.FeaturedImageURL}}" alt="{{.Hero.FeaturedImageAlt}}">{{end}}
       {{else}}<span class="thumb-placeholder hero-placeholder"><span class="thumb-initial">{{if .Hero.CategoryName}}{{inisial .Hero.CategoryName}}{{else}}{{inisial .Hero.Title}}{{end}}</span><span class="thumb-brand">{{$.SiteTitle}}</span></span>{{end}}
       <span class="hero-overlay">
         {{if .Hero.CategoryName}}<span class="chip chip-light">{{.Hero.CategoryName}}</span>{{end}}
         <span class="hero-title">{{.Hero.Title}}</span>
         {{if .Hero.Excerpt}}<span class="hero-excerpt">{{.Hero.Excerpt}}</span>{{end}}
-        <span class="hero-meta">{{tanggal .Hero.PublishedAt}}{{if .Hero.AuthorName}} · {{.Hero.AuthorName}}{{end}}</span>
+        <span class="hero-meta">{{tanggalLang .Lang .Hero.PublishedAt}}{{if .Hero.AuthorName}} · {{.Hero.AuthorName}}{{end}}</span>
       </span>
     </a>
   </article>
   {{if .Highlights}}
   <div class="highlights">
-    <h2 class="section-title">Sorotan</h2>
+    <h2 class="section-title">{{.Labels.Highlights}}</h2>
     {{range .Highlights}}
     <article class="highlight-item">
-      <a class="highlight-thumb" href="/{{.Slug}}/" tabindex="-1" aria-hidden="true">
+      <a class="highlight-thumb" href="{{.URLPath}}" tabindex="-1" aria-hidden="true">
         {{if .FeaturedImageURL}}{{if .FeaturedImageWebPURL}}<picture><source type="image/webp" srcset="{{.FeaturedImageWebPURL}}"><img src="{{.FeaturedImageURL}}" alt="{{.FeaturedImageAlt}}" loading="lazy"></picture>{{else}}<img src="{{.FeaturedImageURL}}" alt="{{.FeaturedImageAlt}}" loading="lazy">{{end}}
         {{else}}<span class="thumb-placeholder"><span class="thumb-initial">{{if .CategoryName}}{{inisial .CategoryName}}{{else}}{{inisial .Title}}{{end}}</span></span>{{end}}
       </a>
       <div>
-        {{if .CategoryName}}<a class="chip chip-sm" href="/kategori/{{.CategorySlug}}/">{{.CategoryName}}</a>{{end}}
-        <h3><a href="/{{.Slug}}/">{{.Title}}</a></h3>
-        <p class="meta">{{tanggal .PublishedAt}}{{if .AuthorName}} · {{.AuthorName}}{{end}}</p>
+        {{if .CategoryName}}<a class="chip chip-sm" href="{{.CategoryURLPath}}">{{.CategoryName}}</a>{{end}}
+        <h3><a href="{{.URLPath}}">{{.Title}}</a></h3>
+        <p class="meta">{{tanggalLang .Lang .PublishedAt}}{{if .AuthorName}} · {{.AuthorName}}{{end}}</p>
       </div>
     </article>
     {{end}}
@@ -37,23 +37,23 @@
 <div class="layout-2col">
   <div class="main-col">
     {{if .Grid}}
-    <section aria-label="Artikel terbaru">
-      <div class="section-head"><h2 class="section-title">Terbaru</h2></div>
+    <section aria-label="{{.Labels.Latest}}">
+      <div class="section-head"><h2 class="section-title">{{.Labels.Latest}}</h2></div>
       <div class="card-grid">{{range .Grid}}{{template "card" .}}{{end}}</div>
     </section>
     {{end}}
 
     {{range .Sections}}
-    <section class="cat-section" aria-label="Kategori {{.Category.Name}}">
+    <section class="cat-section" aria-label="{{$.Labels.Category}} {{.Category.Name}}">
       <div class="section-head">
         <h2 class="section-title">{{.Category.Name}}</h2>
-        <a class="section-more" href="/kategori/{{.Category.Slug}}/">Lihat semua →</a>
+        <a class="section-more" href="{{$.LangPrefix}}/{{if eq $.Lang "en"}}category{{else}}kategori{{end}}/{{.Category.Slug}}/">{{$.Labels.ViewAll}}</a>
       </div>
       <div class="card-grid">{{range .Posts}}{{template "card" .}}{{end}}</div>
     </section>
     {{end}}
 
-    {{if not .Posts}}<p class="empty">Belum ada artikel terbit.</p>{{end}}
+    {{if not .Posts}}<p class="empty">{{.Labels.EmptyHome}}</p>{{end}}
   </div>
   {{template "sidebar" .}}
 </div>

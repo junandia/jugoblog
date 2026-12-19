@@ -26,8 +26,18 @@ situs (sebagian menu khusus admin).
 ## Mengelola artikel
 
 - **Artikel → Tulis Artikel**: judul, slug (otomatis dari judul, bisa
-  diubah, harus unik), isi HTML dengan toolbar editor dan hitung kata,
+  diubah, unik per bahasa), isi HTML dengan toolbar editor dan hitung kata,
   ringkasan, kategori, tag (pisahkan koma), author, dan status.
+- **Bahasa & pasangan terjemahan**: tiap artikel berbahasa Indonesia
+  (path biasa) atau English (prefix `/en/`). Di form artikel pilih
+  **Bahasa** dan **Pasangan Terjemahan** (artikel bahasa lain yang
+  merupakan terjemahannya). Pasangan yang sama-sama terbit tampil
+  sebagai pengalih ID|EN di header dan `hreflang` id/en/x-default;
+  artikel tanpa pasangan tidak mengklaim hreflang. Slug boleh sama
+  antar bahasa. Daftar artikel bisa difilter Semua/ID/EN. Arsip,
+  pencarian, artikel terkait, dan saran internal link hanya memuat
+  artikel bahasa yang sama. Contoh pasangan bawaan fresh install:
+  "Halo dari JuGoBlog" ⇄ "Hello from JuGoBlog".
 - **Status**: `draft` (tidak tampil), `published` (tampil), `scheduled`
   (tampil sendiri saat waktu terbit tercapai, zona Asia/Jakarta).
 - **Hapus** selalu meminta konfirmasi.

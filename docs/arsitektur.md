@@ -139,6 +139,9 @@ update admin, maks 20 per artikel), `redirects`, `settings`, `sessions`,
 pakai), `login_challenges` (hash token penantian kode 2FA, 5 menit, maks
 5 percobaan), `audit_logs` (kejadian admin + snapshot username),
 `monitor_hourly` (agregat monitoring per jam, migration 0008),
+`posts.language` + `posts.translation_group_id` (multi-bahasa,
+migration 0009; slug unik per bahasa, pasangan terjemahan berbagi
+group yang sama, artikel lama default `id`),
 `schema_migrations`.
 Migration file berversi di `migrations/` jalan otomatis saat start, urut,
 sekali saja per versi. Perubahan skema berikutnya wajib file migration

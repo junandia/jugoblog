@@ -41,6 +41,28 @@ func TanggalID(t time.Time) string {
 	return fmt.Sprintf("%d %s %d", t.Day(), namaBulan[int(t.Month())], t.Year())
 }
 
+var namaBulanEN = []string{"", "January", "February", "March", "April", "May",
+	"June", "July", "August", "September", "October", "November", "December"}
+
+var namaHariEN = []string{"Sunday", "Monday", "Tuesday", "Wednesday",
+	"Thursday", "Friday", "Saturday"}
+
+// TanggalEN memformat tanggal Inggris: "17 December 2026".
+func TanggalEN(t time.Time) string {
+	if t.IsZero() {
+		return ""
+	}
+	return fmt.Sprintf("%d %s %d", t.Day(), namaBulanEN[int(t.Month())], t.Year())
+}
+
+// HariTanggalEN memformat "Thursday, 17 December 2026".
+func HariTanggalEN(t time.Time) string {
+	if t.IsZero() {
+		return ""
+	}
+	return namaHariEN[int(t.Weekday())] + ", " + TanggalEN(t)
+}
+
 // HariTanggalID memformat "Kamis, 17 Desember 2026".
 func HariTanggalID(t time.Time) string {
 	if t.IsZero() {
@@ -78,6 +100,21 @@ func New() (*Views, error) {
 		"join":     strings.Join,
 		"versi":    version.Current,
 		"tanggal":  TanggalID,
+		"tanggalLang": func(lang string, t time.Time) string {
+			if lang == "en" {
+				return TanggalEN(t)
+			}
+			return TanggalID(t)
+		},
+		"tanggalWaktuLang": func(lang string, t time.Time) string {
+			if t.IsZero() {
+				return ""
+			}
+			if lang == "en" {
+				return TanggalEN(t) + " " + t.Format("15:04") + " WIB"
+			}
+			return TanggalID(t) + " " + t.Format("15:04") + " WIB"
+		},
 		"tanggalWaktu": func(t time.Time) string {
 			if t.IsZero() {
 				return ""

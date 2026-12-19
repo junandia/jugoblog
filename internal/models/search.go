@@ -103,6 +103,12 @@ func searchWhere(q string) (where string, args []any, relevance string, relArgs 
 // urut relevansi full-text lalu terbaru. Tiap hasil membawa Snippet
 // HTML aman (teks ter-escape + <mark>) di sekitar kata yang cocok.
 func (s *Store) SearchPostsPage(ctx context.Context, q string, page, perPage int) (SearchResult, error) {
+	return s.SearchPostsPageLang(ctx, q, page, perPage, "id")
+}
+
+// SearchPostsPageLang pencarian hanya artikel satu bahasa.
+func (s *Store) SearchPostsPageLang(ctx context.Context, q string, page, perPage int, lang string) (SearchResult, error) {
+	lang = NormalizeLanguage(lang)
 	q = strings.TrimSpace(q)
 	if perPage <= 0 {
 		perPage = 10
@@ -118,7 +124,7 @@ func (s *Store) SearchPostsPage(ctx context.Context, q string, page, perPage int
 		var matched []Post
 		long, short := searchTokens(q)
 		tokens := append(append([]string{}, long...), short...)
-		for _, p := range PublishedPosts() {
+		for _, p := range PublishedPostsLang(lang) {
 			hay := strings.ToLower(p.Title + " " + p.Excerpt + " " +
 				strings.Join(p.Content, " ") + " " + p.CategoryName)
 			ok := strings.Contains(hay, strings.ToLower(q))
@@ -151,8 +157,8 @@ func (s *Store) SearchPostsPage(ctx context.Context, q string, page, perPage int
 	}
 	where, args, relevance, relArgs := searchWhere(q)
 	now := s.now()
-	base := "p.type='post' AND " + where + " AND " + visibleWhere
-	baseArgs := append(append([]any{}, args...), now, now)
+	base := "p.type='post' AND p.language=? AND " + where + " AND " + visibleWhere
+	baseArgs := append(append([]any{lang}, args...), now, now)
 	if err := s.DB.QueryRowContext(ctx,
 		"SELECT COUNT(*) FROM posts p WHERE "+base, baseArgs...).Scan(&res.Total); err != nil {
 		return res, err
@@ -330,8 +336,8 @@ func (s *Store) RelatedPosts(ctx context.Context, post Post, limit int) ([]Post,
 	}
 	if s.DB == nil {
 		var same, other []Post
-		for _, p := range PublishedPosts() {
-			if p.Slug == post.Slug {
+		for _, p := range PublishedPostsLang(post.Lang()) {
+			if p.ID == post.ID {
 				continue
 			}
 			if post.CategorySlug != "" && p.CategorySlug == post.CategorySlug {
@@ -362,10 +368,10 @@ func (s *Store) RelatedPosts(ctx context.Context, post Post, limit int) ([]Post,
 			AGAINST (? IN NATURAL LANGUAGE MODE), 0), 3)`
 		scoreArgs = append(scoreArgs, titleQuery)
 	}
-	queryArgs := append(scoreArgs, post.ID, now, now, limit)
+	queryArgs := append(scoreArgs, post.ID, post.Lang(), now, now, limit)
 	rows, err := s.DB.QueryContext(ctx,
 		"SELECT "+postColumns+", "+score+" AS related_score "+postJoins+
-			" WHERE p.type='post' AND p.id<>? AND "+visibleWhere+
+			" WHERE p.type='post' AND p.id<>? AND p.language=? AND "+visibleWhere+
 			" ORDER BY related_score DESC, p.published_at DESC, p.id DESC LIMIT ?",
 		queryArgs...)
 	if err != nil {

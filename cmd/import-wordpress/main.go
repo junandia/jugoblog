@@ -290,7 +290,7 @@ func main() {
 			status = "scheduled"
 		}
 		p := models.Post{
-			AuthorID: userMap[wp.author], Type: wp.typ, Title: wp.title,
+			AuthorID: userMap[wp.author], Type: wp.typ, Language: "id", Title: wp.title,
 			Slug: wp.slug, Excerpt: wp.excerpt, ContentHTML: wp.content,
 			Status: status, PublishedAt: wp.date,
 		}
@@ -338,10 +338,11 @@ func main() {
 		if og := m["_yoast_wpseo_opengraph-image"]; og != "" {
 			p.OGImageID = ensureMedia(og, "", "")
 		}
-		// Idempotent by slug.
+		// Idempotent by slug + bahasa (impor selalu bahasa utama id;
+		// versi en slug sama tidak ditimpa).
 		var existingID int64
 		if err := target.QueryRowContext(ctx,
-			"SELECT id FROM posts WHERE slug=?", p.Slug).Scan(&existingID); err == nil {
+			"SELECT id, COALESCE(translation_group_id,0) FROM posts WHERE slug=? AND language='id'", p.Slug).Scan(&existingID, &p.TranslationGroupID); err == nil {
 			p.ID = existingID
 		}
 		if _, err := store.SavePost(ctx, p); err != nil {

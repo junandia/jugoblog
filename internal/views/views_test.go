@@ -48,19 +48,22 @@ func TestRenderSemuaTemplateAdmin(t *testing.T) {
 		"admin_posts": struct {
 			base
 			Posts []models.Post
-		}{b, []models.Post{post}},
+			Lang  string
+		}{b, []models.Post{post}, ""},
 		"admin_post_form": struct {
 			base
-			Post             models.Post
-			Users            []models.User
-			Categories       []models.Category
-			Tags             []models.Tag
-			SelectedTags     map[int64]bool
-			PublishedAtInput string
-			Media            []models.Media
-			Revisions        []models.PostRevision
-			SEO              seocheck.Result
-			SiteHost         string
+			Post               models.Post
+			Users              []models.User
+			Categories         []models.Category
+			Tags               []models.Tag
+			SelectedTags       map[int64]bool
+			PublishedAtInput   string
+			Media              []models.Media
+			Revisions          []models.PostRevision
+			SEO                seocheck.Result
+			SiteHost           string
+			TranslationOptions []models.Post
+			TranslationOfID    int64
 		}{b, post, []models.User{*user}, b.Categories,
 			[]models.Tag{{ID: 2, Slug: "go", Name: "Go"}},
 			map[int64]bool{2: true}, "2026-12-17T20:00",
@@ -70,7 +73,7 @@ func TestRenderSemuaTemplateAdmin(t *testing.T) {
 			[]models.PostRevision{{ID: 5, PostID: 7, Title: "Judul Lama",
 				Status: "published", AuthorName: "Admin Junandia",
 				CreatedAt: time.Date(2026, 12, 17, 19, 0, 0, 0, time.UTC)}},
-			seocheck.Analyze(seocheck.Input{Title: post.Title}), "junandia.my.id"},
+			seocheck.Analyze(seocheck.Input{Title: post.Title}), "junandia.my.id", nil, -1},
 		"admin_media": struct {
 			base
 			Media []models.Media

@@ -2,27 +2,27 @@
 <div class="layout-2col">
   <div class="main-col">
     <header class="archive-head">
-      <p class="breadcrumb"><a href="/">Beranda</a> <span aria-hidden="true">›</span> Pencarian</p>
-      <h1>{{if .Query}}Hasil pencarian: “{{.Query}}”{{else}}Pencarian{{end}}</h1>
-      <form class="search-form search-form-big" method="get" action="/cari/" role="search">
-        <input type="search" name="q" value="{{.Query}}" placeholder="Kata kunci artikel" aria-label="Cari artikel" autofocus>
-        <button type="submit">Cari</button>
+      <p class="breadcrumb"><a href="{{.LangPrefix}}/">{{.Labels.Home}}</a> <span aria-hidden="true">›</span> {{.Labels.SearchTitle}}</p>
+      <h1>{{if .Query}}{{.Labels.SearchResults}}: “{{.Query}}”{{else}}{{.Labels.SearchTitle}}{{end}}</h1>
+      <form class="search-form search-form-big" method="get" action="{{.LangPrefix}}/cari/" role="search">
+        <input type="search" name="q" value="{{.Query}}" placeholder="{{.Labels.SearchPlaceholder}}" aria-label="{{.Labels.SearchAria}}" autofocus>
+        <button type="submit">{{.Labels.Search}}</button>
       </form>
-      {{if .Query}}<p class="meta">{{.Total}} artikel ditemukan{{if gt .TotalPages 1}} · halaman {{.CurrentPage}} dari {{.TotalPages}}{{end}}</p>{{end}}
+      {{if .Query}}<p class="meta">{{.Total}} {{.Labels.Found}}{{if gt .TotalPages 1}} · {{.Labels.PageOf}} {{.CurrentPage}} / {{.TotalPages}}{{end}}</p>{{end}}
     </header>
     {{if .Posts}}
     <div class="card-grid">{{range .Posts}}{{template "card" .}}{{end}}</div>
     {{if gt .TotalPages 1}}
-    <nav class="pagination" aria-label="Halaman hasil pencarian">
-      {{if .PrevPage}}<a class="page-link" href="/cari/?q={{.Query | urlquery}}&amp;page={{.PrevPage}}">‹ Sebelumnya</a>{{end}}
+    <nav class="pagination" aria-label="{{.Labels.SearchResults}}">
+      {{if .PrevPage}}<a class="page-link" href="{{.LangPrefix}}/cari/?q={{.Query | urlquery}}&amp;page={{.PrevPage}}">{{.Labels.Prev}}</a>{{end}}
       <span class="page-current" aria-current="page">{{.CurrentPage}} / {{.TotalPages}}</span>
-      {{if .NextPage}}<a class="page-link" href="/cari/?q={{.Query | urlquery}}&amp;page={{.NextPage}}">Berikutnya ›</a>{{end}}
+      {{if .NextPage}}<a class="page-link" href="{{.LangPrefix}}/cari/?q={{.Query | urlquery}}&amp;page={{.NextPage}}">{{.Labels.Next}}</a>{{end}}
     </nav>
     {{end}}
     {{else if .Query}}
-    <p class="empty">Tidak ada artikel yang cocok dengan “{{.Query}}”. Coba kata kunci lain, atau lihat artikel terbaru di samping.</p>
+    <p class="empty">{{.Labels.NoResults}}</p>
     {{else}}
-    <p class="empty">Ketik kata kunci untuk mencari artikel di {{.SiteTitle}}.</p>
+    <p class="empty">{{.Labels.TypeKeyword}} {{.SiteTitle}}.</p>
     {{end}}
   </div>
   {{template "sidebar" .}}

@@ -3,7 +3,7 @@
   <div class="row align-items-center">
     <div class="col-sm-8"><h1 class="m-0">{{if .Post.ID}}Edit Artikel{{else}}Artikel Baru{{end}}</h1></div>
     <div class="col-sm-4 text-sm-right mt-2 mt-sm-0">
-      {{if and .Post.ID (eq .Post.Status "published")}}<a class="btn btn-outline-secondary" href="/{{.Post.Slug}}/" target="_blank" rel="noopener"><i class="fas fa-eye mr-1"></i>Lihat</a>{{end}}
+      {{if and .Post.ID (eq .Post.Status "published")}}<a class="btn btn-outline-secondary" href="{{.Post.URLPath}}" target="_blank" rel="noopener"><i class="fas fa-eye mr-1"></i>Lihat</a>{{end}}
       <a href="/admin/posts" class="btn btn-outline-secondary">Daftar Artikel</a>
     </div>
   </div>
@@ -104,6 +104,21 @@
               <option value="post" {{if eq .Post.Type "post"}}selected{{end}}>Artikel</option>
               <option value="page" {{if eq .Post.Type "page"}}selected{{end}}>Halaman</option>
             </select>
+          </div>
+          <div class="form-group">
+            <label for="language">Bahasa</label>
+            <select id="language" name="language" class="form-control">
+              <option value="id" {{if eq .Post.Lang "id"}}selected{{end}}>Indonesia (path biasa)</option>
+              <option value="en" {{if eq .Post.Lang "en"}}selected{{end}}>English (prefix /en/)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="translation_of">Pasangan Terjemahan</label>
+            <select id="translation_of" name="translation_of" class="form-control">
+              <option value="-1" {{if eq .TranslationOfID -1}}selected{{end}}>— belum ada pasangan —</option>
+              {{range .TranslationOptions}}<option value="{{.ID}}" {{if eq .ID $.TranslationOfID}}selected{{end}}>[{{.Lang}}] {{.Title}}</option>{{end}}
+            </select>
+            <small class="form-text text-muted">Pilih artikel bahasa lain yang merupakan terjemahan artikel ini. Pasangan tampil sebagai hreflang + pengalih ID|EN. Slug boleh sama antar bahasa.</small>
           </div>
           <div class="form-group">
             <label for="author_id">Author</label>

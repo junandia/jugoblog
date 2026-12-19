@@ -2,6 +2,8 @@
 
 # JuGoBlog
 
+**Bahasa Indonesia** | [English](README.en.md)
+
 **JuGoBlog adalah CMS bikinan Junandia dari Golang, dibuat untuk [junandia.my.id](https://junandia.my.id).**
 
 ![Go 1.23](https://img.shields.io/badge/Go-1.23-00ADD8?logo=go&logoColor=white)
@@ -133,9 +135,22 @@ bisa dimigrasi dari WordPress lewat importer bawaan.
 - **Monitoring & alert** — halaman admin Monitoring (status database,
   error rate, latensi), alert webhook, dan `/healthz` untuk monitor
   eksternal.
-- **Docker** — image resmi `ghcr.io/junandia/jugoblog` (multi-arch
-  amd64/arm64, non-root, healthcheck `/healthz`), `Dockerfile`, dan
-  contoh compose + Nginx di `deploy/`.
+- **Multi-bahasa (bilingual)** — artikel bahasa Indonesia di path
+  biasa dan versi Inggris berpasangan di prefix `/en/` (mis.
+  `/halo-dari-jugoblog/` ⇄ `/en/hello-from-jugoblog/`), pengalih
+  ID|EN di header, label antarmuka + tanggal dwibahasa, arsip dan
+  pencarian per bahasa, `hreflang` id/en/x-default + `xhtml:link`
+  di sitemap hanya untuk pasangan yang benar-benar ada, slug boleh
+  sama antar bahasa. Admin memilih bahasa + pasangan terjemahan per
+  artikel dan memfilter daftar per bahasa. Fresh install men-seed
+  artikel pertama dwibahasa berpasangan. Prefix `/en/` dipilih
+  karena subdomain `en.` butuh DNS + sertifikat tersendiri; prefix
+  bisa dipetakan ke subdomain nanti.
+- **Docker** — `Dockerfile` resmi (multi-arch amd64/arm64, non-root,
+  healthcheck `/healthz`) untuk build image lokal, dan contoh compose
+  + Nginx di `deploy/`. Workflow publish image resmi ke GitHub
+  Packages (`ghcr.io/junandia/jugoblog`) sudah disiapkan; image-nya
+  akan terbit setelah publish pertama.
 
 ## Install
 
@@ -188,14 +203,16 @@ seperti di bawah.
 
 ### Via Docker
 
-Image resmi di GitHub Packages:
-[`ghcr.io/junandia/jugoblog`](https://github.com/junandia/jugoblog/pkgs/container/jugoblog)
-(multi-arch linux/amd64 + linux/arm64). Database MariaDB/MySQL tetap
+Workflow publish image resmi ke GitHub Packages
+(`ghcr.io/junandia/jugoblog`, multi-arch linux/amd64 + linux/arm64)
+sudah disiapkan, tetapi image-nya belum terbit — untuk sekarang build
+image-nya lokal dari `Dockerfile` resmi. Database MariaDB/MySQL tetap
 terpisah; volume `/data` menyimpan config, uploads, dan backup.
 
 ```bash
+docker build -t jugoblog .
 docker run -d --name jugoblog -p 127.0.0.1:8080:8080 \
-  -v jugoblog-data:/data ghcr.io/junandia/jugoblog:latest
+  -v jugoblog-data:/data jugoblog
 ```
 
 Lalu buka http://localhost:8080 dan ikuti wizard installer di
@@ -284,7 +301,14 @@ Dokumentasi lengkap bahasa Indonesia ada di [docs/README.md](docs/README.md):
 [Panduan Admin](docs/panduan-admin.md), [API](docs/api.md),
 [Migrasi WordPress](docs/migrasi-wordpress.md),
 [Monitoring & Alert](docs/monitoring.md), dan
-[Arsitektur](docs/arsitektur.md).
+[Arsitektur](docs/arsitektur.md). Versi Inggris ada di
+[docs/en/README.md](docs/en/README.md).
+
+Dokumentasi juga bisa dibaca **offline di browser** tanpa server:
+buka file `docs/html/index.html` langsung dari folder repo (tautan
+relatif, tanpa CDN/font eksternal). HTML itu hasil generate dari
+Markdown ID+EN; perbarui dengan `python3 scripts/build-docs-html.py`
+setelah mengubah docs.
 
 ## Lisensi
 

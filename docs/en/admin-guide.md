@@ -1,0 +1,282 @@
+[Bahasa Indonesia](../panduan-admin.md) | **English**
+
+# JuGoBlog Admin Guide
+
+The admin panel uses AdminLTE and lives at `/admin/`. Every admin page
+requires login; sessions use HttpOnly + SameSite cookies and forms are
+protected by CSRF tokens.
+
+## Login
+
+Open `/admin/login` and enter the admin/author username and password.
+Failed login attempts are rate-limited (per IP + username); after
+several failures, wait 15 minutes. Log out from the user menu in the
+topbar.
+
+If the account has 2FA enabled (see Profile & Security), a correct
+password continues to a code page: enter the 6-digit code from the
+authenticator app, or one recovery code. The admin session is only
+created after a correct code; at most 5 wrong codes are allowed before
+you must log in again from the start.
+
+## Dashboard
+
+The dashboard shows article statistics (total, published, draft,
+scheduled), category/tag/user counts, and the latest articles. From
+the sidebar: Dashboard, Articles, Media Library, Categories & Tags,
+Redirect Manager, Monitoring / Alert, Audit Log, System / Update,
+Profile & Security, and a view-site link (some menus are admin-only).
+
+## Managing articles
+
+- **Articles → Write Article**: title, slug (generated from the title,
+  editable, must be unique), HTML body with the editor toolbar and
+  word count, excerpt, category, tags (comma-separated), author, and
+  status.
+- **Status**: `draft` (not shown), `published` (shown), `scheduled`
+  (appears on its own when the publish time arrives, Asia/Jakarta
+  timezone).
+- **Delete** always asks for confirmation.
+- Scheduled articles whose time has not come yet, and drafts, answer
+  404 in public, exactly like an unknown slug.
+
+## Bilingual articles (Indonesian/English)
+
+Every article has a language. Indonesian articles keep the root URLs
+(`/{slug}/`); English articles are served under the `/en/` prefix
+(`/en/{slug}/`). An English article is paired with its Indonesian
+original, so the two are one article in two languages rather than two
+unrelated posts:
+
+- Paired pages emit `hreflang` alternate links, telling search engines
+  which URL is the Indonesian version and which is the English one.
+- The frontend's ID | EN switcher takes a reader straight to the
+  paired version of the article they are reading.
+- Each version keeps its own title, slug, excerpt, SEO fields, and
+  status — an English translation can stay in draft, or be scheduled,
+  while the Indonesian original is already published, and vice versa.
+
+A fresh install seeds an example pair — "Halo dari JuGoBlog" and its
+English counterpart "Hello from JuGoBlog" — which is the quickest way
+to see the pairing, the `/en/` URL, and the switcher in action.
+Publishing a pair through the automated pipeline instead is covered in
+the [API](api.md) (`language` + `translation_of_id`).
+
+## Featured image & uploads
+
+In the article form, upload a featured image (type and size are
+validated on the server) and fill in its **alt text** — alt text
+matters for SEO and accessibility. Images are stored in the uploads
+folder and served at `/uploads/...`. Besides uploading a new one, the
+featured image can be picked from the **Media Library** through the
+thumbnail picker in the article form (the "No featured image" option
+detaches it); a new upload wins over the picker selection.
+
+## Media Library
+
+The **Media Library** menu (`/admin/media`) shows every image
+(thumbnail, name, size in KB, dimensions, alt text, date), uploads new
+images, edits alt text inline, and deletes with confirmation. Deleting
+media also deletes its local original + WebP + thumbnail files and
+detaches the featured/OG image references of articles using it. For
+imported media whose file is external, only the data row is deleted.
+
+Every jpg/png upload automatically gets a **WebP** derivative (max
+1600px wide, never upscaled) and a WebP **thumbnail** (max 400px wide)
+in the same folder. The frontend shows the featured image through
+`<picture>`: browsers that support WebP use the WebP derivative, the
+rest use the original file. An honest limitation: the WebP encoder
+used is pure Go and lossless-only (VP8L), so for photos the WebP
+result can be larger than the original JPEG — the 1600px resize helps,
+but check the file size for large photos. Animated GIFs are stored
+as-is with no derivatives, so the animation stays intact; a lossy WebP
+uploaded from elsewhere may also end up without a thumbnail if it does
+not decode, while the original is still stored and displayed normally.
+
+## Article revisions
+
+Every article update through the admin editor saves a snapshot of the
+state **before** the change as a revision (the last 20 per article;
+older ones are deleted automatically). The revision list appears under
+the edit form (time, author, title at the time, status) with **View**
+and **Restore** buttons. Restoring applies the chosen revision's
+content and saves the current state as a new revision, so a restore
+can itself be undone. Slug, type, author, publish date, and tags do
+not change on restore. New articles and articles created through the
+API do not create revisions.
+
+## Table of contents, search, related articles (automatic)
+
+There is nothing to configure by hand: an article with at least 3
+**H2/H3** headings automatically shows a **Table of Contents** box
+above the article body (clicking scrolls smoothly to the heading; H3
+entries are indented). Use clear headings so the table of contents
+reads well. Visitor search (`/cari/`) searches the title, excerpt, and
+body of published articles, ordered by relevance — very short words
+(1–2 letters) can still be searched. The **Related Articles** block
+under an article is chosen automatically from the same category/tags
+and title similarity (max 4), so filling in the right category + tags
+makes the recommendations more relevant.
+
+## Per-article SEO
+
+The article form provides meta title, meta description, focus keyword,
+OG image, and canonical URL. All of them render in the article page's
+`<head>`. The sitemap (`/sitemap.xml`), robots, ads.txt, and RSS
+(`/feed/`) are generated automatically from published articles. For a
+paired bilingual article, the `hreflang` alternates are emitted
+automatically as well — there is nothing extra to fill in.
+
+The **SEO Checker** panel beside the editor gives a 0–100 score that
+updates live as you type, following Junandia's article standard: the
+focus keyword in the title/slug/meta/opening content, SEO title length
+(30–60 characters), meta description 120–160 characters, 800–1000
+words, tidy H2/H3 headings, an FAQ section where it fits, image alt
+text, a featured image, at least 2 internal links, outbound links, a
+short slug, and simple readability (average sentence/paragraph
+length). Each check is pass, suggestion, or needs work — the score is
+advice only and never blocks saving or publishing. Below it are the
+**Internal Link Suggestions**: other relevant published articles (same
+category/tags, similar title/focus keyword) with the reason they are
+relevant; click **Insert** to link one at the cursor position in the
+content (selected text becomes the anchor), or **Copy URL** to paste
+it manually. The article itself and drafts are never suggested.
+
+Structured data JSON-LD is automatic too, with nothing extra to fill
+in: articles get `BlogPosting` + breadcrumbs (title, description,
+featured image, publish/update dates, author, category, tags), the
+homepage gets `WebSite` + search, and pages and archives get their
+respective types. `FAQPage` only appears when the article body really
+follows a clear question-and-answer pattern — at least two headings
+(H2/H3) ending in a question mark, each followed by an answer
+paragraph, or a section titled FAQ/Q&A with similar pairs. The image
+sitemap at `/sitemap-images.xml` contains the featured images and
+in-content images of published articles; fill in image alt text so it
+is carried over as the title/caption.
+
+## Categories, tags, authors
+
+The **Categories & Tags** menu: add/delete categories and tags. The
+author is chosen per article in the form; author accounts are created
+by the operator (seed CLI) — the admin panel does not provide user
+CRUD yet. The author slug determines the archive URL
+`/author/{slug}/`, categories `/kategori/{slug}/`, tags
+`/tag/{slug}/`.
+
+## Redirect Manager
+
+The **Redirect Manager** menu (`/admin/redirects`): list, add, edit,
+and delete old-URL redirects. The source path must start with `/`
+(e.g. `/old-slug/`), the target may be an internal path or a full
+`https://` URL, and the status is **301** (permanent, for a slug that
+moved) or **302** (temporary). The system automatically rejects: loops
+(A → B → A), sources that conflict with an existing
+article/page/category/tag/author slug, duplicate sources, and system
+paths (`/admin`, `/install`, `/api`, etc.). The **Hits** and **Last
+accessed** columns show which redirects visitors or search engines
+still use — do not delete one whose hits keep rising. Active redirects
+work immediately with no restart, and cached public pages are dropped
+automatically whenever a redirect changes.
+
+The public page cache runs automatically (homepage/articles/archives
+for anonymous visitors, ETag + CDN-ready headers) and invalidates
+itself whenever articles/categories/tags/media/settings change; there
+is no button for the admin to press.
+
+## API token
+
+The initial API token is shown once on the installer's success page.
+The token is used by the automated publishing pipeline through
+`POST /api/posts` (see the [API](api.md)). Only the token's SHA-256
+hash is stored in the database. A new token is created by the server
+operator with `API_TOKEN=... ./jugoblog -seed`; an old token with the
+same name is replaced.
+
+## System: version, updates, refresh, reinstall
+
+The **System / Update** menu (admins only) contains:
+
+- **Version & Updates** — the installed version and a Check for
+  Updates button against GitHub Releases. When a new version exists,
+  its release notes, link, and an **Upgrade to vX** form appear here:
+  tick the confirmation + re-enter the admin password, and JuGoBlog
+  downloads the official asset, verifies its sha256, backs up the
+  database + old binary, installs the new binary, and restarts itself;
+  a failed health check means automatic rollback to the old version.
+  Platforms other than linux/amd64 and windows/amd64 are not supported
+  by the one-click upgrade (manual update by the operator). The repo
+  is public, so no token is required; `GITHUB_TOKEN` is optional, for
+  rate limits. Details and the Windows/service-manager limitations are
+  in the [Installation](installation.md#updating) documentation, under
+  Updating.
+- **Repair / Refresh Installation** — re-runs the migrations and makes
+  sure the base category/settings are complete. Articles and users are
+  not deleted; it is safe to repeat, for example after a version
+  update.
+- **Clean Reinstall (Reset Site)** — returns the site to the
+  installation wizard from zero. An automatic database backup is
+  mandatory first (stored in `data/backups/` on the server; if the
+  backup fails, the reinstall is cancelled), and typing `REINSTALL`
+  plus re-entering the admin password are required. Afterwards the
+  admin session ends and `/install/` opens again. The installer itself
+  never needs deleting by hand: it is embedded in the binary and locks
+  automatically once installed.
+
+## Profile & Security: 2FA
+
+The **Profile & Security** menu (`/admin/profile`) shows my account
+and the **two-factor authentication (2FA)** status:
+
+- **Start Enabling 2FA** shows a QR code + a manual secret for an
+  authenticator app (Google Authenticator, Authy, etc.). 2FA is **not
+  active yet** until the first 6-digit code is verified; the setup
+  secret expires in 10 minutes and can be cancelled.
+- Once active, **10 recovery codes** are shown **once** — save them in
+  a password manager or on paper. Each code can be used only once to
+  log in if the phone is lost. Only their hashes are stored in the
+  database, so the codes cannot be seen again after the page closes.
+- **Regenerate Recovery Codes** and **Disable 2FA** both require the
+  password + a current 2FA/recovery code. A TOTP code that has already
+  been used cannot be reused (anti-replay); wait for the next code.
+- 2FA is per-account and optional; other accounts are unaffected.
+
+## Audit Log
+
+The **Audit Log** menu (`/admin/audit`, admins only) records who did
+what: successful/failed logins, 2FA logins, logouts, articles
+created/edited/published/deleted, revision restores, media
+uploads/deletes/alt edits, categories/tags created/deleted, redirects
+created/edited/deleted, account-security changes (2FA on/off, recovery
+code regeneration), update checks, one-click upgrades
+(started/succeeded/failed/rolled back), and installation refreshes.
+The table can be filtered by action and searched by
+username/object/detail, 50 rows per page. Passwords, 2FA secrets, and
+recovery codes never enter the audit log. An honest note: a **clean
+reinstall** deletes the whole database including the audit log, so
+that event is recorded in the server log (with the backup file name),
+not in the audit table.
+
+## Monitoring & Alerts
+
+The **Monitoring / Alert** menu (`/admin/monitoring`, admins only)
+shows database status, version, uptime, 1-hour/24-hour error rates,
+average/approximate-p95 latency, and the most recent 5xx requests. On
+the same page the admin configures the **webhook alert** (a JSON POST
+to a URL of their choice, an optional secret header that is never shown
+again, a default threshold of 5 5xx errors within 5 minutes, anti-spam
+cooldown, a Test Alert button) and the **noindex** toggle for staging
+mode. A staging environment always forces noindex whatever that toggle
+says. If the application process dies entirely, internal alerts cannot
+be sent — set up an external monitor that hits `/healthz` for down
+detection. Full details: [Monitoring & Alerts](monitoring.md).
+
+## Safe habits
+
+- A unique, strong admin password; do not reuse another service's
+  password.
+- Enable 2FA for admin accounts and keep the recovery codes somewhere
+  safe.
+- Do not share the API token in chat/documents; keep it in a password
+  manager.
+- A test (staging) environment is always noindex; do not use it to
+  write the public site's content.

@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>API Publikasi JuGoBlog — JuGoBlog</title>
+<style>
+:root{--navy:#0b2239;--teal:#0f766e;--ink:#1f2937;--muted:#64748b;--line:#e2e8f0;--bg:#fff;--soft:#f8fafc}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:var(--ink);line-height:1.65;background:var(--bg)}
+header{background:var(--navy);color:#fff;padding:14px 20px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+header a{color:#fff;text-decoration:none;font-weight:700}
+.lang a{font-weight:400;opacity:.85}.lang a.on{font-weight:800;opacity:1;text-decoration:underline}
+.wrap{display:flex;max-width:1180px;margin:0 auto;align-items:flex-start}
+nav.side{flex:0 0 230px;padding:24px 16px;position:sticky;top:0}
+nav.side a{display:block;padding:6px 10px;border-radius:8px;color:var(--ink);text-decoration:none}
+nav.side a:hover{background:var(--soft)}nav.side a.on{background:#ccfbf1;font-weight:700}
+main{flex:1;min-width:0;padding:24px 28px 60px}
+h1,h2,h3{color:var(--navy);line-height:1.3}h1{font-size:2rem}h2{margin-top:2em;border-bottom:1px solid var(--line);padding-bottom:.3em}
+a{color:var(--teal)}code{background:var(--soft);border:1px solid var(--line);border-radius:5px;padding:.1em .35em;font-size:.92em}
+pre{background:#0f172a;color:#e2e8f0;padding:16px;border-radius:10px;overflow-x:auto}pre code{background:none;border:0;color:inherit;padding:0}
+table{border-collapse:collapse;width:100%;margin:1em 0;display:block;overflow-x:auto}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--soft)}
+blockquote{border-left:4px solid var(--teal);margin:1em 0;padding:.4em 1em;background:var(--soft);color:#334155}
+img{max-width:100%;height:auto}hr{border:0;border-top:1px solid var(--line);margin:2em 0}
+footer{color:var(--muted);border-top:1px solid var(--line);padding:16px 20px;font-size:.9rem;text-align:center}
+@media(max-width:760px){.wrap{flex-direction:column}nav.side{position:static;flex:none;width:100%;padding-bottom:0}main{padding:16px}}
+</style>
+</head>
+<body>
+<header><a href="index.html">JuGoBlog — CMS bikinan Junandia dari Golang</a>
+<span class="lang"><a href="api.html" class="on">ID</a> | <a href="en/api.html">EN</a></span></header>
+<div class="wrap">
+<nav class="side"><a href="readme.html">README</a>
+<a href="index.html">Dokumentasi</a>
+<a href="instalasi.html">Instalasi</a>
+<a href="panduan-admin.html">Panduan Admin</a>
+<a href="api.html" class="on">API</a>
+<a href="migrasi-wordpress.html">Migrasi WordPress</a>
+<a href="monitoring.html">Monitoring &amp; Alert</a>
+<a href="arsitektur.html">Arsitektur</a></nav>
+<main>
+<h1 id="api-publikasi-jugoblog">API Publikasi JuGoBlog</h1>
+<p>Satu endpoint untuk pipeline publikasi otomatis (jadwal artikel, impor terkontrol). Belum ada API baca publik; halaman publik adalah HTML.</p>
+<h2 id="endpoint">Endpoint</h2>
+<pre><code>POST /api/posts
+Authorization: Bearer &lt;token API&gt;
+Content-Type: application/json</code></pre>
+<p>Token didapat dari halaman sukses installer (ditampilkan sekali) atau dibuat operator lewat <code>API_TOKEN=... ./jugoblog -seed</code>. Database hanya menyimpan hash SHA-256 token.</p>
+<h2 id="request">Request</h2>
+<table><thead><tr><th>Field</th><th>Wajib</th><th>Keterangan</th></tr></thead><tbody><tr><td><code>title</code></td><td>ya</td><td>Judul artikel</td></tr><tr><td><code>content</code></td><td>ya</td><td>Isi artikel HTML bersih</td></tr><tr><td><code>slug</code></td><td>tidak</td><td>Kosong = dibuat dari judul</td></tr><tr><td><code>excerpt</code></td><td>tidak</td><td>Ringkasan</td></tr><tr><td><code>type</code></td><td>tidak</td><td><code>post</code> (default) atau <code>page</code></td></tr><tr><td><code>status</code></td><td>tidak</td><td><code>draft</code> (default), <code>scheduled</code>, <code>published</code></td></tr><tr><td><code>published_at</code></td><td>untuk scheduled</td><td>RFC3339 atau <code>YYYY-MM-DD HH:MM</code> WIB</td></tr><tr><td><code>author_slug</code></td><td>tidak</td><td>Slug author; kosong = admin pertama</td></tr><tr><td><code>category_slug</code></td><td>tidak</td><td>Slug kategori yang sudah ada</td></tr><tr><td><code>tags</code></td><td>tidak</td><td>Array nama tag; dibuat bila belum ada</td></tr><tr><td><code>meta_title</code>, <code>meta_description</code>, <code>focus_keyword</code>, <code>canonical_url</code></td><td>tidak</td><td>Field SEO</td></tr><tr><td><code>language</code></td><td>tidak</td><td><code>id</code> (default, path biasa) atau <code>en</code> (prefix <code>/en/</code>)</td></tr><tr><td><code>translation_of_id</code></td><td>tidak</td><td>ID artikel pasangan bahasa lain yang ditautkan sebagai terjemahan</td></tr></tbody></table>
+<p>Contoh:</p>
+<pre><code>curl -X POST https://blog.example.com/api/posts \
+  -H &quot;Authorization: Bearer $JUGOBLOG_API_TOKEN&quot; \
+  -H &quot;Content-Type: application/json&quot; \
+  -d &#x27;{
+    &quot;title&quot;: &quot;Judul Artikel&quot;,
+    &quot;content&quot;: &quot;&lt;p&gt;Isi artikel.&lt;/p&gt;&quot;,
+    &quot;status&quot;: &quot;scheduled&quot;,
+    &quot;published_at&quot;: &quot;2026-12-19 06:00&quot;,
+    &quot;category_slug&quot;: &quot;umum&quot;,
+    &quot;author_slug&quot;: &quot;admin&quot;,
+    &quot;tags&quot;: [&quot;contoh&quot;],
+    &quot;meta_description&quot;: &quot;Ringkasan untuk mesin pencari.&quot;
+  }&#x27;</code></pre>
+<h2 id="response">Response</h2>
+<p>Sukses <code>201 Created</code>:</p>
+<pre><code>{&quot;id&quot;: 123, &quot;slug&quot;: &quot;judul-artikel&quot;, &quot;status&quot;: &quot;scheduled&quot;,
+ &quot;language&quot;: &quot;id&quot;, &quot;url&quot;: &quot;https://blog.example.com/judul-artikel/&quot;}</code></pre>
+<p>Error selalu JSON <code>{&quot;error&quot;: &quot;...&quot;}</code>:</p>
+<table><thead><tr><th>Status</th><th>Arti</th></tr></thead><tbody><tr><td>401</td><td>Token kosong/salah</td></tr><tr><td>400</td><td>Body bukan JSON valid</td></tr><tr><td>422</td><td>Field wajib kosong, <code>published_at</code> tidak valid, author/kategori tidak dikenal, atau slug bentrok</td></tr></tbody></table>
+<p>Batas ukuran body 2 MB. Artikel <code>scheduled</code> belum tampil publik sebelum <code>published_at</code> tercapai; <code>draft</code> tidak tampil sampai diterbitkan dari admin atau API.</p>
+</main>
+</div>
+<footer>JuGoBlog · MIT License · Dokumentasi offline hasil generate dari Markdown (scripts/build-docs-html.py)</footer>
+</body>
+</html>

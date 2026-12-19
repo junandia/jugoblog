@@ -3,13 +3,13 @@
   <div class="main-col">
     <div class="notfound">
       <p class="notfound-code">404</p>
-      <h1>Halaman tidak ditemukan</h1>
-      <p>Artikel atau halaman yang kamu cari tidak ada, atau sudah dipindah. Coba cari di bawah ini, atau kembali ke halaman depan.</p>
-      <form class="search-form search-form-big" method="get" action="/cari/" role="search">
-        <input type="search" name="q" placeholder="Cari artikel…" aria-label="Cari artikel">
-        <button type="submit">Cari</button>
+      <h1>{{.Labels.NotFoundTitle}}</h1>
+      <p>{{.Labels.NotFoundBody}}</p>
+      <form class="search-form search-form-big" method="get" action="{{.LangPrefix}}/cari/" role="search">
+        <input type="search" name="q" placeholder="{{.Labels.SearchPlaceholder}}" aria-label="{{.Labels.SearchAria}}">
+        <button type="submit">{{.Labels.Search}}</button>
       </form>
-      <p><a class="btn-primary" href="/">← Kembali ke halaman depan</a></p>
+      <p><a class="btn-primary" href="{{.LangPrefix}}/">{{.Labels.BackHome}}</a></p>
     </div>
   </div>
   {{template "sidebar" .}}

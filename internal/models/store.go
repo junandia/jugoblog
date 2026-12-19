@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"html"
 	"regexp"
 	"strings"
 	"time"
@@ -42,7 +43,7 @@ func (s *Store) now() time.Time {
 
 const postColumns = `p.id, p.author_id, u.display_name, u.slug,
 	COALESCE(p.category_id,0), COALESCE(c.slug,''), COALESCE(c.name,''),
-	p.type, p.title, p.slug, COALESCE(p.excerpt,''), p.content, p.status,
+	p.type, COALESCE(p.language,'id'), COALESCE(p.translation_group_id,0), p.title, p.slug, COALESCE(p.excerpt,''), p.content, p.status,
 	p.published_at, COALESCE(p.featured_image_id,0),
 	COALESCE(fm.file_path,''), COALESCE(fm.webp_path,''),
 	COALESCE(fm.thumb_path,''), COALESCE(fm.alt_text,''),
@@ -69,7 +70,7 @@ func scanPost(rows interface{ Scan(...any) error }, extra ...any) (Post, error) 
 	var published sql.NullTime
 	dests := []any{&p.ID, &p.AuthorID, &p.AuthorName, &p.AuthorSlug,
 		&p.CategoryID, &p.CategorySlug, &p.CategoryName,
-		&p.Type, &p.Title, &p.Slug, &p.Excerpt, &p.ContentHTML, &p.Status,
+		&p.Type, &p.Language, &p.TranslationGroupID, &p.Title, &p.Slug, &p.Excerpt, &p.ContentHTML, &p.Status,
 		&published, &p.FeaturedImageID, &p.FeaturedImageURL,
 		&p.FeaturedImageWebPURL, &p.FeaturedImageThumbURL, &p.FeaturedImageAlt,
 		&p.MetaTitle, &p.MetaDescription, &p.FocusKeyword, &p.CanonicalURL,
@@ -139,22 +140,34 @@ func (s *Store) queryPosts(ctx context.Context, where string, args ...any) ([]Po
 // PublishedPostsCtx mengembalikan artikel (type post) yang tampil publik,
 // urut terbaru dulu.
 func (s *Store) PublishedPostsCtx(ctx context.Context, limit int) ([]Post, error) {
+	return s.PublishedPostsCtxLang(ctx, limit, "id")
+}
+
+// PublishedPostsCtxLang artikel tampil publik satu bahasa saja.
+func (s *Store) PublishedPostsCtxLang(ctx context.Context, limit int, lang string) ([]Post, error) {
+	lang = NormalizeLanguage(lang)
 	if s.DB == nil {
-		return PublishedPosts(), nil
+		return PublishedPostsLang(lang), nil
 	}
 	if limit <= 0 {
 		limit = 20
 	}
 	now := s.now()
-	return s.queryPosts(ctx, "p.type='post' AND "+visibleWhere+
-		" ORDER BY p.published_at DESC, p.id DESC LIMIT ?", now, now, limit)
+	return s.queryPosts(ctx, "p.type='post' AND p.language=? AND "+visibleWhere+
+		" ORDER BY p.published_at DESC, p.id DESC LIMIT ?", lang, now, now, limit)
 }
 
 // PostBySlug mengembalikan artikel/halaman tampil publik by slug.
 // Draft, scheduled belum waktunya, dan slug tak dikenal: ErrPostNotFound.
 func (s *Store) PostBySlug(ctx context.Context, slug string) (Post, error) {
+	return s.PostBySlugLang(ctx, slug, "id")
+}
+
+// PostBySlugLang artikel/halaman tampil publik by slug + bahasa.
+func (s *Store) PostBySlugLang(ctx context.Context, slug, lang string) (Post, error) {
+	lang = NormalizeLanguage(lang)
 	if s.DB == nil {
-		post, err := FindPostBySlug(slug)
+		post, err := FindPostBySlugLang(slug, lang)
 		if err == nil {
 			post.CategoryName = CategoryName(post.CategorySlug)
 			post.AuthorName = "Admin"
@@ -166,7 +179,7 @@ func (s *Store) PostBySlug(ctx context.Context, slug string) (Post, error) {
 		return post, err
 	}
 	now := s.now()
-	posts, err := s.queryPosts(ctx, "p.slug=? AND "+visibleWhere+" LIMIT 1", slug, now, now)
+	posts, err := s.queryPosts(ctx, "p.slug=? AND p.language=? AND "+visibleWhere+" LIMIT 1", slug, lang, now, now)
 	if err != nil {
 		return Post{}, err
 	}
@@ -179,6 +192,12 @@ func (s *Store) PostBySlug(ctx context.Context, slug string) (Post, error) {
 // Archive mengembalikan judul arsip + artikel tampil publik untuk
 // kategori/tag/author by slug. Term tak dikenal: ErrPostNotFound.
 func (s *Store) Archive(ctx context.Context, kind, slug string) (string, []Post, error) {
+	return s.ArchiveLang(ctx, kind, slug, "id")
+}
+
+// ArchiveLang arsip kategori/tag/author berisi artikel satu bahasa.
+func (s *Store) ArchiveLang(ctx context.Context, kind, slug, lang string) (string, []Post, error) {
+	lang = NormalizeLanguage(lang)
 	if s.DB == nil {
 		var title string
 		var out []Post
@@ -195,7 +214,7 @@ func (s *Store) Archive(ctx context.Context, kind, slug string) (string, []Post,
 		if title == "" {
 			return "", nil, ErrPostNotFound
 		}
-		for _, p := range PublishedPosts() {
+		for _, p := range PublishedPostsLang(lang) {
 			if (kind == "kategori" && p.CategorySlug == slug) ||
 				(kind == "author" && p.AuthorSlug == slug) {
 				out = append(out, p)
@@ -225,15 +244,15 @@ func (s *Store) Archive(ctx context.Context, kind, slug string) (string, []Post,
 		return "", nil, err
 	}
 	now := s.now()
-	posts, err := s.queryPosts(ctx, "p.type='post' AND "+where+" AND "+visibleWhere+
-		" ORDER BY p.published_at DESC, p.id DESC LIMIT 50", slug, now, now)
+	posts, err := s.queryPosts(ctx, "p.type='post' AND p.language=? AND "+where+" AND "+visibleWhere+
+		" ORDER BY p.published_at DESC, p.id DESC LIMIT 50", lang, slug, now, now)
 	return title, posts, err
 }
 
 // SitemapEntries mengembalikan slug+updated artikel/halaman tampil publik.
 func (s *Store) SitemapEntries(ctx context.Context) ([]Post, error) {
 	if s.DB == nil {
-		return PublishedPosts(), nil
+		return append(PublishedPostsLang("id"), PublishedPostsLang("en")...), nil
 	}
 	now := s.now()
 	return s.queryPosts(ctx, visibleWhere+" ORDER BY p.published_at DESC LIMIT 5000", now, now)
@@ -250,10 +269,52 @@ func (s *Store) requireDB() error {
 
 // ListPostsAdmin semua artikel/halaman untuk panel admin.
 func (s *Store) ListPostsAdmin(ctx context.Context) ([]Post, error) {
+	return s.ListPostsAdminLang(ctx, "")
+}
+
+// ListPostsAdminLang daftar admin, filter bahasa bila lang id/en.
+func (s *Store) ListPostsAdminLang(ctx context.Context, lang string) ([]Post, error) {
 	if err := s.requireDB(); err != nil {
 		return nil, err
 	}
+	if lang == "id" || lang == "en" {
+		return s.queryPosts(ctx, "p.language=? ORDER BY p.updated_at DESC LIMIT 200", lang)
+	}
 	return s.queryPosts(ctx, "1=1 ORDER BY p.updated_at DESC LIMIT 200")
+}
+
+// Translations pasangan terjemahan yang tampil publik (termasuk diri
+// sendiri), untuk hreflang/pengalih bahasa. Kosong bila tanpa pasangan
+// atau pasangan belum tampil publik — tidak ada hreflang palsu.
+func (s *Store) Translations(ctx context.Context, post Post) ([]Post, error) {
+	if post.TranslationGroupID == 0 {
+		return nil, nil
+	}
+	if s.DB == nil {
+		return DummyTranslations(post), nil
+	}
+	now := s.now()
+	posts, err := s.queryPosts(ctx, "p.translation_group_id=? AND "+visibleWhere+
+		" ORDER BY p.language ASC", post.TranslationGroupID, now, now)
+	if err != nil || len(posts) < 2 {
+		return nil, err
+	}
+	return posts, nil
+}
+
+// TranslationCounterpartAdmin pasangan terjemahan untuk form admin
+// (termasuk draft), kosong bila belum ditautkan.
+func (s *Store) TranslationCounterpartAdmin(ctx context.Context, post Post) (Post, bool) {
+	if s.DB == nil || post.TranslationGroupID == 0 {
+		return Post{}, false
+	}
+	posts, err := s.queryPosts(ctx,
+		"p.translation_group_id=? AND p.id<>? ORDER BY p.id ASC LIMIT 1",
+		post.TranslationGroupID, post.ID)
+	if err != nil || len(posts) == 0 {
+		return Post{}, false
+	}
+	return posts[0], true
 }
 
 // GetPostAdmin satu artikel by id (termasuk draft).
@@ -285,6 +346,7 @@ func (s *Store) SavePost(ctx context.Context, p Post) (int64, error) {
 	if p.Status == "" {
 		p.Status = "draft"
 	}
+	p.Language = NormalizeLanguage(p.Language)
 	var published any
 	if !p.PublishedAt.IsZero() {
 		published = p.PublishedAt
@@ -307,12 +369,16 @@ func (s *Store) SavePost(ctx context.Context, p Post) (int64, error) {
 	}
 	defer tx.Rollback()
 	if p.ID == 0 {
+		var groupID any
+		if p.TranslationGroupID > 0 {
+			groupID = p.TranslationGroupID
+		}
 		res, err := tx.ExecContext(ctx, `INSERT INTO posts
-			(author_id, category_id, type, title, slug, excerpt, content, status,
+			(author_id, category_id, type, language, translation_group_id, title, slug, excerpt, content, status,
 			 published_at, featured_image_id, meta_title, meta_description,
 			 focus_keyword, canonical_url, og_image_id)
-			VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-			p.AuthorID, catID, p.Type, p.Title, p.Slug, p.Excerpt, p.ContentHTML,
+			VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+			p.AuthorID, catID, p.Type, p.Language, groupID, p.Title, p.Slug, p.Excerpt, p.ContentHTML,
 			p.Status, published, featID, p.MetaTitle, p.MetaDescription,
 			p.FocusKeyword, p.CanonicalURL, ogID)
 		if err != nil {
@@ -328,11 +394,15 @@ func (s *Store) SavePost(ctx context.Context, p Post) (int64, error) {
 				return 0, err
 			}
 		}
+		var groupID any
+		if p.TranslationGroupID > 0 {
+			groupID = p.TranslationGroupID
+		}
 		_, err := tx.ExecContext(ctx, `UPDATE posts SET author_id=?, category_id=?,
-			type=?, title=?, slug=?, excerpt=?, content=?, status=?, published_at=?,
+			type=?, language=?, translation_group_id=?, title=?, slug=?, excerpt=?, content=?, status=?, published_at=?,
 			featured_image_id=?, meta_title=?, meta_description=?, focus_keyword=?,
 			canonical_url=?, og_image_id=? WHERE id=?`,
-			p.AuthorID, catID, p.Type, p.Title, p.Slug, p.Excerpt, p.ContentHTML,
+			p.AuthorID, catID, p.Type, p.Language, groupID, p.Title, p.Slug, p.Excerpt, p.ContentHTML,
 			p.Status, published, featID, p.MetaTitle, p.MetaDescription,
 			p.FocusKeyword, p.CanonicalURL, ogID, p.ID)
 		if err != nil {
@@ -341,6 +411,53 @@ func (s *Store) SavePost(ctx context.Context, p Post) (int64, error) {
 		if _, err := tx.ExecContext(ctx, "DELETE FROM post_tags WHERE post_id=?", p.ID); err != nil {
 			return 0, err
 		}
+	}
+	// Tautan terjemahan: TranslationOfID >0 menautkan ke artikel
+	// bahasa lain (group bersama dibuat bila belum ada), -1 melepas.
+	if p.TranslationOfID == -1 {
+		if _, err := tx.ExecContext(ctx,
+			"UPDATE posts SET translation_group_id=NULL WHERE id=?", p.ID); err != nil {
+			return 0, err
+		}
+		p.TranslationGroupID = 0
+	} else if p.TranslationOfID > 0 {
+		if p.TranslationOfID == p.ID {
+			return 0, errors.New("artikel tidak bisa jadi terjemahan dirinya sendiri")
+		}
+		var otherLang string
+		var otherGroup sql.NullInt64
+		err := tx.QueryRowContext(ctx,
+			"SELECT COALESCE(language,'id'), translation_group_id FROM posts WHERE id=?",
+			p.TranslationOfID).Scan(&otherLang, &otherGroup)
+		if errors.Is(err, sql.ErrNoRows) {
+			return 0, errors.New("artikel pasangan terjemahan tidak ditemukan")
+		}
+		if err != nil {
+			return 0, err
+		}
+		if NormalizeLanguage(otherLang) == p.Language {
+			return 0, errors.New("pasangan terjemahan harus bahasa yang berbeda")
+		}
+		group := otherGroup.Int64
+		if group == 0 {
+			group = p.TranslationOfID
+		}
+		// Satu bahasa maksimal satu artikel per group.
+		var clash int
+		if err := tx.QueryRowContext(ctx,
+			`SELECT COUNT(*) FROM posts WHERE translation_group_id=?
+			 AND language=? AND id<>?`, group, p.Language, p.ID).Scan(&clash); err != nil {
+			return 0, err
+		}
+		if clash > 0 {
+			return 0, errors.New("group terjemahan itu sudah punya artikel bahasa ini")
+		}
+		if _, err := tx.ExecContext(ctx,
+			"UPDATE posts SET translation_group_id=? WHERE id IN (?,?)",
+			group, p.ID, p.TranslationOfID); err != nil {
+			return 0, err
+		}
+		p.TranslationGroupID = group
 	}
 	for _, t := range p.Tags {
 		if t.ID == 0 {
@@ -699,11 +816,54 @@ func (s *Store) PublicCategories(ctx context.Context) ([]Category, error) {
 // Fresh install tidak punya halaman bawaan, jadi hasilnya kosong
 // sampai admin membuat halaman atau importer membawa halaman sumber.
 func (s *Store) PublicPages(ctx context.Context) ([]Post, error) {
+	return s.PublicPagesLang(ctx, "id")
+}
+
+// PublicPagesLang halaman statis terbit satu bahasa untuk menu.
+func (s *Store) PublicPagesLang(ctx context.Context, lang string) ([]Post, error) {
 	if s.DB == nil {
 		return nil, nil
 	}
 	now := s.now()
 	return s.queryPosts(ctx,
-		"p.type='page' AND "+visibleWhere+" ORDER BY p.title ASC",
-		now, now)
+		"p.type='page' AND p.language=? AND "+visibleWhere+" ORDER BY p.title ASC",
+		NormalizeLanguage(lang), now, now)
+}
+
+// SeedWelcomePosts artikel pertama dwibahasa berpasangan untuk fresh
+// install (Halo dari JuGoBlog + Hello from JuGoBlog). Idempotent by
+// slug+bahasa: yang sudah ada diperbarui, pasangan ditautkan.
+func (s *Store) SeedWelcomePosts(ctx context.Context, authorID, categoryID int64, siteTitle string) error {
+	if err := s.requireDB(); err != nil {
+		return err
+	}
+	now := s.now()
+	idPost := Post{
+		AuthorID: authorID, CategoryID: categoryID, Type: "post", Language: "id",
+		Title: "Halo dari JuGoBlog", Slug: "halo-dari-jugoblog",
+		Excerpt:     "Artikel pertama situs ini, dibuat otomatis oleh installer JuGoBlog.",
+		ContentHTML: "<p>Selamat datang di <strong>" + html.EscapeString(siteTitle) + "</strong>. Situs ini berjalan di JuGoBlog, CMS bikinan Junandia dari Golang. Masuk ke <a href=\"/admin/\">panel admin</a> untuk menulis artikel pertama Anda, lalu hapus atau ubah artikel contoh ini. Versi Inggrisnya ada di <a href=\"/en/hello-from-jugoblog/\">Hello from JuGoBlog</a>.</p>",
+		Status:      "published", PublishedAt: now,
+	}
+	if existing, err := s.PostBySlugLang(ctx, idPost.Slug, "id"); err == nil {
+		idPost.ID = existing.ID
+		idPost.TranslationGroupID = existing.TranslationGroupID
+	}
+	idID, err := s.SavePost(ctx, idPost)
+	if err != nil {
+		return err
+	}
+	enPost := Post{
+		AuthorID: authorID, CategoryID: categoryID, Type: "post", Language: "en",
+		TranslationOfID: idID,
+		Title:           "Hello from JuGoBlog", Slug: "hello-from-jugoblog",
+		Excerpt:     "The first post on this site, created automatically by the JuGoBlog installer.",
+		ContentHTML: "<p>Welcome to <strong>" + html.EscapeString(siteTitle) + "</strong>. This site runs on JuGoBlog, a CMS built by Junandia in Go. Sign in to the <a href=\"/admin/\">admin panel</a> to write your first real post, then edit or delete this sample. The Indonesian version is <a href=\"/halo-dari-jugoblog/\">Halo dari JuGoBlog</a>.</p>",
+		Status:      "published", PublishedAt: now,
+	}
+	if existing, err := s.PostBySlugLang(ctx, enPost.Slug, "en"); err == nil {
+		enPost.ID = existing.ID
+	}
+	_, err = s.SavePost(ctx, enPost)
+	return err
 }

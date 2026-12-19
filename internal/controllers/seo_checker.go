@@ -88,8 +88,8 @@ func (a *App) SEOCheck(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	query := strings.TrimSpace(in.Title + " " + in.FocusKeyword)
-	suggestions, err := a.Store.InternalLinkSuggestions(
-		r.Context(), excludeID, categoryID, tagIDs, query, 6)
+	suggestions, err := a.Store.InternalLinkSuggestionsLang(
+		r.Context(), excludeID, categoryID, tagIDs, query, 6, r.FormValue("language"))
 	if err != nil {
 		log.Printf("seo-check saran internal link: %v", err)
 		http.Error(w, "gagal memuat saran internal link", http.StatusInternalServerError)
@@ -103,7 +103,7 @@ func (a *App) SEOCheck(w http.ResponseWriter, r *http.Request) {
 		resp.Suggestions = append(resp.Suggestions, seoSuggestionJSON{
 			ID:       s.Post.ID,
 			Title:    s.Post.Title,
-			URL:      "/" + s.Post.Slug + "/",
+			URL:      s.Post.URLPath(),
 			Category: s.Post.CategoryName,
 			Reason:   s.Reason,
 		})

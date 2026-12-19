@@ -126,6 +126,9 @@ type Post struct {
 	CategorySlug          string
 	CategoryName          string
 	Type                  string // post, page
+	Language              string // id (utama) atau en (prefix /en/)
+	TranslationGroupID    int64  // pasangan terjemahan berbagi group yang sama; 0 = tanpa pasangan
+	TranslationOfID       int64  // transient input admin/API: >0 tautkan ke artikel itu, -1 lepas tautan, 0 tidak diubah
 	Title                 string
 	Slug                  string
 	Excerpt               string
@@ -171,6 +174,33 @@ func (p Post) VisibleAt(now time.Time) bool {
 	}
 }
 
+// NormalizeLanguage hanya menerima id/en; selain itu id.
+func NormalizeLanguage(lang string) string {
+	if lang == "en" {
+		return "en"
+	}
+	return "id"
+}
+
+// Lang bahasa artikel ternormalisasi (kosong = id, artikel lama).
+func (p Post) Lang() string { return NormalizeLanguage(p.Language) }
+
+// URLPath path publik artikel sesuai bahasanya.
+func (p Post) URLPath() string {
+	if p.Lang() == "en" {
+		return "/en/" + p.Slug + "/"
+	}
+	return "/" + p.Slug + "/"
+}
+
+// CategoryURLPath path arsip kategori sesuai bahasa artikel.
+func (p Post) CategoryURLPath() string {
+	if p.Lang() == "en" {
+		return "/en/category/" + p.CategorySlug + "/"
+	}
+	return "/kategori/" + p.CategorySlug + "/"
+}
+
 // dummyPosts adalah artikel contoh selama database belum tersambung.
 // TODO (Sprint 3): ganti dengan repository yang query tabel posts.
 var dummyPosts = []Post{
@@ -184,8 +214,23 @@ var dummyPosts = []Post{
 			"Strukturnya MVC: routes menerima URL, controller mengambil data dari models, lalu views me-render template HTML.",
 		},
 		CategorySlug: "umum",
-		Status:       "published",
-		PublishedAt:  time.Date(2026, 12, 17, 20, 0, 0, 0, time.Local),
+		Language:     "id", TranslationGroupID: 1,
+		Status:      "published",
+		PublishedAt: time.Date(2026, 12, 17, 20, 0, 0, 0, time.Local),
+	},
+	{
+		ID:      5,
+		Title:   "Hello from JuGoBlog",
+		Slug:    "hello-from-jugoblog",
+		Excerpt: "The first post on this site, created automatically by the JuGoBlog installer.",
+		Content: []string{
+			"Welcome to JuGoBlog, a CMS built by Junandia in Go.",
+			"Sign in to the admin panel to write your first real post, then edit or delete this sample.",
+		},
+		CategorySlug: "umum",
+		Language:     "en", TranslationGroupID: 1,
+		Status:      "published",
+		PublishedAt: time.Date(2026, 12, 17, 20, 0, 0, 0, time.Local),
 	},
 	{
 		ID:      2,
@@ -225,12 +270,16 @@ var dummyPosts = []Post{
 	},
 }
 
-// PublishedPosts mengembalikan artikel terbit, urut terbaru dulu.
-// Draft dan terjadwal tidak ikut tampil.
-func PublishedPosts() []Post {
+// PublishedPosts artikel dummy terbit bahasa utama (id).
+func PublishedPosts() []Post { return PublishedPostsLang("id") }
+
+// PublishedPostsLang mengembalikan artikel dummy terbit satu bahasa,
+// urut terbaru dulu. Draft dan terjadwal tidak ikut tampil.
+func PublishedPostsLang(lang string) []Post {
+	lang = NormalizeLanguage(lang)
 	var published []Post
 	for _, post := range dummyPosts {
-		if post.Status == "published" {
+		if post.Status == "published" && post.Lang() == lang {
 			post.CategoryName = CategoryName(post.CategorySlug)
 			post.AuthorName = "Admin"
 			post.AuthorSlug = "admin"
@@ -251,10 +300,36 @@ func PublishedPosts() []Post {
 // pemanggil wajib mengecek error-nya, beda dengan PHP yang sering
 // mengembalikan null/false diam-diam.
 func FindPostBySlug(slug string) (Post, error) {
+	return FindPostBySlugLang(slug, "id")
+}
+
+// FindPostBySlugLang mencari artikel dummy terbit by slug + bahasa.
+func FindPostBySlugLang(slug, lang string) (Post, error) {
+	lang = NormalizeLanguage(lang)
 	for _, post := range dummyPosts {
-		if post.Slug == slug && post.Status == "published" {
+		if post.Slug == slug && post.Status == "published" && post.Lang() == lang {
 			return post, nil
 		}
 	}
 	return Post{}, ErrPostNotFound
+}
+
+// DummyTranslations pasangan dummy yang tampil publik (termasuk diri).
+func DummyTranslations(post Post) []Post {
+	if post.TranslationGroupID == 0 {
+		return nil
+	}
+	var out []Post
+	for _, p := range dummyPosts {
+		if p.TranslationGroupID == post.TranslationGroupID && p.Status == "published" {
+			p.CategoryName = CategoryName(p.CategorySlug)
+			p.AuthorName = "Admin"
+			p.AuthorSlug = "junandia"
+			if p.Type == "" {
+				p.Type = "post"
+			}
+			out = append(out, p)
+		}
+	}
+	return out
 }

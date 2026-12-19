@@ -32,6 +32,8 @@ type apiPostRequest struct {
 	MetaDescription string   `json:"meta_description"`
 	FocusKeyword    string   `json:"focus_keyword"`
 	CanonicalURL    string   `json:"canonical_url"`
+	Language        string   `json:"language"`          // id (default) atau en
+	TranslationOfID int64    `json:"translation_of_id"` // id artikel pasangan bahasa lain
 }
 
 // APICreatePost: POST /api/posts dengan header Authorization: Bearer <token>.
@@ -57,6 +59,7 @@ func (a *App) APICreatePost(w http.ResponseWriter, r *http.Request) {
 		Status: req.Status, MetaTitle: req.MetaTitle,
 		MetaDescription: req.MetaDescription, FocusKeyword: req.FocusKeyword,
 		CanonicalURL: req.CanonicalURL,
+		Language:     models.NormalizeLanguage(req.Language), TranslationOfID: req.TranslationOfID,
 	}
 	if post.Slug == "" {
 		post.Slug = models.Slugify(post.Title)
@@ -125,8 +128,8 @@ func (a *App) APICreatePost(w http.ResponseWriter, r *http.Request) {
 		a.audit(r, models.User{}, "api", "post.publish", "post", id, post.Title, "via API token")
 	}
 	writeJSON(w, http.StatusCreated, map[string]any{
-		"id": id, "slug": post.Slug, "status": post.Status,
-		"url": a.absURL("/" + post.Slug + "/"),
+		"id": id, "slug": post.Slug, "status": post.Status, "language": post.Lang(),
+		"url": a.absURL(post.URLPath()),
 	})
 }
 

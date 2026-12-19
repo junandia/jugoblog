@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Monitoring &amp; Alerts — JuGoBlog</title>
+<style>
+:root{--navy:#0b2239;--teal:#0f766e;--ink:#1f2937;--muted:#64748b;--line:#e2e8f0;--bg:#fff;--soft:#f8fafc}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:var(--ink);line-height:1.65;background:var(--bg)}
+header{background:var(--navy);color:#fff;padding:14px 20px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+header a{color:#fff;text-decoration:none;font-weight:700}
+.lang a{font-weight:400;opacity:.85}.lang a.on{font-weight:800;opacity:1;text-decoration:underline}
+.wrap{display:flex;max-width:1180px;margin:0 auto;align-items:flex-start}
+nav.side{flex:0 0 230px;padding:24px 16px;position:sticky;top:0}
+nav.side a{display:block;padding:6px 10px;border-radius:8px;color:var(--ink);text-decoration:none}
+nav.side a:hover{background:var(--soft)}nav.side a.on{background:#ccfbf1;font-weight:700}
+main{flex:1;min-width:0;padding:24px 28px 60px}
+h1,h2,h3{color:var(--navy);line-height:1.3}h1{font-size:2rem}h2{margin-top:2em;border-bottom:1px solid var(--line);padding-bottom:.3em}
+a{color:var(--teal)}code{background:var(--soft);border:1px solid var(--line);border-radius:5px;padding:.1em .35em;font-size:.92em}
+pre{background:#0f172a;color:#e2e8f0;padding:16px;border-radius:10px;overflow-x:auto}pre code{background:none;border:0;color:inherit;padding:0}
+table{border-collapse:collapse;width:100%;margin:1em 0;display:block;overflow-x:auto}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--soft)}
+blockquote{border-left:4px solid var(--teal);margin:1em 0;padding:.4em 1em;background:var(--soft);color:#334155}
+img{max-width:100%;height:auto}hr{border:0;border-top:1px solid var(--line);margin:2em 0}
+footer{color:var(--muted);border-top:1px solid var(--line);padding:16px 20px;font-size:.9rem;text-align:center}
+@media(max-width:760px){.wrap{flex-direction:column}nav.side{position:static;flex:none;width:100%;padding-bottom:0}main{padding:16px}}
+</style>
+</head>
+<body>
+<header><a href="index.html">JuGoBlog — CMS bikinan Junandia dari Golang</a>
+<span class="lang"><a href="../monitoring.html">ID</a> | <a href="monitoring.html" class="on">EN</a></span></header>
+<div class="wrap">
+<nav class="side"><a href="readme.html">README</a>
+<a href="index.html">Documentation</a>
+<a href="installation.html">Installation</a>
+<a href="admin-guide.html">Admin Guide</a>
+<a href="api.html">API</a>
+<a href="wordpress-migration.html">WordPress Migration</a>
+<a href="monitoring.html" class="on">Monitoring &amp; Alerts</a>
+<a href="architecture.html">Architecture</a></nav>
+<main>
+<p><a href="../monitoring.html">Bahasa Indonesia</a> | <strong>English</strong></p>
+<h1 id="monitoring-alerts">Monitoring &amp; Alerts</h1>
+<p>Internal monitoring, webhook alerts, health checks, and noindex mode for test environments.</p>
+<h2 id="internal-monitoring">Internal monitoring</h2>
+<ul><li>Every request is recorded lightly in memory (per-minute buckets, the last 24 hours): total requests, 5xx errors, average latency, and a latency histogram for an approximate p95 (bin boundaries, not exact).</li><li>Hourly aggregates are flushed every minute to the <code>monitor_hourly</code> table (migration <code>0008</code>), so the 24-hour numbers survive a restart. Aggregates older than 90 days are cleaned up automatically.</li><li>The admin <strong>Monitoring / Alert</strong> page (<code>/admin/monitoring</code>, admins only): database status, version, environment, process uptime, 1-hour and 24-hour error rates, average + p95 latency, and the most recent 5xx requests (paths without query strings, so tokens in a query are never recorded). Indonesian and English (<code>/en/</code>) pages are monitored the same way; there is nothing language-specific to configure.</li><li><code>GET /healthz</code> stays lightweight (<code>OK</code>) for load balancers and external monitors. <code>GET /healthz/detail</code> returns detailed JSON and can only be opened by a logged-in admin or by an external monitor presenting the <code>HEALTH_TOKEN</code> env value (header <code>Authorization: Bearer &lt;token&gt;</code> or <code>X-Health-Token</code>). With neither, it answers <code>401</code> with no detail.</li></ul>
+<h2 id="webhook-alerts">Webhook alerts</h2>
+<p>Configured on the Monitoring page (admins only):</p>
+<ul><li>A generic webhook URL: alerts are sent as a <code>POST</code> with JSON (<code>event</code>, <code>site</code>, <code>env</code>, <code>version</code>, <code>time</code>, <code>message</code>, <code>details</code>) only to the URL the admin entered. Timeout: 5 seconds.</li><li>An optional secret is sent as the <code>X-JuGoBlog-Alert-Secret</code> header, stored in the database, and <strong>never shown again</strong>; leaving the secret field empty means &quot;unchanged&quot;, and ticking &quot;Delete secret&quot; clears it.</li><li>Automatic triggers: 5xx errors reaching the threshold (default <strong>5 errors within 5 minutes</strong>), or the internal database health check failing (pinged every minute; an alert on the healthy→failed transition and one recovery alert). A default 30-minute cooldown per alert type prevents spam.</li><li>The <strong>Test Alert</strong> button sends one test alert (it works even while automatic alerts are disabled) so the webhook can be proven before being switched on.</li><li>Every delivery and failure is recorded in the Audit Log (<code>monitoring.alert</code>, <code>monitoring.alert_test</code>) — only the webhook host, never the full URL or the secret.</li></ul>
+<h3 id="an-honest-limitation-the-blog-is-completely-down">An honest limitation: &quot;the blog is completely down&quot;</h3>
+<p>Alerts from inside the application can only be sent while the application process is alive. If the server or process dies entirely, there is nothing left to send an alert. For down detection, set up an <strong>external monitor</strong> (an uptime service outside the server) that hits <code>/healthz</code> regularly; use <code>/healthz/detail</code> + <code>HEALTH_TOKEN</code> if that monitor needs to tell &quot;process alive but database dead&quot; apart (status <code>degraded</code>, HTTP 503).</p>
+<h2 id="one-command-test-environment-deploy-noindex">One-command test-environment deploy + noindex</h2>
+<p>For operators using the example deploy setup in this repo, from the repo root:</p>
+<pre><code>./scripts/deploy-staging.sh            # backup -&gt; build -&gt; up -&gt; health -&gt; verify noindex
+./scripts/deploy-staging.sh --no-backup
+DRY_RUN=1 ./scripts/deploy-staging.sh  # print the commands only</code></pre>
+<p>The script fails hard if the test environment&#x27;s env file is missing, <code>/healthz</code> is not healthy within 60 seconds, <code>robots.txt</code> does not contain <code>Disallow: /</code>, or the <code>X-Robots-Tag: noindex</code> header is absent.</p>
+<p>Noindex is layered:</p>
+<ol><li>A staging environment (<code>APP_ENV=staging</code> / <code>NOINDEX=1</code>) <strong>forces</strong> noindex: robots.txt disallow, the <code>X-Robots-Tag</code> header, and the robots meta. This cannot be switched off from the admin (a staging safeguard).</li><li>In a non-staging environment, an admin can switch noindex on with the <strong>site_noindex</strong> toggle on the Monitoring page (with a warning: switching it on for a live site removes the site from search).</li><li>The test environment&#x27;s Nginx can add the <code>X-Robots-Tag</code> header as an outer layer.</li></ol>
+<p>Note: this script deploys code to an existing test environment; it does not copy the public site&#x27;s data. The test environment is a separate installation that is always noindex.</p>
+</main>
+</div>
+<footer>JuGoBlog · MIT License · Dokumentasi offline hasil generate dari Markdown (scripts/build-docs-html.py)</footer>
+</body>
+</html>

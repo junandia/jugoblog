@@ -1,5 +1,5 @@
 {{define "layout"}}<!doctype html>
-<html lang="id">
+<html lang="{{if .Lang}}{{.Lang}}{{else}}id{{end}}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,6 +7,8 @@
 {{if .MetaDescription}}<meta name="description" content="{{.MetaDescription}}">{{end}}
 {{if .FocusKeyword}}<meta name="keywords" content="{{.FocusKeyword}}">{{end}}
 {{if .Canonical}}<link rel="canonical" href="{{.Canonical}}">{{end}}
+{{range .AltURLs}}<link rel="alternate" hreflang="{{.Hreflang}}" href="{{.URL}}">
+{{end}}
 {{if .NoIndex}}<meta name="robots" content="noindex, nofollow">{{end}}
 <meta name="theme-color" content="#0b2239">
 <meta property="og:site_name" content="{{.SiteTitle}}">
@@ -18,7 +20,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="{{.OGImage}}">{{end}}
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230f766e'/%3E%3Ctext x='32' y='44' font-family='Arial' font-size='36' font-weight='bold' fill='white' text-anchor='middle'%3EJ%3C/text%3E%3C/svg%3E">
-<link rel="alternate" type="application/rss+xml" title="{{.SiteTitle}} RSS" href="/feed/">
+<link rel="alternate" type="application/rss+xml" title="{{.SiteTitle}} RSS" href="{{.LangPrefix}}/feed/">
 {{range .JSONLD}}<script type="application/ld+json">{{.}}</script>
 {{end}}<link rel="stylesheet" href="/static/css/app.css">
 </head>
@@ -26,29 +28,29 @@
 <div class="topbar">
   <div class="container topbar-inner">
     <span class="topbar-date">{{.Today}}</span>
-    <nav class="topbar-links" aria-label="Tautan atas">
-      {{range .Pages}}<a href="/{{.Slug}}/">{{.Title}}</a>{{end}}<a href="/feed/">RSS</a><a href="/admin/">Admin</a>
+    <nav class="topbar-links" aria-label="{{.Labels.TopLinksAria}}">
+      {{range .Pages}}<a href="{{.URLPath}}">{{.Title}}</a>{{end}}<a href="{{.LangPrefix}}/feed/">RSS</a><a href="/admin/">Admin</a><span class="lang-switch" aria-label="Language / Bahasa"><a href="{{.SwitchID}}"{{if eq .Lang "id"}} aria-current="true" class="lang-active"{{end}}>ID</a> | <a href="{{.SwitchEN}}"{{if eq .Lang "en"}} aria-current="true" class="lang-active"{{end}}>EN</a></span>
     </nav>
   </div>
 </div>
 <header class="masthead">
   <div class="container masthead-inner">
-    <a class="logo" href="/" aria-label="{{.SiteTitle}} — beranda">
+    <a class="logo" href="{{.LangPrefix}}/" aria-label="{{.SiteTitle}} — {{.Labels.Home}}">
       <span class="logo-badge">{{inisial .SiteTitle}}</span>
       <span class="logo-text">{{.SiteTitle}}<small>{{.SiteDescription}}</small></span>
     </a>
-    <form class="search-form" method="get" action="/cari/" role="search">
-      <input type="search" name="q" placeholder="Cari artikel…" aria-label="Cari artikel">
-      <button type="submit" aria-label="Cari"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></button>
+    <form class="search-form" method="get" action="{{.LangPrefix}}/cari/" role="search">
+      <input type="search" name="q" placeholder="{{.Labels.SearchPlaceholder}}" aria-label="{{.Labels.SearchAria}}">
+      <button type="submit" aria-label="{{.Labels.Search}}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></button>
     </form>
-    <button class="menu-toggle" id="menu-toggle" aria-label="Buka menu kategori" aria-expanded="false">
+    <button class="menu-toggle" id="menu-toggle" aria-label="{{.Labels.MenuAria}}" aria-expanded="false">
       <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
     </button>
   </div>
-  <nav class="cat-nav" id="cat-nav" aria-label="Menu kategori">
+  <nav class="cat-nav" id="cat-nav" aria-label="{{.Labels.CatNavAria}}">
     <div class="container cat-nav-inner">
-      <a href="/">Beranda</a>
-      {{range .Categories}}<a href="/kategori/{{.Slug}}/">{{.Name}}</a>{{end}}
+      <a href="{{.LangPrefix}}/">{{.Labels.Home}}</a>
+      {{range .Categories}}<a href="{{$.LangPrefix}}/{{if eq $.Lang "en"}}category{{else}}kategori{{end}}/{{.Slug}}/">{{.Name}}</a>{{end}}
     </div>
   </nav>
 </header>
@@ -62,18 +64,18 @@
 <footer class="site-footer">
   <div class="container footer-grid">
     <div>
-      <a class="logo logo-footer" href="/"><span class="logo-badge">{{inisial .SiteTitle}}</span><span class="logo-text">{{.SiteTitle}}</span></a>
+      <a class="logo logo-footer" href="{{.LangPrefix}}/"><span class="logo-badge">{{inisial .SiteTitle}}</span><span class="logo-text">{{.SiteTitle}}</span></a>
       <p>{{.SiteDescription}}</p>
     </div>
-    {{if .Categories}}<nav aria-label="Kategori footer">
-      <h3>Kategori</h3>
-      <ul>{{range .Categories}}<li><a href="/kategori/{{.Slug}}/">{{.Name}}</a></li>{{end}}</ul>
+    {{if .Categories}}<nav aria-label="{{.Labels.Categories}}">
+      <h3>{{.Labels.Categories}}</h3>
+      <ul>{{range .Categories}}<li><a href="{{$.LangPrefix}}/{{if eq $.Lang "en"}}category{{else}}kategori{{end}}/{{.Slug}}/">{{.Name}}</a></li>{{end}}</ul>
     </nav>{{end}}
-    <nav aria-label="Halaman footer">
-      <h3>Halaman</h3>
+    <nav aria-label="{{.Labels.Pages}}">
+      <h3>{{.Labels.Pages}}</h3>
       <ul>
-        {{range .Pages}}<li><a href="/{{.Slug}}/">{{.Title}}</a></li>{{end}}
-        <li><a href="/feed/">RSS Feed</a></li>
+        {{range .Pages}}<li><a href="{{.URLPath}}">{{.Title}}</a></li>{{end}}
+        <li><a href="{{.LangPrefix}}/feed/">RSS Feed</a></li>
         <li><a href="/sitemap.xml">Sitemap</a></li>
       </ul>
     </nav>
@@ -86,7 +88,7 @@
 {{end}}
 
 {{define "thumb"}}
-<a class="thumb" href="/{{.Slug}}/" tabindex="-1" aria-hidden="true">
+<a class="thumb" href="{{.URLPath}}" tabindex="-1" aria-hidden="true">
   {{if .FeaturedImageURL}}{{if .FeaturedImageWebPURL}}<picture><source type="image/webp" srcset="{{.FeaturedImageWebPURL}}"><img src="{{.FeaturedImageURL}}" alt="{{.FeaturedImageAlt}}" loading="lazy"></picture>{{else}}<img src="{{.FeaturedImageURL}}" alt="{{.FeaturedImageAlt}}" loading="lazy">{{end}}
   {{else}}<span class="thumb-placeholder"><span class="thumb-initial">{{if .CategoryName}}{{inisial .CategoryName}}{{else}}{{inisial .Title}}{{end}}</span><span class="thumb-brand">JuGoBlog</span></span>{{end}}
 </a>
@@ -96,9 +98,9 @@
 <article class="card">
   {{template "thumb" .}}
   <div class="card-body">
-    {{if .CategoryName}}<a class="chip" href="/kategori/{{.CategorySlug}}/">{{.CategoryName}}</a>{{end}}
-    <h3 class="card-title"><a href="/{{.Slug}}/">{{.Title}}</a></h3>
-    <p class="meta">{{tanggal .PublishedAt}}{{if .AuthorName}} · {{.AuthorName}}{{end}}</p>
+    {{if .CategoryName}}<a class="chip" href="{{.CategoryURLPath}}">{{.CategoryName}}</a>{{end}}
+    <h3 class="card-title"><a href="{{.URLPath}}">{{.Title}}</a></h3>
+    <p class="meta">{{tanggalLang .Lang .PublishedAt}}{{if .AuthorName}} · {{.AuthorName}}{{end}}</p>
     {{if .Snippet}}<p class="card-excerpt">{{safeHTML .Snippet}}</p>{{else if .Excerpt}}<p class="card-excerpt">{{.Excerpt}}</p>{{end}}
   </div>
 </article>
@@ -107,23 +109,23 @@
 {{define "sidebar"}}
 <aside class="sidebar">
   <section class="side-box">
-    <h2 class="side-title">Terbaru</h2>
+    <h2 class="side-title">{{.Labels.Latest}}</h2>
     <ol class="latest-list">
       {{range $p := .Latest}}
       <li><span class="latest-num" aria-hidden="true"></span>
-        <div>{{if $p.CategoryName}}<a class="chip chip-sm" href="/kategori/{{$p.CategorySlug}}/">{{$p.CategoryName}}</a>{{end}}
-        <a class="latest-title" href="/{{$p.Slug}}/">{{$p.Title}}</a>
-        <span class="meta">{{tanggal $p.PublishedAt}}</span></div>
+        <div>{{if $p.CategoryName}}<a class="chip chip-sm" href="{{$p.CategoryURLPath}}">{{$p.CategoryName}}</a>{{end}}
+        <a class="latest-title" href="{{$p.URLPath}}">{{$p.Title}}</a>
+        <span class="meta">{{tanggalLang $p.Lang $p.PublishedAt}}</span></div>
       </li>
-      {{else}}<li class="meta">Belum ada artikel.</li>{{end}}
+      {{else}}<li class="meta">{{$.Labels.EmptyArchive}}</li>{{end}}
     </ol>
   </section>
   {{template "adslot" .}}
   {{if .Categories}}
   <section class="side-box">
-    <h2 class="side-title">Kategori</h2>
+    <h2 class="side-title">{{.Labels.Categories}}</h2>
     <ul class="side-cats">
-      {{range .Categories}}<li><a href="/kategori/{{.Slug}}/">{{.Name}}</a></li>{{end}}
+      {{range .Categories}}<li><a href="{{$.LangPrefix}}/{{if eq $.Lang "en"}}category{{else}}kategori{{end}}/{{.Slug}}/">{{.Name}}</a></li>{{end}}
     </ul>
   </section>
   {{end}}
@@ -133,5 +135,5 @@
 {{define "adslot"}}
 {{/* Slot iklan placeholder — non-aktif. Kode AdSense live TIDAK dipasang di
      template ini; pasang hanya setelah migrasi live disetujui Nenden. */}}
-<div class="ad-slot" data-ad-slot="placeholder" aria-hidden="true"><span>Ruang Iklan</span></div>
+<div class="ad-slot" data-ad-slot="placeholder" aria-hidden="true"><span>{{.Labels.AdSlot}}</span></div>
 {{end}}

@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panduan Admin JuGoBlog — JuGoBlog</title>
+<style>
+:root{--navy:#0b2239;--teal:#0f766e;--ink:#1f2937;--muted:#64748b;--line:#e2e8f0;--bg:#fff;--soft:#f8fafc}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:var(--ink);line-height:1.65;background:var(--bg)}
+header{background:var(--navy);color:#fff;padding:14px 20px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+header a{color:#fff;text-decoration:none;font-weight:700}
+.lang a{font-weight:400;opacity:.85}.lang a.on{font-weight:800;opacity:1;text-decoration:underline}
+.wrap{display:flex;max-width:1180px;margin:0 auto;align-items:flex-start}
+nav.side{flex:0 0 230px;padding:24px 16px;position:sticky;top:0}
+nav.side a{display:block;padding:6px 10px;border-radius:8px;color:var(--ink);text-decoration:none}
+nav.side a:hover{background:var(--soft)}nav.side a.on{background:#ccfbf1;font-weight:700}
+main{flex:1;min-width:0;padding:24px 28px 60px}
+h1,h2,h3{color:var(--navy);line-height:1.3}h1{font-size:2rem}h2{margin-top:2em;border-bottom:1px solid var(--line);padding-bottom:.3em}
+a{color:var(--teal)}code{background:var(--soft);border:1px solid var(--line);border-radius:5px;padding:.1em .35em;font-size:.92em}
+pre{background:#0f172a;color:#e2e8f0;padding:16px;border-radius:10px;overflow-x:auto}pre code{background:none;border:0;color:inherit;padding:0}
+table{border-collapse:collapse;width:100%;margin:1em 0;display:block;overflow-x:auto}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--soft)}
+blockquote{border-left:4px solid var(--teal);margin:1em 0;padding:.4em 1em;background:var(--soft);color:#334155}
+img{max-width:100%;height:auto}hr{border:0;border-top:1px solid var(--line);margin:2em 0}
+footer{color:var(--muted);border-top:1px solid var(--line);padding:16px 20px;font-size:.9rem;text-align:center}
+@media(max-width:760px){.wrap{flex-direction:column}nav.side{position:static;flex:none;width:100%;padding-bottom:0}main{padding:16px}}
+</style>
+</head>
+<body>
+<header><a href="index.html">JuGoBlog — CMS bikinan Junandia dari Golang</a>
+<span class="lang"><a href="panduan-admin.html" class="on">ID</a> | <a href="en/admin-guide.html">EN</a></span></header>
+<div class="wrap">
+<nav class="side"><a href="readme.html">README</a>
+<a href="index.html">Dokumentasi</a>
+<a href="instalasi.html">Instalasi</a>
+<a href="panduan-admin.html" class="on">Panduan Admin</a>
+<a href="api.html">API</a>
+<a href="migrasi-wordpress.html">Migrasi WordPress</a>
+<a href="monitoring.html">Monitoring &amp; Alert</a>
+<a href="arsitektur.html">Arsitektur</a></nav>
+<main>
+<h1 id="panduan-admin-jugoblog">Panduan Admin JuGoBlog</h1>
+<p>Panel admin memakai AdminLTE dan berada di <code>/admin/</code>. Semua halaman admin butuh login; sesi memakai cookie HttpOnly + SameSite dan form dilindungi CSRF.</p>
+<h2 id="login">Login</h2>
+<p>Buka <code>/admin/login</code>, masukkan username dan password admin/author. Percobaan login gagal dibatasi (rate-limit per IP+username); setelah beberapa kali gagal, tunggu 15 menit. Logout dari menu user di topbar.</p>
+<p>Bila akun mengaktifkan 2FA (lihat Profil &amp; Keamanan), setelah password benar login lanjut ke halaman kode: masukkan kode 6 digit dari aplikasi authenticator atau satu kode pemulihan. Sesi admin baru dibuat setelah kode benar; kode salah maksimal 5 kali lalu harus login ulang dari awal.</p>
+<h2 id="dashboard">Dashboard</h2>
+<p>Dashboard menampilkan statistik artikel (total, terbit, draft, terjadwal), jumlah kategori/tag/user, dan artikel terbaru. Dari sidebar: Dashboard, Artikel, Media Library, Kategori &amp; Tag, Redirect Manager, Monitoring / Alert, Audit Log, Sistem / Update, Profil &amp; Keamanan, dan tautan lihat situs (sebagian menu khusus admin).</p>
+<h2 id="mengelola-artikel">Mengelola artikel</h2>
+<ul><li><strong>Artikel → Tulis Artikel</strong>: judul, slug (otomatis dari judul, bisa diubah, unik per bahasa), isi HTML dengan toolbar editor dan hitung kata, ringkasan, kategori, tag (pisahkan koma), author, dan status.</li><li><strong>Bahasa &amp; pasangan terjemahan</strong>: tiap artikel berbahasa Indonesia (path biasa) atau English (prefix <code>/en/</code>). Di form artikel pilih <strong>Bahasa</strong> dan <strong>Pasangan Terjemahan</strong> (artikel bahasa lain yang merupakan terjemahannya). Pasangan yang sama-sama terbit tampil sebagai pengalih ID|EN di header dan <code>hreflang</code> id/en/x-default; artikel tanpa pasangan tidak mengklaim hreflang. Slug boleh sama antar bahasa. Daftar artikel bisa difilter Semua/ID/EN. Arsip, pencarian, artikel terkait, dan saran internal link hanya memuat artikel bahasa yang sama. Contoh pasangan bawaan fresh install: &quot;Halo dari JuGoBlog&quot; ⇄ &quot;Hello from JuGoBlog&quot;.</li><li><strong>Status</strong>: <code>draft</code> (tidak tampil), <code>published</code> (tampil), <code>scheduled</code> (tampil sendiri saat waktu terbit tercapai, zona Asia/Jakarta).</li><li><strong>Hapus</strong> selalu meminta konfirmasi.</li><li>Artikel terjadwal yang belum waktunya dan draft membalas 404 di publik, sama seperti slug yang tidak dikenal.</li></ul>
+<h2 id="featured-image-upload">Featured image &amp; upload</h2>
+<p>Di form artikel, upload gambar featured (tipe dan ukuran divalidasi server) dan isi <strong>alt text</strong>-nya — alt penting untuk SEO dan aksesibilitas. Gambar tersimpan di folder uploads dan tersaji di <code>/uploads/...</code>. Selain upload baru, featured image bisa dipilih dari <strong>Media Library</strong> lewat picker thumbnail di form artikel (pilihan &quot;Tanpa featured&quot; melepas gambar); upload baru menang atas pilihan picker.</p>
+<h2 id="media-library">Media Library</h2>
+<p>Menu <strong>Media Library</strong> (<code>/admin/media</code>) menampilkan semua gambar (thumbnail, nama, ukuran KB, dimensi, alt, tanggal), upload gambar baru, edit alt text inline, dan hapus dengan konfirmasi. Menghapus media ikut menghapus file original + WebP + thumbnail lokalnya dan melepas referensi featured/OG image artikel yang memakainya. Media hasil impor yang file-nya eksternal hanya baris datanya yang dihapus.</p>
+<p>Setiap upload jpg/png otomatis dibuatkan turunan <strong>WebP</strong> (maks lebar 1600px, tanpa upscale) dan <strong>thumbnail</strong> WebP (maks lebar 400px) di folder yang sama. Frontend menampilkan featured image lewat <code>&lt;picture&gt;</code>: browser yang mendukung WebP memakai turunan WebP, sisanya memakai file original. Keterbatasan jujur: encoder WebP yang dipakai murni Go dan hanya lossless (VP8L), jadi untuk foto hasil WebP bisa lebih besar dari JPEG aslinya — resize 1600px membantu, tetapi periksa ukuran file untuk foto besar. GIF animasi disimpan apa adanya tanpa turunan agar animasinya utuh; upload WebP lossy dari luar juga bisa tanpa thumbnail bila tidak terdecode, originalnya tetap tersimpan dan tampil normal.</p>
+<h2 id="revisi-artikel">Revisi artikel</h2>
+<p>Setiap update artikel lewat editor admin menyimpan snapshot keadaan <strong>sebelum</strong> perubahan sebagai revisi (maks 20 terakhir per artikel, lebih tua otomatis terhapus). Daftar revisi tampil di bawah form edit (waktu, penulis, judul saat itu, status) dengan tombol <strong>Lihat</strong> dan <strong>Restore</strong>. Restore menerapkan isi revisi pilihan dan menyimpan keadaan saat ini sebagai revisi baru, jadi restore sendiri bisa dibatalkan. Slug, tipe, author, tanggal terbit, dan tag tidak ikut berubah saat restore. Artikel baru dan pembuatan lewat API tidak membuat revisi.</p>
+<h2 id="daftar-isi-pencarian-artikel-terkait-otomatis">Daftar isi, pencarian, artikel terkait (otomatis)</h2>
+<p>Tidak ada pengaturan manual: artikel dengan minimal 3 heading <strong>H2/H3</strong> otomatis menampilkan kotak <strong>Daftar Isi</strong> di atas isi artikel (klik melompat halus ke heading; H3 menjorok). Pakai heading yang jelas supaya daftar isinya enak dibaca. Pencarian pengunjung (<code>/cari/</code>) mencari judul, ringkasan, dan isi artikel terbit urut relevansi — kata sangat pendek (1–2 huruf) tetap bisa dicari. Blok <strong>Artikel Terkait</strong> di bawah artikel dipilih otomatis dari kategori/tag yang sama dan kemiripan judul (maks 4), jadi mengisi kategori + tag yang tepat membuat rekomendasi lebih nyambung.</p>
+<h2 id="seo-per-artikel">SEO per artikel</h2>
+<p>Form artikel menyediakan meta title, meta description, frasa kunci fokus, OG image, dan canonical URL. Semuanya ter-render di <code>&lt;head&gt;</code> halaman artikel. Sitemap (<code>/sitemap.xml</code>), robots, ads.txt, dan RSS (<code>/feed/</code>) dibangkitkan otomatis dari artikel terbit.</p>
+<p>Panel <strong>SEO Checker</strong> di sisi editor memberi skor 0-100 yang berubah live saat mengetik, mengikuti standar artikel Junandia: frasa kunci di judul/slug/meta/awal konten, panjang judul SEO (30-60 karakter), meta description 120-160 karakter, jumlah kata 800-1000, heading H2/H3 rapi, bagian FAQ bila cocok, alt text gambar, featured image, minimal 2 internal link, tautan keluar, slug pendek, dan keterbacaan sederhana (rata-rata panjang kalimat/paragraf). Tiap cek berstatus lolos, saran perbaikan, atau perlu diperbaiki — skor hanya saran dan tidak pernah memblokir simpan/terbit. Di bawahnya ada <strong>Saran Internal Link</strong>: artikel terbit lain yang relevan (kategori/tag sama, judul/frasa kunci mirip) lengkap dengan alasan relevansinya; klik <strong>Sisipkan</strong> untuk menautkannya di posisi kursor konten (teks terblok dipakai sebagai anchor), atau <strong>Salin URL</strong> untuk menempel manual. Artikel sendiri dan draft tidak pernah disarankan.</p>
+<p>Structured data JSON-LD juga otomatis, tanpa isian tambahan: artikel mendapat <code>BlogPosting</code> + breadcrumb (judul, deskripsi, featured image, tanggal terbit/ubah, author, kategori, tag), beranda <code>WebSite</code> + pencarian, halaman dan arsip sesuai jenisnya. <code>FAQPage</code> hanya muncul bila isi artikel memang berpola tanya-jawab jelas — minimal dua heading (H2/H3) berakhiran tanda tanya yang masing-masing diikuti paragraf jawaban, atau section berjudul FAQ/Tanya Jawab dengan pasangan serupa. Sitemap gambar di <code>/sitemap-images.xml</code> memuat featured image dan gambar di dalam konten artikel terbit; isi alt text gambar supaya ikut terbawa sebagai title/caption.</p>
+<h2 id="kategori-tag-author">Kategori, tag, author</h2>
+<p>Menu <strong>Kategori &amp; Tag</strong>: tambah/hapus kategori dan tag. Author dipilih per artikel di form; akun author dibuat operator (seed CLI) — panel admin saat ini belum menyediakan CRUD user. Slug author menentukan URL arsip <code>/author/{slug}/</code>, kategori <code>/kategori/{slug}/</code>, tag <code>/tag/{slug}/</code>.</p>
+<h2 id="redirect-manager">Redirect Manager</h2>
+<p>Menu <strong>Redirect Manager</strong> (<code>/admin/redirects</code>): daftar, tambah, edit, dan hapus redirect URL lama. Path sumber wajib diawali <code>/</code> (contoh <code>/slug-lama/</code>), tujuan boleh path internal atau URL <code>https://</code> penuh, status <strong>301</strong> (permanen, untuk slug yang pindah) atau <strong>302</strong> (sementara). Sistem menolak otomatis: loop (A → B → A), sumber yang konflik dengan slug artikel/halaman/kategori/tag/author yang sudah ada, sumber duplikat, dan path sistem (<code>/admin</code>, <code>/install</code>, <code>/api</code>, dll). Kolom <strong>Hit</strong> dan <strong>Terakhir diakses</strong> menunjukkan redirect mana yang masih dipakai pengunjung atau mesin pencari — yang hit-nya terus naik jangan dihapus. Redirect aktif langsung bekerja tanpa restart, dan halaman publik ter-cache dibuang otomatis setiap redirect berubah.</p>
+<p>Cache halaman publik berjalan otomatis (homepage/artikel/arsip untuk pengunjung anonim, ETag + header siap CDN) dan di-invalidasi sendiri setiap artikel/kategori/tag/media/settings berubah; tidak ada tombol yang perlu ditekan admin.</p>
+<h2 id="token-api">Token API</h2>
+<p>Token API awal ditampilkan sekali di halaman sukses installer. Token dipakai pipeline publikasi otomatis lewat <code>POST /api/posts</code> (lihat <a href="api.html">API</a>). Yang tersimpan di database hanya hash SHA-256 token. Token baru dibuat operator server dengan <code>API_TOKEN=... ./jugoblog -seed</code>; token lama dengan nama yang sama tergantikan.</p>
+<h2 id="sistem-versi-update-refresh-reinstall">Sistem: versi, update, refresh, reinstall</h2>
+<p>Menu <strong>Sistem / Update</strong> (hanya admin) berisi:</p>
+<ul><li><strong>Versi &amp; Update</strong> — versi terpasang dan tombol Cek Update ke GitHub Releases. Bila ada versi baru, catatan rilis, tautannya, dan form <strong>Upgrade ke vX</strong> tampil di sini: centang konfirmasi + password admin ulang, lalu JuGoBlog mengunduh asset resmi, memverifikasi sha256, backup database + binary lama, memasang binary baru, dan restart sendiri; gagal sehat = rollback otomatis ke versi lama. Platform selain linux/amd64 dan windows/amd64 tidak didukung upgrade satu klik (update manual oleh operator). Repo public, token tidak wajib; <code>GITHUB_TOKEN</code> opsional untuk rate limit. Detail dan keterbatasan Windows/service manager ada di dokumentasi instalasi bagian Update versi.</li><li><strong>Perbaiki / Refresh Instalasi</strong> — menjalankan ulang migration dan memastikan kategori/settings dasar lengkap. Artikel dan user tidak dihapus; aman diulang, misalnya setelah update versi.</li><li><strong>Reinstall Bersih (Reset Situs)</strong> — mengembalikan situs ke wizard instalasi dari nol. Wajib backup database otomatis dulu (tersimpan di <code>data/backups/</code> server; bila backup gagal reinstall dibatalkan), wajib ketik <code>REINSTALL</code> dan memasukkan ulang password admin. Setelahnya sesi admin berakhir dan <code>/install/</code> terbuka kembali. Installer sendiri tidak perlu dihapus manual: ia ter-embed di binary dan terkunci otomatis setelah terinstall.</li></ul>
+<h2 id="profil-keamanan-2fa">Profil &amp; Keamanan: 2FA</h2>
+<p>Menu <strong>Profil &amp; Keamanan</strong> (<code>/admin/profile</code>) menampilkan akun saya dan status <strong>autentikasi dua faktor (2FA)</strong>:</p>
+<ul><li><strong>Mulai Aktifkan 2FA</strong> menampilkan QR + secret manual untuk aplikasi authenticator (Google Authenticator, Authy, dll). 2FA <strong>belum aktif</strong> sampai kode 6 digit pertama terverifikasi; secret penyiapan kedaluwarsa dalam 10 menit dan bisa dibatalkan.</li><li>Setelah aktif, <strong>10 kode pemulihan</strong> ditampilkan <strong>sekali</strong> — simpan di pengelola password/catatan kertas. Tiap kode hanya bisa dipakai sekali untuk login bila HP hilang. Yang tersimpan di database hanya hash-nya, jadi kode tidak bisa dilihat lagi setelah halaman ditutup.</li><li><strong>Buat Ulang Kode Pemulihan</strong> dan <strong>Matikan 2FA</strong> sama-sama wajib password + kode 2FA/pemulihan saat ini. Kode TOTP yang sudah dipakai tidak bisa dipakai ulang (anti-replay); tunggu kode berikutnya.</li><li>2FA bersifat per akun dan opsional; akun lain tidak terpengaruh.</li></ul>
+<h2 id="audit-log">Audit Log</h2>
+<p>Menu <strong>Audit Log</strong> (<code>/admin/audit</code>, hanya admin) mencatat siapa melakukan apa: login sukses/gagal, login 2FA, logout, artikel dibuat/diubah/ diterbitkan/dihapus, restore revisi, media upload/hapus/edit alt, kategori/tag dibuat/dihapus, redirect dibuat/diubah/dihapus, perubahan keamanan akun (2FA aktif/mati, regenerasi kode pemulihan), cek update, upgrade satu klik (mulai/sukses/gagal/rollback), dan refresh instalasi. Tabel bisa difilter per aksi dan dicari berdasarkan username/objek/detail, 50 baris per halaman. Password, secret 2FA, dan kode pemulihan tidak pernah masuk audit log. Catatan jujur: <strong>reinstall bersih</strong> menghapus seluruh database termasuk audit log, jadi kejadian itu dicatat di log server (beserta nama file backup), bukan di tabel audit.</p>
+<h2 id="monitoring-alert">Monitoring &amp; Alert</h2>
+<p>Menu <strong>Monitoring / Alert</strong> (<code>/admin/monitoring</code>, hanya admin) menampilkan status database, versi, uptime, error rate 1 jam/24 jam, latensi rata-rata/p95 perkiraan, dan request 5xx terakhir. Di halaman yang sama admin mengatur <strong>alert webhook</strong> (POST JSON ke URL pilihan sendiri, secret header opsional yang tidak pernah ditampilkan ulang, ambang default 5 error 5xx dalam 5 menit, cooldown anti-spam, tombol Tes Alert) dan toggle <strong>noindex</strong> untuk mode staging. Environment staging selalu memaksa noindex apa pun toggle itu. Bila proses aplikasi mati total, alert internal tidak bisa terkirim — pasang monitor eksternal yang memukul <code>/healthz</code> untuk deteksi down. Detail lengkap: <a href="monitoring.html">Monitoring &amp; Alert</a>.</p>
+<h2 id="kebiasaan-aman">Kebiasaan aman</h2>
+<ul><li>Password admin unik dan kuat; jangan pakai ulang password layanan lain.</li><li>Aktifkan 2FA untuk akun admin dan simpan kode pemulihannya di tempat aman.</li><li>Jangan bagikan token API di chat/dokumen; simpan di password manager.</li><li>Environment uji (staging) selalu noindex; jangan jadikan tempat menulis konten situs publik.</li></ul>
+</main>
+</div>
+<footer>JuGoBlog · MIT License · Dokumentasi offline hasil generate dari Markdown (scripts/build-docs-html.py)</footer>
+</body>
+</html>

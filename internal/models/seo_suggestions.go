@@ -29,6 +29,13 @@ type InternalLinkSuggestion struct {
 // kategori/tag pilihan editor saat ini dan query judul+frasa kunci.
 func (s *Store) InternalLinkSuggestions(ctx context.Context, excludeID, categoryID int64,
 	tagIDs []int64, query string, limit int) ([]InternalLinkSuggestion, error) {
+	return s.InternalLinkSuggestionsLang(ctx, excludeID, categoryID, tagIDs, query, limit, "id")
+}
+
+// InternalLinkSuggestionsLang saran hanya artikel bahasa yang sama.
+func (s *Store) InternalLinkSuggestionsLang(ctx context.Context, excludeID, categoryID int64,
+	tagIDs []int64, query string, limit int, lang string) ([]InternalLinkSuggestion, error) {
+	lang = NormalizeLanguage(lang)
 	if limit <= 0 {
 		limit = 6
 	}
@@ -50,7 +57,7 @@ func (s *Store) InternalLinkSuggestions(ctx context.Context, excludeID, category
 		return nil, nil // belum ada bahan relevansi sama sekali
 	}
 	if s.DB == nil {
-		return dummySuggestions(excludeID, long, limit), nil
+		return dummySuggestions(excludeID, long, limit, lang), nil
 	}
 
 	catExpr := `(CASE WHEN ? > 0 AND p.category_id = ? THEN 1 ELSE 0 END)`
@@ -81,13 +88,13 @@ func (s *Store) InternalLinkSuggestions(ctx context.Context, excludeID, category
 	// WHERE MariaDB) supaya hanya yang berkait (skor > 0) kembali.
 	queryArgs := append(append([]any{}, scoreArgs...), catArgs...)
 	queryArgs = append(queryArgs, tagArgs...)
-	queryArgs = append(queryArgs, excludeID, now, now)
+	queryArgs = append(queryArgs, excludeID, lang, now, now)
 	queryArgs = append(queryArgs, scoreArgs...)
 	queryArgs = append(queryArgs, limit)
 	rows, err := s.DB.QueryContext(ctx,
 		"SELECT "+postColumns+", "+scoreExpr+" AS seo_score, "+catExpr+" AS cat_match, "+
 			tagExpr+" AS tag_match "+postJoins+
-			" WHERE p.type='post' AND p.id<>? AND "+visibleWhere+
+			" WHERE p.type='post' AND p.id<>? AND p.language=? AND "+visibleWhere+
 			" AND "+scoreExpr+" > 0"+
 			" ORDER BY seo_score DESC, p.published_at DESC, p.id DESC LIMIT ?",
 		queryArgs...)
@@ -134,9 +141,9 @@ func suggestionReason(catSame bool, tagCount int, score float64, catMatch, tagMa
 
 // dummySuggestions mode tanpa database (demo/test): token judul/
 // frasa kunci yang muncul di judul/excerpt artikel terbit dummy.
-func dummySuggestions(excludeID int64, tokens []string, limit int) []InternalLinkSuggestion {
+func dummySuggestions(excludeID int64, tokens []string, limit int, lang string) []InternalLinkSuggestion {
 	var out []InternalLinkSuggestion
-	for _, p := range PublishedPosts() {
+	for _, p := range PublishedPostsLang(lang) {
 		if excludeID > 0 && p.ID == excludeID {
 			continue
 		}

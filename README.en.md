@@ -1,0 +1,352 @@
+[Bahasa Indonesia](README.md) | **English**
+
+![JuGoBlog — a CMS built by Junandia in Go](docs/assets/jugoblog-banner.jpg)
+
+# JuGoBlog
+
+**JuGoBlog — a CMS built by Junandia in Go, made for [junandia.my.id](https://junandia.my.id).**
+
+![Go 1.23](https://img.shields.io/badge/Go-1.23-00ADD8?logo=go&logoColor=white)
+![MariaDB](https://img.shields.io/badge/MariaDB-11-003545?logo=mariadb&logoColor=white)
+[![Release](https://img.shields.io/github/v/release/junandia/jugoblog?logo=github&label=release)](https://github.com/junandia/jugoblog/releases)
+[![npm](https://img.shields.io/npm/v/jugoblog?logo=npm&label=npm)](https://www.npmjs.com/package/jugoblog)
+[![Packagist](https://img.shields.io/packagist/v/junandia/jugoblog?logo=packagist&label=packagist)](https://packagist.org/packages/junandia/jugoblog)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+
+One Go binary, server-side rendering, no PHP runtime and no pile of
+plugins. JuGoBlog is a CMS built by Junandia in Go for junandia.my.id,
+with one non-negotiable requirement: **article URLs stay exactly the
+same** (`/{slug}/`), the category/tag/author structure stays the same,
+and the SEO built up over time is not lost along the way. Existing
+content can be migrated from WordPress with the built-in importer.
+
+> **Current version: v1.0.1.** Official binaries are available from
+> [GitHub Releases](https://github.com/junandia/jugoblog/releases), and
+> the official launcher packages are published on
+> [npm as `jugoblog`](https://www.npmjs.com/package/jugoblog) and
+> [Packagist as `junandia/jugoblog`](https://packagist.org/packages/junandia/jugoblog).
+
+## Why JuGoBlog
+
+- **Lightweight** — a single Go binary behind Nginx, with templates and
+  static assets embedded. No PHP-FPM, no plugins fighting each other.
+- **The exact same URLs as WordPress** — `/{slug}/`,
+  `/kategori/{slug}/`, `/tag/{slug}/`, `/author/{slug}/`,
+  `/sitemap.xml`, `/robots.txt`, `/ads.txt`, `/feed/`. Articles that
+  are already indexed do not move.
+- **Bilingual out of the box** — Indonesian and English articles come
+  in pairs. Indonesian keeps the root URLs (`/{slug}/`), English lives
+  under the `/en/` prefix (`/en/{slug}/`), pages carry `hreflang`
+  alternates, and readers switch languages with the ID | EN switcher.
+- **SEO preserved** — meta title/description, focus keyword, OG image,
+  and canonical URL per article, aligned with the existing Yoast
+  fields.
+- **Full control** — only the features this blog actually uses, nothing
+  more. No generic CMS features that nobody ever touches.
+- **Secure by default** — bcrypt passwords, HttpOnly + SameSite session
+  cookies, CSRF protection, login rate limiting, and API tokens stored
+  as hashes.
+
+## Features
+
+- **Web installer at `/install/`** — a five-step wizard in the spirit
+  of wp-install: requirements check, database connection (test the
+  connection, optionally create the database), site information, admin
+  account (strength meter + password generator), then a summary before
+  installing. It writes `data/config.env` (mode 600), runs migrations
+  and the seed, creates the bcrypt admin, shows the API token once, and
+  then locks itself permanently. An existing env-based installation
+  still counts as installed; environment variables win over the config
+  file. Guide: [docs/en/installation.md](docs/en/installation.md).
+- **Bilingual articles (Indonesian/English)** — each article has a
+  language, and an English article is paired with its Indonesian
+  original. Indonesian articles keep their root URLs (`/{slug}/`);
+  English versions are served under `/en/` (`/en/{slug}/`). Paired
+  pages emit `hreflang` alternate links for search engines, and the
+  frontend has an ID | EN language switcher that takes readers to the
+  paired version. A fresh install seeds a bilingual pair of welcome
+  articles — "Halo dari JuGoBlog" and "Hello from JuGoBlog" — so the
+  pairing, the `/en/` prefix, and the switcher can be seen working
+  right away.
+- **Custom news-style frontend** — hand-written CSS/JS with no heavy
+  framework, in Junandia's navy–teal branding: header with logo, the
+  date in Indonesian, and a category menu from the database;
+  hero/headline plus highlights; a grid of cards with 16:9 thumbnails;
+  per-category sections; a "Terbaru" (Latest) sidebar — there is no
+  view counter yet, so nothing is claimed to be "most popular";
+  articles with breadcrumbs, author/date/category meta, featured image
+  with alt text and caption, share buttons for WhatsApp, Telegram,
+  Facebook, X, and copy-link; related articles; inactive placeholder
+  ad slots (no live AdSense code); category/tag/author archives;
+  search at `/cari/?q=`; a footer with about/contact/privacy/
+  disclaimer; and a responsive mobile layout. Staging mode
+  (`APP_ENV=staging`) is automatically noindex: robots meta,
+  `X-Robots-Tag`, and a disallowing robots.txt.
+- **Public pages from the database** — homepage, articles, and
+  category, tag, and author archives, all in WordPress URL shapes.
+  Drafts and scheduled articles whose time has not come yet are not
+  shown (404).
+- **AdminLTE admin panel** — the admin uses AdminLTE 3.2.0 (assets
+  vendored into `web/static/adminlte/`, embedded in the binary, no
+  CDN; see `web/static/adminlte/README.md` for version and license):
+  login, a statistics dashboard with the latest articles, an article
+  list with status badges, the article form (editor, SEO, featured
+  image + alt, category/tag/author, schedule), category/tag CRUD, and
+  a responsive sidebar + topbar. Bcrypt login with sessions; article
+  CRUD (draft / published / scheduled, unique slugs, delete
+  confirmation); an HTML editor with toolbar and word count; featured
+  image uploads validated by type and size, with alt text; a choice of
+  author per article; a media library (`/admin/media`: upload, edit
+  alt, delete, featured-image picker) with automatic WebP derivatives
+  and thumbnails plus `<picture>` WebP on the frontend; article
+  revisions (a snapshot before every editor update, max 20, view and
+  one-click restore); per-account **TOTP 2FA** (`/admin/profile`:
+  server-side otpauth QR, single-use recovery codes shown once,
+  anti-replay; 2FA logins go through a separate code page); and an
+  **audit log** (`/admin/audit`, admins only: action filter, search,
+  pagination) recording logins, articles, media, categories/tags,
+  account security, and system events.
+- **Per-article SEO + an editor SEO checker** — meta title, meta
+  description, focus keyword, OG image, and canonical URL, rendered in
+  the `<head>`. The SEO Checker panel in the editor gives a live
+  0–100 score (Junandia's standard: 800–1000 words, 120–160 character
+  meta description, tidy headings, FAQ, alt text, featured image,
+  internal links, short slug, readability; advice only, it never
+  blocks saving), plus relevant internal-link suggestions
+  (category/tag/full-text, published articles only) with insert/copy
+  buttons. The score is recomputed server-side through the admin
+  endpoint `POST /admin/seo-check` (login + CSRF required).
+- **Sitemap, robots, ads, RSS** — `/sitemap.xml` from published
+  articles, `/robots.txt`, `/ads.txt`, and `/feed/`.
+- **Full-text search, related articles, table of contents** — `/cari/`
+  uses a MariaDB FULLTEXT index (migration 0006), ordered by relevance
+  with a LIKE fallback for short words and stopwords, XSS-safe
+  `<mark>`-highlighted snippets, and pagination at 10 per page;
+  related articles, up to 4, scored by category + tags + title
+  similarity; and an automatic table-of-contents box built from h2/h3
+  headings (at least 3 headings, unique anchors, CSS only, no
+  JavaScript).
+- **Structured data & image sitemap** — automatic schema.org JSON-LD
+  (`WebSite` + `SearchAction`, `BlogPosting`, `WebPage`,
+  `CollectionPage`, `BreadcrumbList`, and `FAQPage` only for clear
+  question-and-answer patterns) and `/sitemap-images.xml` (featured
+  images + in-content images).
+- **Redirect manager + page/CDN cache** — the `/admin/redirects` admin
+  menu: CRUD for 301/302 redirects (internal source path, path or URL
+  target), A→B→A loop detection and conflicts with existing
+  article/category/tag/author slugs, and hit logging with last-access
+  times (migration 0007). Redirect middleware runs before public
+  routing. Homepage/article/archive HTML for anonymous visitors is
+  cached in memory (5-minute TTL, max 256 pages) with a strong ETag
+  and `Cache-Control: public, max-age=60, s-maxage=300,
+  stale-while-revalidate=60`, ready for a CDN; a matching
+  `If-None-Match` gets a 304. The cache is invalidated automatically
+  whenever articles, categories, tags, media, settings, or redirects
+  change. Admin, installer, API, login, and search pages — and any
+  request with a login session or a query string — are never cached.
+- **Scheduling** — articles appear on their own when `published_at` is
+  reached (Asia/Jakarta timezone), with no separate cron.
+- **Token-authenticated publishing API** — `POST /api/posts` creates
+  draft, scheduled, or published articles from an automated pipeline,
+  including bilingual pairs via the `language` and `translation_of_id`
+  fields; a wrong token is rejected.
+- **WordPress importer** — `cmd/import-wordpress` reads a WordPress
+  database read-only: articles, pages, categories, tags, authors,
+  featured images + alt text, and Yoast SEO fields.
+- **Parity check** — `cmd/parity-check` compares counts and a sample of
+  old URLs against the JuGoBlog installation, including 301 redirects
+  for URLs that changed.
+- **Backup & restore** — scripts in `scripts/` dump the database and
+  uploads, and restore them into a clean environment.
+- **Monitoring & alerts** — an admin Monitoring page (database status,
+  error rate, latency), webhook alerts, and `/healthz` for external
+  monitors.
+- **Docker** — the official `Dockerfile` for building the image
+  locally (the workflow to publish `ghcr.io/junandia/jugoblog` to
+  GitHub Packages is prepared; the image will appear after the first
+  publish)
+  (multi-arch amd64/arm64, non-root, `/healthz` healthcheck), a
+  `Dockerfile`, and example compose + Nginx files in `deploy/`.
+
+## Install
+
+### Direct binary (no PHP/Node)
+
+Download the binary for your operating system from
+[GitHub Releases](https://github.com/junandia/jugoblog/releases)
+(`jugoblog-linux-amd64` or `jugoblog-windows-amd64.exe`), verify it
+against `checksums.txt`, and run it. Prepare an empty MariaDB/MySQL
+database and a user for it, open http://localhost:8080, and follow the
+installer wizard at `/install/`. Full guide:
+[docs/en/installation.md](docs/en/installation.md).
+
+### Via npm
+
+The official [`jugoblog`](https://www.npmjs.com/package/jugoblog)
+package is published on the npm registry. It needs Node.js 18 or newer,
+only for the small launcher that downloads the official binary from the
+GitHub Release matching the package version, verifies its sha256
+against `checksums.txt`, and runs it (Linux/Windows x64; there is no
+macOS release asset yet).
+
+```bash
+npx jugoblog
+# or install globally:
+npm install -g jugoblog
+jugoblog
+```
+
+Then open http://localhost:8080 and follow the installer wizard at
+`/install/`.
+
+### Via Composer (Packagist)
+
+The official
+[`junandia/jugoblog`](https://packagist.org/packages/junandia/jugoblog)
+package is published on Packagist. It needs PHP 8.0 or newer. The
+Composer package is a small launcher that downloads the official binary
+from the GitHub Release matching the package version, verifies its
+sha256 against `checksums.txt`, and runs it (Linux/Windows x64; there
+is no macOS release asset yet).
+
+```bash
+composer global require junandia/jugoblog
+jugoblog
+```
+
+Then open http://localhost:8080 and follow the installer wizard at
+`/install/`. `composer create-project junandia/jugoblog jugoblog` also
+works: it gives you a clone of this source repository, which you can
+run with `php bin/jugoblog` from that folder, or build from source as
+below.
+
+### Via Docker
+
+The workflow to publish the official image to GitHub Packages
+(`ghcr.io/junandia/jugoblog`, multi-arch linux/amd64 + linux/arm64) is
+prepared, but the image is not published yet — for now, build it
+locally from the official `Dockerfile`. The MariaDB/MySQL database
+stays separate; the `/data` volume holds config, uploads, and backups.
+
+```bash
+docker build -t jugoblog .
+docker run -d --name jugoblog -p 127.0.0.1:8080:8080 \
+  -v jugoblog-data:/data jugoblog
+```
+
+Then open http://localhost:8080 and follow the installer wizard at
+`/install/` (the database host is the name/host of your database
+server, not `127.0.0.1` inside the container). A complete compose
+example is in
+[docs/en/installation.md](docs/en/installation.md#docker--compose).
+
+### From source
+
+You need Go 1.23 or newer.
+
+```bash
+go run ./cmd/jugoblog
+```
+
+Then open http://localhost:8080. With no database configured, the app
+enters the installer wizard at `/install/`, like WordPress's
+wp-install. With `DB_*` set (see `.env.example`) and an admin already
+present, the public pages are served from the database, the admin is at
+`/admin/`, and the publishing API is at `POST /api/posts` (Bearer
+token). Environment variables always win over the installer's config
+file (`data/config.env`).
+Check the server is alive: http://localhost:8080/healthz
+
+```bash
+go test ./...   # unit tests
+```
+
+Database integration tests: `JUGOBLOG_TEST_DB=1 go test ./...` with the
+`DB_*` env vars pointing at a test database.
+
+Migrations run automatically when the app starts (the `migrations/`
+folder, recorded in the `schema_migrations` table). Manual bootstrap:
+`./jugoblog -seed` with the `ADMIN_PASSWORD` + `API_TOKEN` env vars.
+WordPress importer: `cmd/import-wordpress` (read-only against
+WordPress). Parity check: `cmd/parity-check`.
+
+Standard, well-maintained dependencies, pinned to versions compatible
+with Go 1.23: `github.com/go-sql-driver/mysql` (MySQL driver),
+`golang.org/x/crypto` (bcrypt), `github.com/HugoSmits86/nativewebp`
+(a pure-Go WebP encoder, lossless VP8L, no cgo or external binary), and
+`golang.org/x/image` (image resizing). Everything else is the standard
+library (`net/http`, `html/template`, `database/sql`).
+
+## MVC structure
+
+```
+cmd/jugoblog/main.go            entry point: wire everything up, run the server
+cmd/import-wordpress/           read-only importer from WordPress
+cmd/parity-check/               URL/content parity check vs WordPress
+internal/config/                configuration from environment variables
+internal/models/                Model: data structures + data access
+internal/views/                 View: HTML templates (embedded in the binary)
+internal/views/templates/       layout.html, home.html, ...
+internal/controllers/           Controller: HTTP logic per page
+internal/routes/                URL list -> controller
+web/static/                     CSS/JS/images (embedded in the binary)
+migrations/                     versioned SQL migrations
+deploy/                         Dockerfile, example compose + Nginx
+scripts/                        backup & restore
+docs/                           user documentation
+```
+
+The flow of one request: routes receive the URL → the controller takes
+data from the models → the controller passes the data to the views →
+the template renders in the browser.
+
+Adding a new page: create a model (if it needs data), create a template
+in `internal/views/templates/`, register its name in `views.New()`,
+write the controller method, then register its URL in
+`internal/routes/`.
+
+## Version
+
+The current version is **1.0.1** (the `VERSION` file; release builds
+embed the version via ldflags). Release binaries are on
+[GitHub Releases](https://github.com/junandia/jugoblog/releases), and
+the launcher packages are on [npm](https://www.npmjs.com/package/jugoblog)
+and [Packagist](https://packagist.org/packages/junandia/jugoblog).
+Admins can check for the latest GitHub release from the
+**System / Update** menu and install it with a one-click upgrade
+(download the official asset + verify sha256 + back up + restart +
+automatic rollback if the new binary fails its health check;
+linux/amd64 and windows/amd64).
+
+## Documentation
+
+Full documentation is in [docs/en/README.md](docs/en/README.md):
+[Installation](docs/en/installation.md) (wizard, manual, Docker, Nginx,
+updates, reset), [Admin Guide](docs/en/admin-guide.md),
+[API](docs/en/api.md),
+[WordPress Migration](docs/en/wordpress-migration.md),
+[Monitoring & Alerts](docs/en/monitoring.md), and
+[Architecture](docs/en/architecture.md). The original Indonesian
+documentation is in [docs/README.md](docs/README.md).
+
+**Reading offline:** a static HTML version of the documentation
+(Indonesian + English) is generated in `docs/html/` — open
+`docs/html/index.html` in any browser, no server or internet needed.
+Regenerate it after editing the Markdown with
+`python3 scripts/build-docs-html.py`.
+
+## License
+
+JuGoBlog is licensed under the **MIT License** — see [LICENSE](LICENSE)
+(Copyright (c) 2026 Junandia).
+
+Third-party components keep their own licenses and do not become MIT:
+the Go dependencies (`github.com/go-sql-driver/mysql` MPL-2.0,
+`github.com/HugoSmits86/nativewebp` and `github.com/skip2/go-qrcode`
+MIT, `golang.org/x/crypto`, `golang.org/x/image`, and
+`filippo.io/edwards25519` BSD-3-Clause) and the vendored admin assets
+(AdminLTE, Bootstrap, Popper.js, and jQuery MIT; Font Awesome Free with
+icons CC BY 4.0, fonts SIL OFL 1.1, and code MIT). Attribution,
+versions, copyrights, and each component's obligations are recorded in
+[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md); the vendored assets'
+license files are also in `web/static/adminlte/`.

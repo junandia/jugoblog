@@ -12,8 +12,9 @@ Jalan resmi memasang JuGoBlog:
    `jugoblog` (paket resmi
    [`junandia/jugoblog`](https://packagist.org/packages/junandia/jugoblog),
    butuh PHP 8.0+ hanya untuk launcher yang sama).
-4. **Docker**: image resmi `ghcr.io/junandia/jugoblog`
-   (multi-arch linux/amd64 + linux/arm64, lihat bagian Docker di bawah).
+4. **Docker**: build image lokal dari `Dockerfile` resmi (workflow
+   publish ke `ghcr.io/junandia/jugoblog` sudah disiapkan, image-nya
+   belum terbit; lihat bagian Docker di bawah).
 5. **Dari source** dengan Go 1.23+: `go run ./cmd/jugoblog`.
 
 Setelah binary jalan, ada dua cara konfigurasi:
@@ -31,8 +32,8 @@ settings ter-seed, akun admin ada, token API awal dibuat.
 - MariaDB 11 / MySQL 8 yang bisa dijangkau aplikasi, plus satu user
   database. Untuk wizard, user itu perlu hak `CREATE` bila database belum
   dibuat, dan hak penuh di database JuGoBlog (migration membuat tabel).
-- Folder data dan uploads bisa ditulis user aplikasi. Di Docker image
-  resmi user-nya non-root uid 10001, folder data `/data`.
+- Folder data dan uploads bisa ditulis user aplikasi. Di image hasil
+  `Dockerfile` resmi user-nya non-root uid 10001, folder data `/data`.
 - Port aplikasi (default 8080) di belakang Nginx/HTTPS untuk pemakaian
   publik. Jangan expose port database ke internet.
 
@@ -47,8 +48,9 @@ settings ter-seed, akun admin ada, token API awal dibuat.
    Di Docker:
 
    ```bash
+   docker build -t jugoblog .
    docker run -d --name jugoblog -p 127.0.0.1:8080:8080 \
-     -v jugoblog-data:/data ghcr.io/junandia/jugoblog:latest
+     -v jugoblog-data:/data jugoblog
    ```
 
 2. Buka `http://localhost:8080/`. Karena belum terinstall, semua halaman
@@ -74,7 +76,8 @@ settings ter-seed, akun admin ada, token API awal dibuat.
 7. **Langkah 5 — Ringkasan, lalu Install.** Installer menulis file config
    `data/config.env` (izin 600, folder 700), menjalankan migration, seed
    kategori/settings, membuat admin (bcrypt), token API awal, dan artikel
-   pertama "Halo dari JuGoBlog".
+   pertama dwibahasa berpasangan "Halo dari JuGoBlog" +
+   "Hello from JuGoBlog" (versi Inggris di `/en/hello-from-jugoblog/`).
 8. Halaman sukses menampilkan **token API sekali saja** — simpan di password
    manager saat itu juga. Klik **Masuk ke Admin** untuk login di
    `/admin/login`.
@@ -126,10 +129,13 @@ ADMIN_USERNAME=admin ADMIN_PASSWORD='...' API_TOKEN='...' ./jugoblog -seed
 
 ## Docker / Compose
 
-Image resmi diterbitkan ke GitHub Packages (GHCR) setiap rilis:
-**`ghcr.io/junandia/jugoblog`** dengan tag versi (mis. `1.0.1`), tag
-`1.0`, dan `latest` untuk rilis stabil; multi-arch linux/amd64 dan
-linux/arm64. Image berjalan non-root (uid 10001), port 8080, volume
+Workflow publish image resmi ke GitHub Packages (GHCR) sudah
+disiapkan (`.github/workflows/docker.yml`): setiap rilis akan
+menerbitkan **`ghcr.io/junandia/jugoblog`** dengan tag versi (mis.
+`1.0.1`), tag `1.0`, dan `latest` untuk rilis stabil; multi-arch
+linux/amd64 dan linux/arm64. Image-nya belum terbit, jadi untuk
+sekarang build lokal dari `Dockerfile` resmi seperti contoh di bawah.
+Image berjalan non-root (uid 10001), port 8080, volume
 `/data`, healthcheck `/healthz`, dan tidak membawa credential apa pun —
 konfigurasi datang dari wizard (tersimpan di volume) atau env saat
 container dijalankan.
@@ -137,10 +143,11 @@ container dijalankan.
 Jalan tercepat, database eksternal yang sudah ada:
 
 ```bash
+docker build -t jugoblog .
 docker run -d --name jugoblog --restart unless-stopped \
   -p 127.0.0.1:8080:8080 \
   -v jugoblog-data:/data \
-  ghcr.io/junandia/jugoblog:latest
+  jugoblog
 ```
 
 Lalu buka http://localhost:8080 dan selesaikan wizard `/install/`.
@@ -155,7 +162,8 @@ compose, jangan di-commit):
 ```yaml
 services:
   app:
-    image: ghcr.io/junandia/jugoblog:latest
+    build: .
+    image: jugoblog:local
     restart: unless-stopped
     ports:
       - "127.0.0.1:8080:8080"
@@ -186,8 +194,10 @@ ditaruh di belakang Nginx/HTTPS (bagian berikutnya).
 Volume `/data` wajib persisten: di sanalah `config.env`, uploads,
 backup, dan binary persisten `/data/bin/jugoblog` hasil upgrade satu
 klik tinggal (entrypoint image mengelolanya; lihat bagian Update
-versi). Update image: `docker pull ghcr.io/junandia/jugoblog:latest`
-lalu recreate container; binary image yang lebih baru dipasang
+versi). Update image: build ulang dari source terbaru
+(`docker build -t jugoblog .`; setelah image resmi terbit di GHCR,
+cukup `docker pull ghcr.io/junandia/jugoblog:latest`) lalu recreate
+container; binary image yang lebih baru dipasang
 entrypoint, data di volume tidak berubah.
 
 Contoh compose + Nginx lain ada di `deploy/` untuk pola bind mount

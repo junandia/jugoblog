@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JuGoBlog — JuGoBlog</title>
+<style>
+:root{--navy:#0b2239;--teal:#0f766e;--ink:#1f2937;--muted:#64748b;--line:#e2e8f0;--bg:#fff;--soft:#f8fafc}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:var(--ink);line-height:1.65;background:var(--bg)}
+header{background:var(--navy);color:#fff;padding:14px 20px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+header a{color:#fff;text-decoration:none;font-weight:700}
+.lang a{font-weight:400;opacity:.85}.lang a.on{font-weight:800;opacity:1;text-decoration:underline}
+.wrap{display:flex;max-width:1180px;margin:0 auto;align-items:flex-start}
+nav.side{flex:0 0 230px;padding:24px 16px;position:sticky;top:0}
+nav.side a{display:block;padding:6px 10px;border-radius:8px;color:var(--ink);text-decoration:none}
+nav.side a:hover{background:var(--soft)}nav.side a.on{background:#ccfbf1;font-weight:700}
+main{flex:1;min-width:0;padding:24px 28px 60px}
+h1,h2,h3{color:var(--navy);line-height:1.3}h1{font-size:2rem}h2{margin-top:2em;border-bottom:1px solid var(--line);padding-bottom:.3em}
+a{color:var(--teal)}code{background:var(--soft);border:1px solid var(--line);border-radius:5px;padding:.1em .35em;font-size:.92em}
+pre{background:#0f172a;color:#e2e8f0;padding:16px;border-radius:10px;overflow-x:auto}pre code{background:none;border:0;color:inherit;padding:0}
+table{border-collapse:collapse;width:100%;margin:1em 0;display:block;overflow-x:auto}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--soft)}
+blockquote{border-left:4px solid var(--teal);margin:1em 0;padding:.4em 1em;background:var(--soft);color:#334155}
+img{max-width:100%;height:auto}hr{border:0;border-top:1px solid var(--line);margin:2em 0}
+footer{color:var(--muted);border-top:1px solid var(--line);padding:16px 20px;font-size:.9rem;text-align:center}
+@media(max-width:760px){.wrap{flex-direction:column}nav.side{position:static;flex:none;width:100%;padding-bottom:0}main{padding:16px}}
+</style>
+</head>
+<body>
+<header><a href="index.html">JuGoBlog — CMS bikinan Junandia dari Golang</a>
+<span class="lang"><a href="readme.html" class="on">ID</a> | <a href="en/readme.html">EN</a></span></header>
+<div class="wrap">
+<nav class="side"><a href="readme.html" class="on">README</a>
+<a href="index.html">Dokumentasi</a>
+<a href="instalasi.html">Instalasi</a>
+<a href="panduan-admin.html">Panduan Admin</a>
+<a href="api.html">API</a>
+<a href="migrasi-wordpress.html">Migrasi WordPress</a>
+<a href="monitoring.html">Monitoring &amp; Alert</a>
+<a href="arsitektur.html">Arsitektur</a></nav>
+<main>
+<p><img src="assets/jugoblog-banner.jpg" alt="JuGoBlog — CMS bikinan Junandia dari Golang"></p>
+<h1 id="jugoblog">JuGoBlog</h1>
+<p><strong>Bahasa Indonesia</strong> | <a href="en/readme.html">English</a></p>
+<p><strong>JuGoBlog adalah CMS bikinan Junandia dari Golang, dibuat untuk <a href="https://junandia.my.id">junandia.my.id</a>.</strong></p>
+<p><span class="badge">[Go 1.23]</span> <span class="badge">[MariaDB]</span> [<span class="badge">[Rilis]</span>](https://github.com/junandia/jugoblog/releases) [<span class="badge">[npm]</span>](https://www.npmjs.com/package/jugoblog) [<span class="badge">[Packagist]</span>](https://packagist.org/packages/junandia/jugoblog) [<span class="badge">[Lisensi: MIT]</span>](LICENSE)</p>
+<p>Satu binary Go, server-side rendering, tanpa runtime PHP dan tanpa tumpukan plugin. JuGoBlog adalah CMS bikinan Junandia dari Golang untuk junandia.my.id, dengan syarat yang tidak bisa ditawar: <strong>URL artikel tetap sama persis</strong> (<code>/{slug}/</code>), struktur kategori/tag/author tetap sama, dan SEO yang sudah terbangun tidak hilang di tengah jalan. Konten yang sudah ada bisa dimigrasi dari WordPress lewat importer bawaan.</p>
+<blockquote><p><strong>Versi saat ini: v1.0.1.</strong> Binary resmi tersedia di <a href="https://github.com/junandia/jugoblog/releases">GitHub Releases</a>, dan paket launcher resmi sudah terbit di <a href="https://www.npmjs.com/package/jugoblog">npm <code>jugoblog</code></a> dan <a href="https://packagist.org/packages/junandia/jugoblog">Packagist <code>junandia/jugoblog</code></a>.</p></blockquote>
+<h2 id="kenapa-jugoblog">Kenapa JuGoBlog</h2>
+<ul><li><strong>Ringan</strong> — satu binary Go di belakang Nginx, template dan aset statis ter-embed. Tidak ada PHP-FPM, tidak ada plugin yang saling tabrak.</li><li><strong>URL sama persis WordPress</strong> — <code>/{slug}/</code>, <code>/kategori/{slug}/</code>, <code>/tag/{slug}/</code>, <code>/author/{slug}/</code>, <code>/sitemap.xml</code>, <code>/robots.txt</code>, <code>/ads.txt</code>, <code>/feed/</code>. Artikel yang sudah terindeks tidak pindah alamat.</li><li><strong>SEO terjaga</strong> — meta title/description, frasa kunci, OG image, dan canonical per artikel, selaras dengan field Yoast yang sudah ada.</li><li><strong>Kontrol penuh</strong> — fitur yang dipakai blog ini saja, tidak lebih. Tidak ada fitur bawaan CMS generik yang tidak pernah disentuh.</li><li><strong>Aman secara default</strong> — password bcrypt, session cookie HttpOnly + SameSite, proteksi CSRF, rate-limit login, token API tersimpan sebagai hash.</li></ul>
+<h2 id="fitur">Fitur</h2>
+<ul><li><strong>Installer web <code>/install/</code></strong> — wizard lima langkah seperti wp-install: cek kebutuhan, koneksi database (tes koneksi + buat database), informasi situs, akun admin (indikator kekuatan + generate password), ringkasan lalu install. Menulis <code>data/config.env</code> (600), migration, seed, admin bcrypt, token API tampil sekali, lalu terkunci permanen. Instalasi env yang sudah ada tetap dianggap terinstall; env menang atas file config. Panduan: <a href="instalasi.html">docs/instalasi.md</a>.</li><li><strong>Frontend berita custom</strong> — CSS/JS sendiri tanpa framework berat, brand navy-teal Junandia: header logo + tanggal Indonesia + menu kategori dari database, hero/headline + sorotan, grid kartu thumbnail 16:9, seksi per kategori, sidebar &quot;Terbaru&quot; (belum ada view count, jadi tidak diklaim terpopuler), artikel dengan breadcrumb, meta author/tanggal/kategori, featured image + alt/caption, share WhatsApp/Telegram/Facebook/X/salin link, artikel terkait, slot iklan placeholder non-aktif (tanpa kode AdSense live), arsip kategori/tag/author, pencarian <code>/cari/?q=</code>, footer tentang/kontak/privasi/disclaimer, responsif mobile. Mode staging (<code>APP_ENV=staging</code>) otomatis noindex: meta robots, <code>X-Robots-Tag</code>, dan robots.txt disallow.</li><li><strong>Halaman publik dari database</strong> — homepage, artikel, arsip kategori, tag, dan author, semua dengan bentuk URL WordPress. Draft dan artikel terjadwal yang belum waktunya tidak tampil (404).</li><li><strong>Admin AdminLTE</strong> — panel admin memakai AdminLTE 3.2.0 (aset di-vendor ke <code>web/static/adminlte/</code>, ter-embed ke binary, tanpa CDN; lihat <code>web/static/adminlte/README.md</code> untuk versi &amp; lisensi): login, dashboard statistik + artikel terbaru, daftar artikel badge status, form artikel (editor, SEO, featured image + alt, kategori/tag/author, jadwal), CRUD kategori/tag, sidebar + topbar responsif. Login bcrypt + session, CRUD artikel (draft / published / scheduled, slug unik, konfirmasi hapus), editor HTML dengan toolbar dan hitung kata, upload featured image tervalidasi tipe/ukuran + alt text, pilihan author per artikel, media library (<code>/admin/media</code>: upload, edit alt, hapus, picker featured image) dengan turunan WebP + thumbnail otomatis dan <code>&lt;picture&gt;</code> WebP di frontend, revisi artikel (snapshot sebelum tiap update editor, maks 20, lihat + restore satu klik), <strong>2FA TOTP</strong> per akun (<code>/admin/profile</code>: QR otpauth server-side, kode pemulihan sekali pakai tampil sekali, anti-replay; login ber-2FA lewat halaman kode terpisah) dan <strong>audit log</strong> (<code>/admin/audit</code>, khusus admin: filter aksi, pencarian, paginasi) yang mencatat login, artikel, media, kategori/tag, keamanan akun, dan sistem.</li><li><strong>SEO per artikel + SEO checker editor</strong> — meta title, meta description, frasa kunci, OG image, canonical; ter-render di <code>&lt;head&gt;</code>. Panel SEO Checker di editor memberi skor 0-100 live (standar Junandia: 800-1000 kata, meta 120-160, heading rapi, FAQ, alt text, featured image, internal link, slug pendek, keterbacaan; saran saja, tidak memblokir simpan) plus saran internal link relevan (kategori/tag/full-text, hanya artikel terbit) dengan tombol sisip/salin; skor dihitung ulang server-side lewat endpoint admin <code>POST /admin/seo-check</code> (wajib login + CSRF).</li><li><strong>Sitemap, robots, ads, RSS</strong> — <code>/sitemap.xml</code> dari artikel published, <code>/robots.txt</code>, <code>/ads.txt</code>, dan <code>/feed/</code>.</li><li><strong>Pencarian full-text, artikel terkait, daftar isi</strong> — <code>/cari/</code> memakai indeks FULLTEXT MariaDB (migration 0006) urut relevansi dengan fallback LIKE untuk kata pendek/stopword, snippet ter-highlight <code>&lt;mark&gt;</code> yang aman XSS, dan paginasi 10/halaman; artikel terkait maks 4 berskor kategori + tag + kemiripan judul; kotak Daftar Isi otomatis dari heading h2/h3 (&gt;= 3 heading, anchor unik, CSS saja tanpa JavaScript).</li><li><strong>Structured data &amp; sitemap gambar</strong> — JSON-LD schema.org otomatis (<code>WebSite</code>+<code>SearchAction</code>, <code>BlogPosting</code>, <code>WebPage</code>, <code>CollectionPage</code>, <code>BreadcrumbList</code>, <code>FAQPage</code> hanya untuk pola tanya-jawab yang jelas) dan <code>/sitemap-images.xml</code> (featured image + gambar konten).</li><li><strong>Redirect manager + cache halaman/CDN</strong> — menu admin <code>/admin/redirects</code>: CRUD redirect 301/302 (sumber path internal, tujuan path/URL), deteksi loop A→B→A dan konflik slug artikel/kategori/tag/author, log hit + terakhir diakses (migration 0007). Middleware redirect jalan sebelum routing publik. HTML homepage/artikel/arsip untuk pengunjung anonim di-cache di memori (TTL 5 menit, maks 256 halaman) dengan ETag kuat + <code>Cache-Control: public, max-age=60, s-maxage=300, stale-while-revalidate=60</code> siap CDN; <code>If-None-Match</code> cocok dibalas 304. Cache di-invalidasi otomatis saat artikel, kategori, tag, media, settings, atau redirect berubah. Admin/installer/API/login/pencarian dan request ber-sesi login atau ber-query tidak pernah di-cache.</li><li><strong>Penjadwalan</strong> — artikel tampil sendiri saat <code>published_at</code> tercapai (zona waktu Asia/Jakarta), tanpa cron terpisah.</li><li><strong>API publikasi ber-token</strong> — <code>POST /api/posts</code> untuk membuat artikel draft/scheduled/published dari pipeline otomatis; token salah ditolak.</li><li><strong>Importer WordPress</strong> — <code>cmd/import-wordpress</code> membaca database WordPress secara read-only: artikel, halaman, kategori, tag, author, featured image + alt, dan field SEO Yoast.</li><li><strong>Cek paritas</strong> — <code>cmd/parity-check</code> membandingkan jumlah dan sampel URL lama terhadap instalasi JuGoBlog, termasuk redirect 301 untuk URL yang berubah.</li><li><strong>Backup &amp; restore</strong> — script di <code>scripts/</code> untuk dump database + uploads dan restore ke environment bersih.</li><li><strong>Monitoring &amp; alert</strong> — halaman admin Monitoring (status database, error rate, latensi), alert webhook, dan <code>/healthz</code> untuk monitor eksternal.</li><li><strong>Multi-bahasa (bilingual)</strong> — artikel bahasa Indonesia di path biasa dan versi Inggris berpasangan di prefix <code>/en/</code> (mis. <code>/halo-dari-jugoblog/</code> ⇄ <code>/en/hello-from-jugoblog/</code>), pengalih ID|EN di header, label antarmuka + tanggal dwibahasa, arsip dan pencarian per bahasa, <code>hreflang</code> id/en/x-default + <code>xhtml:link</code> di sitemap hanya untuk pasangan yang benar-benar ada, slug boleh sama antar bahasa. Admin memilih bahasa + pasangan terjemahan per artikel dan memfilter daftar per bahasa. Fresh install men-seed artikel pertama dwibahasa berpasangan. Prefix <code>/en/</code> dipilih karena subdomain <code>en.</code> butuh DNS + sertifikat tersendiri; prefix bisa dipetakan ke subdomain nanti.</li><li><strong>Docker</strong> — <code>Dockerfile</code> resmi (multi-arch amd64/arm64, non-root, healthcheck <code>/healthz</code>) untuk build image lokal, dan contoh compose + Nginx di <code>deploy/</code>. Workflow publish image resmi ke GitHub Packages (<code>ghcr.io/junandia/jugoblog</code>) sudah disiapkan; image-nya akan terbit setelah publish pertama.</li></ul>
+<h2 id="install">Install</h2>
+<h3 id="binary-langsung-tanpa-php-node">Binary langsung (tanpa PHP/Node)</h3>
+<p>Unduh binary sesuai sistem operasi dari <a href="https://github.com/junandia/jugoblog/releases">GitHub Releases</a> (<code>jugoblog-linux-amd64</code> atau <code>jugoblog-windows-amd64.exe</code>), verifikasi dengan <code>checksums.txt</code>, lalu jalankan. Siapkan database MariaDB/MySQL kosong dan user-nya, buka http://localhost:8080, dan ikuti wizard installer di <code>/install/</code>. Panduan lengkap: <a href="instalasi.html">docs/instalasi.md</a>.</p>
+<h3 id="via-npm">Via npm</h3>
+<p>Paket resmi <a href="https://www.npmjs.com/package/jugoblog"><code>jugoblog</code></a> sudah terbit di registry npm. Butuh Node.js 18 atau lebih baru, hanya untuk launcher kecil yang mengunduh binary resmi dari GitHub Release sesuai versi paket, memverifikasi sha256 dari <code>checksums.txt</code>, lalu menjalankannya (Linux/Windows x64; macOS belum ada asset release).</p>
+<pre><code>npx jugoblog
+# atau install global:
+npm install -g jugoblog
+jugoblog</code></pre>
+<p>Lalu buka http://localhost:8080 dan ikuti wizard installer di <code>/install/</code>.</p>
+<h3 id="via-composer-packagist">Via Composer (Packagist)</h3>
+<p>Paket resmi <a href="https://packagist.org/packages/junandia/jugoblog"><code>junandia/jugoblog</code></a> sudah terbit di Packagist. Butuh PHP 8.0 atau lebih baru. Paket Composer ini launcher kecil yang mengunduh binary resmi dari GitHub Release sesuai versi paket, memverifikasi sha256 dari <code>checksums.txt</code>, lalu menjalankannya (Linux/Windows x64; macOS belum ada asset release).</p>
+<pre><code>composer global require junandia/jugoblog
+jugoblog</code></pre>
+<p>Lalu buka http://localhost:8080 dan ikuti wizard installer di <code>/install/</code>. <code>composer create-project junandia/jugoblog jugoblog</code> juga bisa: hasilnya clone source repo ini, jalankan dengan <code>php bin/jugoblog</code> dari folder tersebut atau build dari source seperti di bawah.</p>
+<h3 id="via-docker">Via Docker</h3>
+<p>Workflow publish image resmi ke GitHub Packages (<code>ghcr.io/junandia/jugoblog</code>, multi-arch linux/amd64 + linux/arm64) sudah disiapkan, tetapi image-nya belum terbit — untuk sekarang build image-nya lokal dari <code>Dockerfile</code> resmi. Database MariaDB/MySQL tetap terpisah; volume <code>/data</code> menyimpan config, uploads, dan backup.</p>
+<pre><code>docker build -t jugoblog .
+docker run -d --name jugoblog -p 127.0.0.1:8080:8080 \
+  -v jugoblog-data:/data jugoblog</code></pre>
+<p>Lalu buka http://localhost:8080 dan ikuti wizard installer di <code>/install/</code> (host database adalah nama/host server database Anda, bukan <code>127.0.0.1</code> di dalam container). Contoh compose lengkap ada di <a href="instalasi.html#docker--compose">docs/instalasi.md</a>.</p>
+<h3 id="dari-source">Dari source</h3>
+<p>Butuh Go 1.23 atau lebih baru.</p>
+<pre><code>go run ./cmd/jugoblog</code></pre>
+<p>Lalu buka http://localhost:8080. Tanpa konfigurasi database, aplikasi masuk wizard installer di <code>/install/</code> seperti wp-install WordPress. Dengan <code>DB_*</code> terisi (lihat <code>.env.example</code>) dan admin sudah ada, halaman publik tampil dari database, admin di <code>/admin/</code>, dan API publikasi di <code>POST /api/posts</code> (Bearer token). Environment variable selalu menang atas file config hasil installer (<code>data/config.env</code>). Cek server hidup: http://localhost:8080/healthz</p>
+<pre><code>go test ./...   # unit test</code></pre>
+<p>Test integrasi database: <code>JUGOBLOG_TEST_DB=1 go test ./...</code> dengan env <code>DB_*</code> menunjuk database test.</p>
+<p>Migration jalan otomatis saat aplikasi start (folder <code>migrations/</code>, tercatat di tabel <code>schema_migrations</code>). Bootstrap manual: <code>./jugoblog -seed</code> dengan env <code>ADMIN_PASSWORD</code> + <code>API_TOKEN</code>. Importer WordPress: <code>cmd/import-wordpress</code> (read-only ke WordPress). Cek paritas: <code>cmd/parity-check</code>.</p>
+<p>Dependency standar dan terawat, versi dipin kompatibel Go 1.23: <code>github.com/go-sql-driver/mysql</code> (driver MySQL), <code>golang.org/x/crypto</code> (bcrypt), <code>github.com/HugoSmits86/nativewebp</code> (encoder WebP murni Go, lossless VP8L, tanpa cgo/binary eksternal), dan <code>golang.org/x/image</code> (resize gambar). Sisanya standard library (<code>net/http</code>, <code>html/template</code>, <code>database/sql</code>).</p>
+<h2 id="struktur-mvc">Struktur MVC</h2>
+<pre><code>cmd/jugoblog/main.go            entry point: rakit semua, jalankan server
+cmd/import-wordpress/           importer read-only dari WordPress
+cmd/parity-check/               cek paritas URL/konten vs WordPress
+internal/config/                konfigurasi dari environment variable
+internal/models/                Model: struktur data + akses data
+internal/views/                 View: template HTML (di-embed ke binary)
+internal/views/templates/       layout.html, home.html, ...
+internal/controllers/           Controller: logika HTTP per halaman
+internal/routes/                daftar URL -&gt; controller
+web/static/                     CSS/JS/gambar (di-embed ke binary)
+migrations/                     migration SQL berversi
+deploy/                         Dockerfile, contoh compose + Nginx
+scripts/                        backup &amp; restore
+docs/                           dokumentasi pengguna</code></pre>
+<p>Alur satu request: routes menerima URL → controller ambil data dari models → controller kirim data ke views → template tampil di browser.</p>
+<p>Menambah halaman baru: buat model (kalau perlu data), buat template di <code>internal/views/templates/</code>, daftarkan namanya di <code>views.New()</code>, buat method controller, lalu daftarkan URL-nya di <code>internal/routes/</code>.</p>
+<h2 id="versi">Versi</h2>
+<p>Versi saat ini <strong>1.0.1</strong> (file <code>VERSION</code>; build release menanam versi lewat ldflags). Binary release tersedia di <a href="https://github.com/junandia/jugoblog/releases">GitHub Releases</a>, paket launcher di <a href="https://www.npmjs.com/package/jugoblog">npm</a> dan <a href="https://packagist.org/packages/junandia/jugoblog">Packagist</a>. Admin bisa memeriksa release terbaru di GitHub dari menu <strong>Sistem / Update</strong> dan memasangnya dengan upgrade satu klik (unduh asset resmi + verifikasi sha256 + backup + restart + rollback otomatis bila binary baru gagal sehat; linux/amd64 dan windows/amd64).</p>
+<h2 id="dokumentasi">Dokumentasi</h2>
+<p>Dokumentasi lengkap bahasa Indonesia ada di <a href="index.html">docs/README.md</a>: <a href="instalasi.html">Instalasi</a> (wizard, manual, Docker, Nginx, update, reset), <a href="panduan-admin.html">Panduan Admin</a>, <a href="api.html">API</a>, <a href="migrasi-wordpress.html">Migrasi WordPress</a>, <a href="monitoring.html">Monitoring &amp; Alert</a>, dan <a href="arsitektur.html">Arsitektur</a>. Versi Inggris ada di <a href="en/index.html">docs/en/README.md</a>.</p>
+<p>Dokumentasi juga bisa dibaca <strong>offline di browser</strong> tanpa server: buka file <code>docs/html/index.html</code> langsung dari folder repo (tautan relatif, tanpa CDN/font eksternal). HTML itu hasil generate dari Markdown ID+EN; perbarui dengan <code>python3 scripts/build-docs-html.py</code> setelah mengubah docs.</p>
+<h2 id="lisensi">Lisensi</h2>
+<p>JuGoBlog dilisensikan di bawah <strong>MIT License</strong> — lihat <a href="assets/LICENSE">LICENSE</a> (Copyright (c) 2026 Junandia).</p>
+<p>Komponen pihak ketiga tetap memakai lisensi masing-masing dan tidak ikut menjadi MIT: dependensi Go (<code>github.com/go-sql-driver/mysql</code> MPL-2.0, <code>github.com/HugoSmits86/nativewebp</code> dan <code>github.com/skip2/go-qrcode</code> MIT, <code>golang.org/x/crypto</code>, <code>golang.org/x/image</code>, dan <code>filippo.io/edwards25519</code> BSD-3-Clause) serta aset admin yang di-vendor (AdminLTE, Bootstrap, Popper.js, dan jQuery MIT; Font Awesome Free dengan ikon CC BY 4.0, font SIL OFL 1.1, dan kode MIT). Atribusi, versi, copyright, dan kewajiban tiap komponen tercatat di <a href="assets/THIRD-PARTY-NOTICES.md">THIRD-PARTY-NOTICES.md</a>; file lisensi aset vendored juga ada di <code>web/static/adminlte/</code>.</p>
+</main>
+</div>
+<footer>JuGoBlog · MIT License · Dokumentasi offline hasil generate dari Markdown (scripts/build-docs-html.py)</footer>
+</body>
+</html>

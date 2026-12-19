@@ -120,17 +120,40 @@ type Page struct {
 	Year            int
 	Version         string
 	JSONLD          []template.JS // structured data schema.org (marshal server, lihat structured_data.go)
+	Lang            string        // bahasa halaman: id / en
+	LangPrefix      string        // "" atau "/en"
+	Labels          uiLabels      // label antarmuka sesuai Lang
+	AltURLs         []altURL      // hreflang pasangan terjemahan (bila ada)
+	SwitchID        string        // tautan pengalih ke versi Indonesia
+	SwitchEN        string        // tautan pengalih ke versi Inggris
+}
+
+// altURL satu tautan hreflang di head.
+type altURL struct {
+	Hreflang string
+	URL      string
 }
 
 func (a *App) page(w http.ResponseWriter, r *http.Request, title string) Page {
+	return a.pageLang(w, r, title, "id")
+}
+
+func (a *App) pageLang(w http.ResponseWriter, r *http.Request, title, lang string) Page {
+	lang = models.NormalizeLanguage(lang)
 	now := time.Now().In(models.Jakarta)
+	today := views.HariTanggalID(now)
+	if lang == "en" {
+		today = views.HariTanggalEN(now)
+	}
 	p := Page{Title: title, NoIndex: a.EffectiveNoIndex(r.Context()), CSRF: ensureCSRF(w, r),
-		Today: views.HariTanggalID(now), Year: now.Year(),
-		SiteTitle: a.Cfg.SiteTitle, SiteDescription: a.Cfg.SiteDescription, Version: version.Current()}
+		Today: today, Year: now.Year(),
+		SiteTitle: a.Cfg.SiteTitle, SiteDescription: a.Cfg.SiteDescription, Version: version.Current(),
+		Lang: lang, LangPrefix: langPrefix(lang), Labels: labelsFor(lang),
+		SwitchID: "/", SwitchEN: "/en/"}
 	if cats, err := a.Store.PublicCategories(r.Context()); err == nil {
 		p.Categories = cats
 	}
-	if pages, err := a.Store.PublicPages(r.Context()); err == nil {
+	if pages, err := a.Store.PublicPagesLang(r.Context(), lang); err == nil {
 		p.Pages = pages
 	}
 	if u, ok := a.currentUser(r); ok {
@@ -156,7 +179,7 @@ var reservedSlugs = map[string]bool{
 	"kategori": true, "tag": true, "author": true, "admin": true,
 	"static": true, "uploads": true, "healthz": true, "feed": true, "api": true,
 	"sitemap.xml": true, "sitemap-images.xml": true, "robots.txt": true, "ads.txt": true,
-	"wp-admin": true, "wp-login.php": true, "cari": true, "install": true,
+	"wp-admin": true, "wp-login.php": true, "cari": true, "install": true, "en": true,
 }
 
 type categorySection struct {
@@ -174,59 +197,74 @@ type homeData struct {
 	Latest     []models.Post
 }
 
-func (a *App) Index(w http.ResponseWriter, r *http.Request) {
-	posts, err := a.Store.PublishedPostsCtx(r.Context(), 30)
-	if err != nil {
-		a.serverError(w, "homepage", err)
-		return
-	}
-	p := a.page(w, r, a.Cfg.SiteTitle+" — "+a.Cfg.SiteDescription)
-	p.MetaDescription = a.Cfg.SiteDescription
-	p.Canonical = a.Cfg.SiteURL + "/"
-	p.JSONLD = a.homeJSONLD()
-	data := homeData{Page: p, Posts: posts}
-	if len(posts) > 0 {
-		data.Hero = &posts[0]
-	}
-	if len(posts) > 1 {
-		end := 5
-		if len(posts) < end {
-			end = len(posts)
+func (a *App) Index(w http.ResponseWriter, r *http.Request) { a.IndexLang("id")(w, r) }
+
+// IndexLang homepage satu bahasa (id di /, en di /en/).
+func (a *App) IndexLang(lang string) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		lang = models.NormalizeLanguage(lang)
+		posts, err := a.Store.PublishedPostsCtxLang(r.Context(), 30, lang)
+		if err != nil {
+			a.serverError(w, "homepage", err)
+			return
 		}
-		data.Highlights = posts[1:end]
-	}
-	if len(posts) > 5 {
-		end := 14
-		if len(posts) < end {
-			end = len(posts)
+		p := a.pageLang(w, r, a.Cfg.SiteTitle+" — "+a.Cfg.SiteDescription, lang)
+		p.MetaDescription = a.Cfg.SiteDescription
+		p.Canonical = a.Cfg.SiteURL + langPrefix(lang) + "/"
+		p.JSONLD = a.homeJSONLDFor(lang)
+		p.AltURLs = []altURL{
+			{Hreflang: "id", URL: a.Cfg.SiteURL + "/"},
+			{Hreflang: "en", URL: a.Cfg.SiteURL + "/en/"},
+			{Hreflang: "x-default", URL: a.Cfg.SiteURL + "/"},
 		}
-		data.Grid = posts[5:end]
-	}
-	data.Latest = posts
-	if len(data.Latest) > 6 {
-		data.Latest = data.Latest[:6]
-	}
-	// Seksi per kategori: maks 4 kategori yang punya artikel.
-	for _, cat := range p.Categories {
-		if len(data.Sections) >= 4 {
-			break
+		data := homeData{Page: p, Posts: posts}
+		if len(posts) > 0 {
+			data.Hero = &posts[0]
 		}
-		_, catPosts, err := a.Store.Archive(r.Context(), "kategori", cat.Slug)
-		if err != nil || len(catPosts) == 0 {
-			continue
+		if len(posts) > 1 {
+			end := 5
+			if len(posts) < end {
+				end = len(posts)
+			}
+			data.Highlights = posts[1:end]
 		}
-		if len(catPosts) > 3 {
-			catPosts = catPosts[:3]
+		if len(posts) > 5 {
+			end := 14
+			if len(posts) < end {
+				end = len(posts)
+			}
+			data.Grid = posts[5:end]
 		}
-		data.Sections = append(data.Sections, categorySection{Category: cat, Posts: catPosts})
+		data.Latest = posts
+		if len(data.Latest) > 6 {
+			data.Latest = data.Latest[:6]
+		}
+		// Seksi per kategori: maks 4 kategori yang punya artikel.
+		for _, cat := range p.Categories {
+			if len(data.Sections) >= 4 {
+				break
+			}
+			_, catPosts, err := a.Store.ArchiveLang(r.Context(), "kategori", cat.Slug, lang)
+			if err != nil || len(catPosts) == 0 {
+				continue
+			}
+			if len(catPosts) > 3 {
+				catPosts = catPosts[:3]
+			}
+			data.Sections = append(data.Sections, categorySection{Category: cat, Posts: catPosts})
+		}
+		a.render(w, "home", data, http.StatusOK)
 	}
-	a.render(w, "home", data, http.StatusOK)
 }
 
 // latestPosts artikel terbaru untuk sidebar (label jujur "Terbaru";
 // belum ada view count, jadi tidak ada klaim "terpopuler").
 func (a *App) latestPosts(r *http.Request, excludeSlug string, limit int) []models.Post {
-	posts, err := a.Store.PublishedPostsCtx(r.Context(), limit+1)
+	return a.latestPostsLang(r, excludeSlug, limit, "id")
+}
+
+func (a *App) latestPostsLang(r *http.Request, excludeSlug string, limit int, lang string) []models.Post {
+	posts, err := a.Store.PublishedPostsCtxLang(r.Context(), limit+1, lang)
 	if err != nil {
 		return nil
 	}
@@ -250,64 +288,86 @@ type postData struct {
 	Latest  []models.Post
 }
 
-func (a *App) ShowPost(w http.ResponseWriter, r *http.Request) {
-	slug := r.PathValue("slug")
-	if reservedSlugs[slug] {
-		a.NotFound(w, r)
-		return
-	}
-	post, err := a.Store.PostBySlug(r.Context(), slug)
-	if errors.Is(err, models.ErrPostNotFound) {
-		if target, code, ok := a.Store.RedirectFor(r.Context(), "/"+slug+"/"); ok {
-			redirectWithCacheHeaders(w, r, target, code)
+func (a *App) ShowPost(w http.ResponseWriter, r *http.Request) { a.ShowPostLang("id")(w, r) }
+
+// ShowPostLang artikel/halaman satu bahasa.
+func (a *App) ShowPostLang(lang string) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		lang = models.NormalizeLanguage(lang)
+		slug := r.PathValue("slug")
+		if reservedSlugs[slug] {
+			a.NotFound(w, r)
 			return
 		}
-		a.NotFound(w, r)
-		return
-	}
-	if err != nil {
-		a.serverError(w, "artikel", err)
-		return
-	}
-	title := post.MetaTitle
-	if title == "" {
-		title = post.Title + " — " + a.Cfg.SiteTitle
-	}
-	p := a.page(w, r, title)
-	p.MetaDescription = post.MetaDescription
-	if p.MetaDescription == "" {
-		p.MetaDescription = post.Excerpt
-	}
-	p.FocusKeyword = post.FocusKeyword
-	p.Canonical = post.CanonicalURL
-	if p.Canonical == "" {
-		p.Canonical = a.absURL("/" + post.Slug + "/")
-	}
-	og := post.OGImageURL
-	if og == "" {
-		og = post.FeaturedImageURL
-	}
-	if og != "" {
-		p.OGImage = a.absURL(og)
-	}
-	p.OGType = "article"
-	p.JSONLD = a.postJSONLD(post, p.Canonical, p.MetaDescription)
-	// Daftar Isi otomatis: anchor id unik ke h2/h3; kotak TOC hanya
-	// tampil bila heading >= 3. Artikel dummy (paragraf tanpa
-	// ContentHTML) tidak punya TOC.
-	var toc []tocEntry
-	if post.ContentHTML != "" {
-		processed, entries := processTOC(post.ContentHTML)
-		post.ContentHTML = processed
-		if len(entries) >= minTOCHeadings {
-			toc = entries
+		post, err := a.Store.PostBySlugLang(r.Context(), slug, lang)
+		if errors.Is(err, models.ErrPostNotFound) {
+			if target, code, ok := a.Store.RedirectFor(r.Context(), langPrefix(lang)+"/"+slug+"/"); ok {
+				redirectWithCacheHeaders(w, r, target, code)
+				return
+			}
+			a.NotFound(w, r)
+			return
 		}
+		if err != nil {
+			a.serverError(w, "artikel", err)
+			return
+		}
+		title := post.MetaTitle
+		if title == "" {
+			title = post.Title + " — " + a.Cfg.SiteTitle
+		}
+		p := a.pageLang(w, r, title, lang)
+		p.MetaDescription = post.MetaDescription
+		if p.MetaDescription == "" {
+			p.MetaDescription = post.Excerpt
+		}
+		p.FocusKeyword = post.FocusKeyword
+		p.Canonical = post.CanonicalURL
+		if p.Canonical == "" {
+			p.Canonical = a.absURL(post.URLPath())
+		}
+		og := post.OGImageURL
+		if og == "" {
+			og = post.FeaturedImageURL
+		}
+		if og != "" {
+			p.OGImage = a.absURL(og)
+		}
+		p.OGType = "article"
+		p.JSONLD = a.postJSONLD(post, p.Canonical, p.MetaDescription)
+		// hreflang hanya bila pasangan terjemahan benar-benar tampil
+		// publik; artikel tanpa pasangan tidak mengklaim apa pun.
+		if pair, err := a.Store.Translations(r.Context(), post); err == nil && len(pair) >= 2 {
+			byLang := map[string]models.Post{}
+			for _, t := range pair {
+				byLang[t.Lang()] = t
+				p.AltURLs = append(p.AltURLs, altURL{Hreflang: t.Lang(), URL: a.absURL(t.URLPath())})
+			}
+			if idPost, ok := byLang["id"]; ok {
+				p.AltURLs = append(p.AltURLs, altURL{Hreflang: "x-default", URL: a.absURL(idPost.URLPath())})
+				p.SwitchID = idPost.URLPath()
+			}
+			if enPost, ok := byLang["en"]; ok {
+				p.SwitchEN = enPost.URLPath()
+			}
+		}
+		// Daftar Isi otomatis: anchor id unik ke h2/h3; kotak TOC hanya
+		// tampil bila heading >= 3. Artikel dummy (paragraf tanpa
+		// ContentHTML) tidak punya TOC.
+		var toc []tocEntry
+		if post.ContentHTML != "" {
+			processed, entries := processTOC(post.ContentHTML)
+			post.ContentHTML = processed
+			if len(entries) >= minTOCHeadings {
+				toc = entries
+			}
+		}
+		related, _ := a.Store.RelatedPosts(r.Context(), post, 4)
+		a.render(w, "post", postData{
+			Page: p, Post: post, TOC: toc, Related: related,
+			Latest: a.latestPostsLang(r, post.Slug, 5, lang),
+		}, http.StatusOK)
 	}
-	related, _ := a.Store.RelatedPosts(r.Context(), post, 4)
-	a.render(w, "post", postData{
-		Page: p, Post: post, TOC: toc, Related: related,
-		Latest: a.latestPosts(r, post.Slug, 5),
-	}, http.StatusOK)
 }
 
 type archiveData struct {
@@ -318,10 +378,14 @@ type archiveData struct {
 	Latest       []models.Post
 }
 
-func (a *App) Archive(kind string) http.HandlerFunc {
+func (a *App) Archive(kind string) http.HandlerFunc { return a.ArchiveLang(kind, "id") }
+
+// ArchiveLang arsip kategori/tag/author satu bahasa.
+func (a *App) ArchiveLang(kind, lang string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		lang = models.NormalizeLanguage(lang)
 		slug := r.PathValue("slug")
-		title, posts, err := a.Store.Archive(r.Context(), kind, slug)
+		title, posts, err := a.Store.ArchiveLang(r.Context(), kind, slug, lang)
 		if errors.Is(err, models.ErrPostNotFound) {
 			a.NotFound(w, r)
 			return
@@ -330,20 +394,31 @@ func (a *App) Archive(kind string) http.HandlerFunc {
 			a.serverError(w, "arsip", err)
 			return
 		}
-		label := map[string]string{"kategori": "Kategori", "tag": "Tag", "author": "Author"}[kind]
-		p := a.page(w, r, title+" — "+a.Cfg.SiteTitle)
-		p.MetaDescription = "Arsip " + strings.ToLower(label) + " " + title + " di " + a.Cfg.SiteTitle + "."
-		p.Canonical = a.absURL("/" + kind + "/" + slug + "/")
-		p.JSONLD = a.archiveJSONLD(title, p.Canonical, p.MetaDescription)
+		labels := labelsFor(lang)
+		label := map[string]string{"kategori": labels.Category, "tag": "Tag", "author": "Author"}[kind]
+		p := a.pageLang(w, r, title+" — "+a.Cfg.SiteTitle, lang)
+		if lang == "en" {
+			p.MetaDescription = label + " archive: " + title + " on " + a.Cfg.SiteTitle + "."
+		} else {
+			p.MetaDescription = "Arsip " + strings.ToLower(label) + " " + title + " di " + a.Cfg.SiteTitle + "."
+		}
+		p.Canonical = a.absURL(archivePath(lang, kind, slug))
+		p.SwitchID = archivePath("id", kind, slug)
+		p.SwitchEN = archivePath("en", kind, slug)
+		p.JSONLD = a.archiveJSONLDFor(title, p.Canonical, p.MetaDescription, lang)
 		a.render(w, "archive", archiveData{
 			Page: p, ArchiveTitle: label + ": " + title, Kind: kind,
-			Posts: posts, Latest: a.latestPosts(r, "", 5),
+			Posts: posts, Latest: a.latestPostsLang(r, "", 5, lang),
 		}, http.StatusOK)
 	}
 }
 
 func (a *App) RedirectToSlash(w http.ResponseWriter, r *http.Request) {
-	http.Redirect(w, r, "/"+r.PathValue("slug")+"/", http.StatusMovedPermanently)
+	prefix := ""
+	if strings.HasPrefix(r.URL.Path, "/en/") {
+		prefix = "/en"
+	}
+	http.Redirect(w, r, prefix+"/"+r.PathValue("slug")+"/", http.StatusMovedPermanently)
 }
 
 type searchData struct {
@@ -360,36 +435,47 @@ type searchData struct {
 
 // Search pencarian full-text /cari/?q=kata&page=2 (10 hasil/halaman,
 // urut relevansi; kata pendek/stopword lewat fallback LIKE).
-func (a *App) Search(w http.ResponseWriter, r *http.Request) {
-	q := strings.TrimSpace(r.URL.Query().Get("q"))
-	if len(q) > 100 {
-		q = q[:100]
+func (a *App) Search(w http.ResponseWriter, r *http.Request) { a.SearchLang("id")(w, r) }
+
+// SearchLang pencarian satu bahasa (/cari/ atau /en/cari/).
+func (a *App) SearchLang(lang string) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		lang = models.NormalizeLanguage(lang)
+		q := strings.TrimSpace(r.URL.Query().Get("q"))
+		if len(q) > 100 {
+			q = q[:100]
+		}
+		pageNum, _ := strconv.Atoi(r.URL.Query().Get("page"))
+		res, err := a.Store.SearchPostsPageLang(r.Context(), q, pageNum, 10, lang)
+		if err != nil {
+			a.serverError(w, "pencarian", err)
+			return
+		}
+		labels := labelsFor(lang)
+		title := labels.SearchTitle + " — " + a.Cfg.SiteTitle
+		if q != "" {
+			title = labels.SearchResults + ": " + q + " — " + a.Cfg.SiteTitle
+		}
+		p := a.pageLang(w, r, title, lang)
+		p.NoIndex = true // halaman hasil pencarian tidak diindeks
+		if lang == "en" {
+			p.MetaDescription = "Search articles on " + a.Cfg.SiteTitle + "."
+		} else {
+			p.MetaDescription = "Cari artikel di " + a.Cfg.SiteTitle + "."
+		}
+		data := searchData{
+			Page: p, Query: q, Posts: res.Posts, Total: res.Total,
+			CurrentPage: res.Page, TotalPages: res.TotalPages,
+			Latest: a.latestPostsLang(r, "", 5, lang),
+		}
+		if res.Page > 1 {
+			data.PrevPage = res.Page - 1
+		}
+		if res.Page < res.TotalPages {
+			data.NextPage = res.Page + 1
+		}
+		a.render(w, "search", data, http.StatusOK)
 	}
-	pageNum, _ := strconv.Atoi(r.URL.Query().Get("page"))
-	res, err := a.Store.SearchPostsPage(r.Context(), q, pageNum, 10)
-	if err != nil {
-		a.serverError(w, "pencarian", err)
-		return
-	}
-	title := "Pencarian — " + a.Cfg.SiteTitle
-	if q != "" {
-		title = "Hasil pencarian: " + q + " — " + a.Cfg.SiteTitle
-	}
-	p := a.page(w, r, title)
-	p.NoIndex = true // halaman hasil pencarian tidak diindeks
-	p.MetaDescription = "Cari artikel di " + a.Cfg.SiteTitle + "."
-	data := searchData{
-		Page: p, Query: q, Posts: res.Posts, Total: res.Total,
-		CurrentPage: res.Page, TotalPages: res.TotalPages,
-		Latest: a.latestPosts(r, "", 5),
-	}
-	if res.Page > 1 {
-		data.PrevPage = res.Page - 1
-	}
-	if res.Page < res.TotalPages {
-		data.NextPage = res.Page + 1
-	}
-	a.render(w, "search", data, http.StatusOK)
 }
 
 type notFoundData struct {
@@ -402,8 +488,12 @@ func (a *App) NotFound(w http.ResponseWriter, r *http.Request) {
 		redirectWithCacheHeaders(w, r, target, code)
 		return
 	}
+	lang := "id"
+	if strings.HasPrefix(r.URL.Path, "/en/") || r.URL.Path == "/en" {
+		lang = "en"
+	}
 	a.render(w, "notfound", notFoundData{
-		Page: a.page(w, r, "404 — "+a.Cfg.SiteTitle), Latest: a.latestPosts(r, "", 5),
+		Page: a.pageLang(w, r, "404 — "+a.Cfg.SiteTitle, lang), Latest: a.latestPostsLang(r, "", 5, lang),
 	}, http.StatusNotFound)
 }
 
@@ -414,14 +504,21 @@ func (a *App) Health(w http.ResponseWriter, r *http.Request) {
 
 // --- SEO file: sitemap, robots, ads, RSS ---
 
+type altLink struct {
+	Rel      string `xml:"rel,attr"`
+	Hreflang string `xml:"hreflang,attr"`
+	Href     string `xml:"href,attr"`
+}
 type urlEntry struct {
-	Loc     string `xml:"loc"`
-	LastMod string `xml:"lastmod,omitempty"`
+	Loc     string    `xml:"loc"`
+	LastMod string    `xml:"lastmod,omitempty"`
+	Alt     []altLink `xml:"xhtml:link,omitempty"`
 }
 type urlSet struct {
-	XMLName xml.Name   `xml:"urlset"`
-	Xmlns   string     `xml:"xmlns,attr"`
-	URLs    []urlEntry `xml:"url"`
+	XMLName    xml.Name   `xml:"urlset"`
+	Xmlns      string     `xml:"xmlns,attr"`
+	XmlnsXHTML string     `xml:"xmlns:xhtml,attr"`
+	URLs       []urlEntry `xml:"url"`
 }
 
 func (a *App) Sitemap(w http.ResponseWriter, r *http.Request) {
@@ -430,18 +527,42 @@ func (a *App) Sitemap(w http.ResponseWriter, r *http.Request) {
 		a.serverError(w, "sitemap", err)
 		return
 	}
-	set := urlSet{Xmlns: "http://www.sitemaps.org/schemas/sitemap/0.9"}
-	set.URLs = append(set.URLs, urlEntry{Loc: a.Cfg.SiteURL + "/"})
+	set := urlSet{Xmlns: "http://www.sitemaps.org/schemas/sitemap/0.9",
+		XmlnsXHTML: "http://www.w3.org/1999/xhtml"}
+	homeAlt := []altLink{
+		{Rel: "alternate", Hreflang: "id", Href: a.Cfg.SiteURL + "/"},
+		{Rel: "alternate", Hreflang: "en", Href: a.Cfg.SiteURL + "/en/"},
+		{Rel: "alternate", Hreflang: "x-default", Href: a.Cfg.SiteURL + "/"},
+	}
+	set.URLs = append(set.URLs, urlEntry{Loc: a.Cfg.SiteURL + "/", Alt: homeAlt})
+	set.URLs = append(set.URLs, urlEntry{Loc: a.Cfg.SiteURL + "/en/", Alt: homeAlt})
+	// Pasangan terjemahan dari daftar yang sama (tanpa query ekstra):
+	// xhtml:link hanya untuk group dengan dua bahasa tampil publik.
+	groups := map[int64][]models.Post{}
 	for _, p := range posts {
-		e := urlEntry{Loc: a.absURL("/" + p.Slug + "/")}
+		if p.TranslationGroupID > 0 {
+			groups[p.TranslationGroupID] = append(groups[p.TranslationGroupID], p)
+		}
+	}
+	for _, p := range posts {
+		e := urlEntry{Loc: a.absURL(p.URLPath())}
 		if !p.UpdatedAt.IsZero() {
 			e.LastMod = p.UpdatedAt.Format("2006-01-02")
+		}
+		if pair := groups[p.TranslationGroupID]; p.TranslationGroupID > 0 && len(pair) >= 2 {
+			for _, t := range pair {
+				e.Alt = append(e.Alt, altLink{Rel: "alternate", Hreflang: t.Lang(), Href: a.absURL(t.URLPath())})
+				if t.Lang() == "id" {
+					e.Alt = append(e.Alt, altLink{Rel: "alternate", Hreflang: "x-default", Href: a.absURL(t.URLPath())})
+				}
+			}
 		}
 		set.URLs = append(set.URLs, e)
 	}
 	if cats, err := a.Store.Categories(r.Context()); err == nil {
 		for _, c := range cats {
 			set.URLs = append(set.URLs, urlEntry{Loc: a.absURL("/kategori/" + c.Slug + "/")})
+			set.URLs = append(set.URLs, urlEntry{Loc: a.absURL("/en/category/" + c.Slug + "/")})
 		}
 	}
 	w.Header().Set("Content-Type", "application/xml; charset=utf-8")
@@ -484,29 +605,35 @@ type rssFeed struct {
 	Channel rssChannel `xml:"channel"`
 }
 
-func (a *App) Feed(w http.ResponseWriter, r *http.Request) {
-	posts, err := a.Store.PublishedPostsCtx(r.Context(), 20)
-	if err != nil {
-		a.serverError(w, "feed", err)
-		return
-	}
-	feed := rssFeed{Version: "2.0", Channel: rssChannel{
-		Title: a.Cfg.SiteTitle, Link: a.Cfg.SiteURL + "/",
-		Description: a.Cfg.SiteDescription,
-	}}
-	for _, p := range posts {
-		item := rssItem{
-			Title: p.Title, Link: a.absURL("/" + p.Slug + "/"),
-			GUID: a.absURL("/" + p.Slug + "/"), Description: p.Excerpt,
+func (a *App) Feed(w http.ResponseWriter, r *http.Request) { a.FeedLang("id")(w, r) }
+
+// FeedLang RSS satu bahasa (/feed/ atau /en/feed/).
+func (a *App) FeedLang(lang string) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		lang = models.NormalizeLanguage(lang)
+		posts, err := a.Store.PublishedPostsCtxLang(r.Context(), 20, lang)
+		if err != nil {
+			a.serverError(w, "feed", err)
+			return
 		}
-		if !p.PublishedAt.IsZero() {
-			item.PubDate = p.PublishedAt.Format(time.RFC1123Z)
+		feed := rssFeed{Version: "2.0", Channel: rssChannel{
+			Title: a.Cfg.SiteTitle, Link: a.Cfg.SiteURL + langPrefix(lang) + "/",
+			Description: a.Cfg.SiteDescription,
+		}}
+		for _, p := range posts {
+			item := rssItem{
+				Title: p.Title, Link: a.absURL(p.URLPath()),
+				GUID: a.absURL(p.URLPath()), Description: p.Excerpt,
+			}
+			if !p.PublishedAt.IsZero() {
+				item.PubDate = p.PublishedAt.Format(time.RFC1123Z)
+			}
+			feed.Channel.Items = append(feed.Channel.Items, item)
 		}
-		feed.Channel.Items = append(feed.Channel.Items, item)
+		w.Header().Set("Content-Type", "application/rss+xml; charset=utf-8")
+		fmt.Fprint(w, xml.Header)
+		_ = xml.NewEncoder(w).Encode(feed)
 	}
-	w.Header().Set("Content-Type", "application/rss+xml; charset=utf-8")
-	fmt.Fprint(w, xml.Header)
-	_ = xml.NewEncoder(w).Encode(feed)
 }
 
 func (a *App) render(w http.ResponseWriter, page string, data any, status int) {

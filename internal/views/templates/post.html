@@ -2,30 +2,30 @@
 <div class="layout-2col">
   <article class="main-col post">
     <nav class="breadcrumb" aria-label="Breadcrumb">
-      <a href="/">Beranda</a>
-      {{if .Post.CategoryName}}<span aria-hidden="true">›</span> <a href="/kategori/{{.Post.CategorySlug}}/">{{.Post.CategoryName}}</a>{{end}}
+      <a href="{{.LangPrefix}}/">{{.Labels.Home}}</a>
+      {{if .Post.CategoryName}}<span aria-hidden="true">›</span> <a href="{{.Post.CategoryURLPath}}">{{.Post.CategoryName}}</a>{{end}}
       <span aria-hidden="true">›</span> <span aria-current="page">{{.Post.Title}}</span>
     </nav>
 
-    {{if .Post.CategoryName}}<a class="chip" href="/kategori/{{.Post.CategorySlug}}/">{{.Post.CategoryName}}</a>{{end}}
+    {{if .Post.CategoryName}}<a class="chip" href="{{.Post.CategoryURLPath}}">{{.Post.CategoryName}}</a>{{end}}
     <h1 class="post-title">{{.Post.Title}}</h1>
     {{if .Post.Excerpt}}<p class="post-lead">{{.Post.Excerpt}}</p>{{end}}
 
     <div class="post-meta">
       {{if .Post.AuthorName}}<span class="author-avatar" aria-hidden="true">{{inisial .Post.AuthorName}}</span>
-      <span>Oleh <a href="/author/{{.Post.AuthorSlug}}/">{{.Post.AuthorName}}</a></span><span class="dot" aria-hidden="true">·</span>{{end}}
-      <time>{{tanggalWaktu .Post.PublishedAt}}</time>
-      {{if .Post.CategoryName}}<span class="dot" aria-hidden="true">·</span><span>Kategori: <a href="/kategori/{{.Post.CategorySlug}}/">{{.Post.CategoryName}}</a></span>{{end}}
+      <span>{{.Labels.By}} <a href="{{.LangPrefix}}/author/{{.Post.AuthorSlug}}/">{{.Post.AuthorName}}</a></span><span class="dot" aria-hidden="true">·</span>{{end}}
+      <time>{{tanggalWaktuLang .Lang .Post.PublishedAt}}</time>
+      {{if .Post.CategoryName}}<span class="dot" aria-hidden="true">·</span><span>{{.Labels.Category}}: <a href="{{.Post.CategoryURLPath}}">{{.Post.CategoryName}}</a></span>{{end}}
     </div>
 
     {{if eq .Post.Type "post"}}
-    <div class="share-row" aria-label="Bagikan artikel">
-      <span class="share-label">Bagikan:</span>
+    <div class="share-row" aria-label="{{.Labels.Share}}">
+      <span class="share-label">{{.Labels.Share}}</span>
       <a class="share-btn share-wa" target="_blank" rel="noopener" href="https://wa.me/?text={{printf "%s %s" .Post.Title .Canonical | urlquery}}">WhatsApp</a>
       <a class="share-btn share-tg" target="_blank" rel="noopener" href="https://t.me/share/url?url={{.Canonical | urlquery}}&amp;text={{.Post.Title | urlquery}}">Telegram</a>
       <a class="share-btn share-fb" target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u={{.Canonical | urlquery}}">Facebook</a>
       <a class="share-btn share-x" target="_blank" rel="noopener" href="https://twitter.com/intent/tweet?text={{.Post.Title | urlquery}}&amp;url={{.Canonical | urlquery}}">X</a>
-      <button type="button" class="share-btn share-copy" data-copy-link="{{.Canonical}}">Salin Link</button>
+      <button type="button" class="share-btn share-copy" data-copy-link="{{.Canonical}}">{{.Labels.CopyLink}}</button>
     </div>
     {{end}}
 
@@ -39,8 +39,8 @@
     {{template "adslot" .}}
 
     {{if .TOC}}
-    <nav class="toc" aria-label="Daftar Isi">
-      <p class="toc-title">Daftar Isi</p>
+    <nav class="toc" aria-label="{{.Labels.Contents}}">
+      <p class="toc-title">{{.Labels.Contents}}</p>
       <ol class="toc-list">
         {{range .TOC}}<li class="toc-item toc-h{{.Level}}"><a href="#{{.ID}}">{{.Text}}</a></li>
         {{end}}
@@ -55,26 +55,26 @@
     {{end}}
 
     {{if .Post.Tags}}
-    <div class="tag-row" aria-label="Tag artikel">
-      <span class="share-label">Tag:</span>
-      {{range .Post.Tags}}<a class="tag-chip" href="/tag/{{.Slug}}/">{{.Name}}</a>{{end}}
+    <div class="tag-row" aria-label="{{.Labels.Tags}}">
+      <span class="share-label">{{.Labels.Tags}}</span>
+      {{range .Post.Tags}}<a class="tag-chip" href="{{$.LangPrefix}}/tag/{{.Slug}}/">{{.Name}}</a>{{end}}
     </div>
     {{end}}
 
     {{if eq .Post.Type "post"}}
-    <div class="share-row share-row-bottom" aria-label="Bagikan artikel">
-      <span class="share-label">Bagikan:</span>
+    <div class="share-row share-row-bottom" aria-label="{{.Labels.Share}}">
+      <span class="share-label">{{.Labels.Share}}</span>
       <a class="share-btn share-wa" target="_blank" rel="noopener" href="https://wa.me/?text={{printf "%s %s" .Post.Title .Canonical | urlquery}}">WhatsApp</a>
       <a class="share-btn share-tg" target="_blank" rel="noopener" href="https://t.me/share/url?url={{.Canonical | urlquery}}&amp;text={{.Post.Title | urlquery}}">Telegram</a>
       <a class="share-btn share-fb" target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u={{.Canonical | urlquery}}">Facebook</a>
       <a class="share-btn share-x" target="_blank" rel="noopener" href="https://twitter.com/intent/tweet?text={{.Post.Title | urlquery}}&amp;url={{.Canonical | urlquery}}">X</a>
-      <button type="button" class="share-btn share-copy" data-copy-link="{{.Canonical}}">Salin Link</button>
+      <button type="button" class="share-btn share-copy" data-copy-link="{{.Canonical}}">{{.Labels.CopyLink}}</button>
     </div>
     {{end}}
 
     {{if .Related}}
-    <section class="related" aria-label="Artikel terkait">
-      <div class="section-head"><h2 class="section-title">Artikel Terkait</h2></div>
+    <section class="related" aria-label="{{.Labels.Related}}">
+      <div class="section-head"><h2 class="section-title">{{.Labels.Related}}</h2></div>
       <div class="card-grid card-grid-3">{{range .Related}}{{template "card" .}}{{end}}</div>
     </section>
     {{end}}

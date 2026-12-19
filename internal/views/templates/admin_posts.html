@@ -11,6 +11,7 @@
 <div class="card card-outline card-junandia">
   <div class="card-header">
     <h3 class="card-title">{{len .Posts}} artikel/halaman</h3>
+    <div class="ml-3 btn-group btn-group-sm" role="group" aria-label="Filter bahasa"><a class="btn btn-outline-secondary{{if not .Lang}} active{{end}}" href="/admin/posts">Semua</a><a class="btn btn-outline-secondary{{if eq .Lang "id"}} active{{end}}" href="/admin/posts?lang=id">ID</a><a class="btn btn-outline-secondary{{if eq .Lang "en"}} active{{end}}" href="/admin/posts?lang=en">EN</a></div>
     <div class="card-tools">
       <div class="input-group input-group-sm" style="width:220px">
         <input type="search" id="filter-posts" class="form-control float-right" placeholder="Cari judul/status/author…">
@@ -20,23 +21,24 @@
   </div>
   <div class="card-body table-responsive p-0">
     <table class="table table-hover align-middle mb-0" id="table-posts">
-      <thead><tr><th style="width:56px"></th><th>Judul</th><th>Tipe</th><th>Status</th><th>Author</th><th>Kategori</th><th>Terbit</th><th class="text-right">Aksi</th></tr></thead>
+      <thead><tr><th style="width:56px"></th><th>Judul</th><th>Tipe</th><th>Bahasa</th><th>Status</th><th>Author</th><th>Kategori</th><th>Terbit</th><th class="text-right">Aksi</th></tr></thead>
       <tbody>
       {{range .Posts}}
       <tr>
         <td>{{if .FeaturedImageURL}}<img src="{{if .FeaturedImageThumbURL}}{{.FeaturedImageThumbURL}}{{else}}{{.FeaturedImageURL}}{{end}}" alt="{{.FeaturedImageAlt}}" class="admin-thumb" loading="lazy">{{else}}<span class="admin-thumb admin-thumb-empty"><i class="fas fa-image"></i></span>{{end}}</td>
-        <td><a href="/admin/posts/{{.ID}}/edit"><strong>{{.Title}}</strong></a><br><small class="text-muted">/{{.Slug}}/</small></td>
+        <td><a href="/admin/posts/{{.ID}}/edit"><strong>{{.Title}}</strong></a><br><small class="text-muted">{{.URLPath}}</small></td>
         <td><span class="badge badge-light">{{if eq .Type "page"}}Halaman{{else}}Artikel{{end}}</span></td>
+        <td><span class="badge badge-info">{{.Lang}}</span>{{if .TranslationGroupID}} <span class="badge badge-success" title="Punya pasangan terjemahan">⇄</span>{{end}}</td>
         <td><span class="badge {{statusClass .Status}}">{{statusLabel .Status}}</span></td>
         <td>{{.AuthorName}}</td><td>{{.CategoryName}}</td>
         <td class="text-nowrap">{{tanggalWaktu .PublishedAt}}</td>
         <td class="text-right text-nowrap">
           <a class="btn btn-sm btn-outline-primary" href="/admin/posts/{{.ID}}/edit" title="Edit"><i class="fas fa-pen"></i></a>
-          {{if eq .Status "published"}}<a class="btn btn-sm btn-outline-secondary" href="/{{.Slug}}/" target="_blank" rel="noopener" title="Lihat di situs"><i class="fas fa-eye"></i></a>{{end}}
+          {{if eq .Status "published"}}<a class="btn btn-sm btn-outline-secondary" href="{{.URLPath}}" target="_blank" rel="noopener" title="Lihat di situs"><i class="fas fa-eye"></i></a>{{end}}
           <a class="btn btn-sm btn-outline-danger" href="/admin/posts/{{.ID}}/delete" title="Hapus"><i class="fas fa-trash"></i></a>
         </td>
       </tr>
-      {{else}}<tr><td colspan="8" class="text-center text-muted py-4">Belum ada artikel. <a href="/admin/posts/new">Tulis yang pertama</a>.</td></tr>{{end}}
+      {{else}}<tr><td colspan="9" class="text-center text-muted py-4">Belum ada artikel. <a href="/admin/posts/new">Tulis yang pertama</a>.</td></tr>{{end}}
       </tbody>
     </table>
   </div>

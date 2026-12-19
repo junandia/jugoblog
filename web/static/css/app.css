@@ -244,3 +244,7 @@ img { max-width: 100%; }
 .pagination { display: flex; align-items: center; gap: 14px; margin-top: 22px; }
 .page-link { font-weight: 600; }
 .page-current { color: var(--muted); font-size: .92rem; }
+
+/* Pengalih bahasa ID|EN di topbar */
+.lang-switch { font-weight: 700; }
+.lang-switch .lang-active { text-decoration: underline; text-underline-offset: 3px; }

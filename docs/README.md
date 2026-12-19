@@ -1,5 +1,7 @@
 # Dokumentasi JuGoBlog
 
+**Bahasa Indonesia** | [English](en/README.md)
+
 JuGoBlog adalah CMS bikinan Junandia dari Golang. Dokumentasi ini
 bahasa Indonesia dan hanya menjelaskan perilaku yang benar-benar ada
 di kode (versi saat ini v1.0.1).
@@ -15,3 +17,14 @@ di kode (versi saat ini v1.0.1).
 
 Mulai dari nol: baca [Instalasi](instalasi.md). Mengelola situs yang sudah
 jalan: [Panduan Admin](panduan-admin.md).
+
+## Baca offline (HTML)
+
+Versi HTML statis dokumentasi ID+EN ada di folder `docs/html/`:
+buka `docs/html/index.html` langsung di browser dari file lokal
+(`file://`), tanpa server, CDN, atau font eksternal. Setelah
+mengubah Markdown, generate ulang dengan:
+
+```bash
+python3 scripts/build-docs-html.py
+```

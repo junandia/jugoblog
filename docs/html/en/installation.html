@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Installing JuGoBlog — JuGoBlog</title>
+<style>
+:root{--navy:#0b2239;--teal:#0f766e;--ink:#1f2937;--muted:#64748b;--line:#e2e8f0;--bg:#fff;--soft:#f8fafc}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:var(--ink);line-height:1.65;background:var(--bg)}
+header{background:var(--navy);color:#fff;padding:14px 20px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+header a{color:#fff;text-decoration:none;font-weight:700}
+.lang a{font-weight:400;opacity:.85}.lang a.on{font-weight:800;opacity:1;text-decoration:underline}
+.wrap{display:flex;max-width:1180px;margin:0 auto;align-items:flex-start}
+nav.side{flex:0 0 230px;padding:24px 16px;position:sticky;top:0}
+nav.side a{display:block;padding:6px 10px;border-radius:8px;color:var(--ink);text-decoration:none}
+nav.side a:hover{background:var(--soft)}nav.side a.on{background:#ccfbf1;font-weight:700}
+main{flex:1;min-width:0;padding:24px 28px 60px}
+h1,h2,h3{color:var(--navy);line-height:1.3}h1{font-size:2rem}h2{margin-top:2em;border-bottom:1px solid var(--line);padding-bottom:.3em}
+a{color:var(--teal)}code{background:var(--soft);border:1px solid var(--line);border-radius:5px;padding:.1em .35em;font-size:.92em}
+pre{background:#0f172a;color:#e2e8f0;padding:16px;border-radius:10px;overflow-x:auto}pre code{background:none;border:0;color:inherit;padding:0}
+table{border-collapse:collapse;width:100%;margin:1em 0;display:block;overflow-x:auto}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--soft)}
+blockquote{border-left:4px solid var(--teal);margin:1em 0;padding:.4em 1em;background:var(--soft);color:#334155}
+img{max-width:100%;height:auto}hr{border:0;border-top:1px solid var(--line);margin:2em 0}
+footer{color:var(--muted);border-top:1px solid var(--line);padding:16px 20px;font-size:.9rem;text-align:center}
+@media(max-width:760px){.wrap{flex-direction:column}nav.side{position:static;flex:none;width:100%;padding-bottom:0}main{padding:16px}}
+</style>
+</head>
+<body>
+<header><a href="index.html">JuGoBlog — CMS bikinan Junandia dari Golang</a>
+<span class="lang"><a href="../instalasi.html">ID</a> | <a href="installation.html" class="on">EN</a></span></header>
+<div class="wrap">
+<nav class="side"><a href="readme.html">README</a>
+<a href="index.html">Documentation</a>
+<a href="installation.html" class="on">Installation</a>
+<a href="admin-guide.html">Admin Guide</a>
+<a href="api.html">API</a>
+<a href="wordpress-migration.html">WordPress Migration</a>
+<a href="monitoring.html">Monitoring &amp; Alerts</a>
+<a href="architecture.html">Architecture</a></nav>
+<main>
+<p><a href="../instalasi.html">Bahasa Indonesia</a> | <strong>English</strong></p>
+<h1 id="installing-jugoblog">Installing JuGoBlog</h1>
+<p>The official ways to install JuGoBlog:</p>
+<ol><li><strong>Direct binary</strong> from <a href="https://github.com/junandia/jugoblog/releases">GitHub Releases</a> (Linux/Windows x64), with no PHP/Node involved.</li><li><strong>npm</strong>: <code>npx jugoblog</code> or <code>npm install -g jugoblog</code> (the official <a href="https://www.npmjs.com/package/jugoblog"><code>jugoblog</code></a> package; needs Node.js 18+ only for the launcher that downloads the official binary and verifies its sha256).</li><li><strong>Composer</strong>: <code>composer global require junandia/jugoblog</code>, then <code>jugoblog</code> (the official <a href="https://packagist.org/packages/junandia/jugoblog"><code>junandia/jugoblog</code></a> package; needs PHP 8.0+ only for the same launcher).</li><li><strong>Docker</strong>: build the image locally from the official <code>Dockerfile</code> (the publish workflow for <code>ghcr.io/junandia/jugoblog</code> is prepared, the image is not published yet) (multi-arch linux/amd64 + linux/arm64; see the Docker section below).</li><li><strong>From source</strong> with Go 1.23+: <code>go run ./cmd/jugoblog</code>.</li></ol>
+<p>Once the binary is running, there are two ways to configure it:</p>
+<ol><li><strong>The web wizard at <code>/install/</code></strong> (like WordPress&#x27;s wp-install) — for a fresh install from zero, without touching a config file by hand.</li><li><strong>Manually via environment/CLI</strong> — for operator-managed servers.</li></ol>
+<p>Both produce the same installation: migrations run, the generic <strong>Umum</strong> category and settings are seeded, an admin account exists, and an initial API token is created. The seed is bilingual: a fresh install also gets a paired set of welcome articles, &quot;Halo dari JuGoBlog&quot; at the root URL and &quot;Hello from JuGoBlog&quot; under <code>/en/</code>, so the ID | EN switcher and the <code>hreflang</code> alternates work from the very first page load.</p>
+<h2 id="requirements">Requirements</h2>
+<ul><li>The JuGoBlog binary (built with Go 1.23+) or Docker.</li><li>MariaDB 11 / MySQL 8 reachable by the application, plus one database user. For the wizard, that user needs <code>CREATE</code> rights if the database does not exist yet, and full rights on the JuGoBlog database (migrations create tables).</li><li>The data and uploads folders writable by the application user. In the official Docker image that user is non-root, uid 10001, and the data folder is <code>/data</code>.</li><li>The application port (default 8080) behind Nginx/HTTPS for public use. Do not expose the database port to the internet.</li></ul>
+<h2 id="fresh-install-via-the-wizard">Fresh install via the wizard</h2>
+<ol><li>Run the binary with no database configuration at all:</li></ol>
+<p>``<code>bash ./jugoblog            # or: go run ./cmd/jugoblog </code>``</p>
+<p>In Docker:</p>
+<p>``<code>bash docker build -t jugoblog . docker run -d --name jugoblog -p 127.0.0.1:8080:8080 \ -v jugoblog-data:/data jugoblog </code>``</p>
+<ol><li>Open <code>http://localhost:8080/</code>. Because nothing is installed yet, every page is redirected to the wizard at <code>/install/</code>:</li></ol>
+<p><img src="../assets/installer.png" alt="The JuGoBlog installer wizard"></p>
+<ol><li><strong>Step 1 — Welcome.</strong> The wizard checks the requirements: the binary&#x27;s Go version, the MySQL driver, that the config and uploads folders are writable, and time zone data. Everything must pass before you can continue.</li><li><strong>Step 2 — Database.</strong> Enter the host, port, database name, user, and password. Tick &quot;Create the database if it does not exist&quot; if the user has <code>CREATE</code> rights. Click <strong>Test Connection</strong> first; the error messages are written to be friendly (wrong user/password, host unreachable, database does not exist yet). The JuGoBlog schema uses fixed table names, so there is no table-prefix field. A database that already contains another JuGoBlog installation is rejected — the installer will not overwrite data.</li><li><strong>Step 3 — Site Information.</strong> Title, description, site URL (for canonicals/sitemap/RSS), time zone (default Asia/Jakarta), and language.</li><li><strong>Step 4 — Admin Account.</strong> Username, display name, email, and a password of at least 10 characters, with a strength meter and a <strong>Generate Strong Password</strong> button. Avoid the username <code>admin</code> if you can.</li><li><strong>Step 5 — Summary, then Install.</strong> The installer writes the config file <code>data/config.env</code> (permissions 600, folder 700), runs the migrations, seeds the category/settings, creates the admin (bcrypt), the initial API token, and the bilingual pair of first articles, &quot;Halo dari JuGoBlog&quot; and &quot;Hello from JuGoBlog&quot;.</li><li>The success page shows the <strong>API token exactly once</strong> — save it in a password manager right then. Click <strong>Go to Admin</strong> to log in at <code>/admin/login</code>.</li></ol>
+<p>Once installed, <code>/install/</code> locks permanently: opening it redirects to the homepage, and a repeat install POST is rejected with 403. Restarting the application stays installed, because the config is read from <code>data/config.env</code> and the &quot;an admin exists&quot; status is checked in the database.</p>
+<h3 id="where-the-config-is-stored">Where the config is stored</h3>
+<table><thead><tr><th>Item</th><th>Value</th></tr></thead><tbody><tr><td>Config file</td><td><code>$JUGOBLOG_CONFIG</code>, or <code>$DATA_DIR/config.env</code>, default <code>data/config.env</code></td></tr><tr><td>File/folder permissions</td><td>600 / 700</td></tr><tr><td>Contents</td><td>DB host/port/name/user/password, site title/URL, <code>INSTALLED=1</code></td></tr><tr><td>Priority</td><td><strong>Environment variables win over the config file.</strong> Changing the env always overrides the file.</td></tr></tbody></table>
+<p>The config file must never be committed (the <code>data/</code> folder is blocked by <code>.gitignore</code>) and never shared: it contains the database password.</p>
+<h2 id="manual-install-via-env-cli">Manual install via env/CLI</h2>
+<p>For operator-managed servers:</p>
+<pre><code>export APP_PORT=8080
+export SITE_URL=https://blog.example.com
+export DB_HOST=127.0.0.1 DB_PORT=3306 DB_NAME=jugoblog
+export DB_USER=jugoblog DB_PASSWORD=&#x27;...&#x27;
+./jugoblog -migrate   # migrations only, then exit
+ADMIN_USERNAME=admin ADMIN_PASSWORD=&#x27;...&#x27; API_TOKEN=&#x27;...&#x27; ./jugoblog -seed
+./jugoblog            # run as a server</code></pre>
+<ul><li><code>-migrate</code> runs the versioned migrations, then exits.</li><li><code>-seed</code> creates the admin from <code>ADMIN_USERNAME</code>/<code>ADMIN_PASSWORD</code>, the API token from <code>API_TOKEN</code>, the generic <strong>Umum</strong> category, and the bilingual pair of first articles (&quot;Halo dari JuGoBlog&quot; and &quot;Hello from JuGoBlog&quot;). A fresh install carries no site-specific categories or pages; other categories and pages are created by the admin or arrive via the importer.</li><li>As soon as an admin user exists in the database, the application counts as installed and the wizard locks — an env-based installation will never suddenly drop into installer mode.</li><li>A complete example of the variables is in <code>.env.example</code>. The env wins over the installer&#x27;s config file, so an env-managed installation is unaffected by any config file.</li><li>For a test environment that must not be indexed by search engines, set <code>APP_ENV=staging</code> and/or <code>NOINDEX=1</code>: robots.txt, the <code>X-Robots-Tag</code> header, and the robots meta force noindex.</li></ul>
+<h2 id="docker-compose">Docker / Compose</h2>
+<p>The workflow to publish the official image to GitHub Packages (GHCR) is prepared (<code>.github/workflows/docker.yml</code>): every release will publish <strong><code>ghcr.io/junandia/jugoblog</code></strong> with a version tag (e.g. <code>1.0.1</code>), a <code>1.0</code> tag, and <code>latest</code> for stable releases; multi-arch linux/amd64 and linux/arm64. The image is not published yet, so for now build it locally from the official <code>Dockerfile</code> as shown below. The image runs non-root (uid 10001), on port 8080, with a <code>/data</code> volume, a <code>/healthz</code> healthcheck, and no credentials baked in — configuration comes from the wizard (stored in the volume) or from env vars when the container starts.</p>
+<p>The fastest path, with an existing external database:</p>
+<pre><code>docker build -t jugoblog .
+docker run -d --name jugoblog --restart unless-stopped \
+  -p 127.0.0.1:8080:8080 \
+  -v jugoblog-data:/data \
+  jugoblog</code></pre>
+<p>Then open http://localhost:8080 and finish the <code>/install/</code> wizard. Mind the database host in step 2: from inside the container, <code>127.0.0.1</code> is the container itself — use the database container/host name that the Docker network can reach.</p>
+<p>A complete compose example with a separate database in one file (the example password must be changed; keep it in a <code>.env</code> file next to the compose file, and do not commit it):</p>
+<pre><code>services:
+  app:
+    build: .
+    image: jugoblog:local
+    restart: unless-stopped
+    ports:
+      - &quot;127.0.0.1:8080:8080&quot;
+    volumes:
+      - jugoblog-data:/data
+    depends_on:
+      - db
+  db:
+    image: mariadb:11
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: jugoblog
+      MARIADB_USER: jugoblog
+      MARIADB_PASSWORD: ${DB_PASSWORD:?set it in the .env file}
+      MARIADB_RANDOM_ROOT_PASSWORD: &quot;1&quot;
+    volumes:
+      - jugoblog-db:/var/lib/mysql
+volumes:
+  jugoblog-data:
+  jugoblog-db:</code></pre>
+<p>With the compose file above, the wizard&#x27;s step 2 entries are: host <code>db</code>, port <code>3306</code>, database/user <code>jugoblog</code>, and the password from your <code>.env</code>. The database is not exposed to the internet; the application is bound to localhost and placed behind Nginx/HTTPS (next section).</p>
+<p>The <code>/data</code> volume must be persistent: that is where <code>config.env</code>, uploads, backups, and the persistent <code>/data/bin/jugoblog</code> binary from the one-click upgrade live (the image entrypoint manages it; see Updating below). Updating the image: <code>docker pull jugoblog</code>, then recreate the container; a newer image binary is installed by the entrypoint and the data in the volume is untouched.</p>
+<p>More compose + Nginx examples are in <code>deploy/</code>, for bind-mount and <code>env_file</code> patterns with a server env file outside the repo.</p>
+<h2 id="nginx-https">Nginx + HTTPS</h2>
+<p>The general pattern: Nginx reverse-proxies to the application port on localhost, with a Let&#x27;s Encrypt certificate, and the <code>X-Robots-Tag: noindex</code> header only for test environments. An example config is in <code>deploy/nginx-staging.conf</code>. Make sure the public site&#x27;s vhost carries no noindex header. If you use Cloudflare, adjust the proxy mode and origin firewall to your server&#x27;s needs.</p>
+<h2 id="security-after-install-no-folder-to-delete">Security after install: no folder to delete</h2>
+<p>Unlike WordPress/PHP, the JuGoBlog installer is embedded in the binary — <strong>there is no physical <code>install/</code> folder that needs to (or can) be deleted</strong>. As soon as installation finishes, the installer route is disabled entirely, automatically:</p>
+<ul><li><code>GET /install/</code> redirects to the homepage.</li><li><code>POST</code>/<code>PUT</code>/<code>DELETE</code> and every <code>/install/*</code> subpath are rejected with 403, except <code>GET /install/status</code>, which only reports the installed status.</li><li>Every attempt to reach the installer after installation is recorded in the server log (method, path, IP) for auditing.</li><li>The installed marker is doubled: the admin user + <code>installed_at</code> in the database settings, and the <code>data/installed.lock</code> file in the data folder.</li><li>The only way to open the wizard again is a <strong>clean reinstall</strong> from the admin System menu by a logged-in admin (automatic backup + typing <code>REINSTALL</code> to confirm + the admin password), or a manual operator reset as in the dev reset section below.</li></ul>
+<h2 id="updating">Updating</h2>
+<p>The installed version shows in the admin footer and on the <strong>System</strong> page (<code>./jugoblog -version</code> prints it too). The same page has a <strong>Check for Updates</strong> button that checks the latest release on GitHub (<code>junandia/jugoblog</code>): results are cached for 6 hours, and the button always forces a fresh check. The repo is public, so checking for updates needs no token; an optional <code>GITHUB_TOKEN</code> can be set in the server config to avoid GitHub API rate limits, and it is never shown in the admin. If no release has been published yet, the page says so honestly: the latest version cannot be confirmed yet.</p>
+<h3 id="one-click-upgrade-from-the-admin">One-click upgrade from the admin</h3>
+<p>When the update check finds a newer version, the <strong>System</strong> page shows an <strong>Upgrade to vX</strong> form (admins only): ticking the confirmation, re-entering the admin password, and passing CSRF are all required. Then, in order:</p>
+<ol><li>The official release asset is downloaded from GitHub: <code>jugoblog-linux-amd64</code> or <code>jugoblog-windows-amd64.exe</code>, matching the platform, plus <code>checksums.txt</code> from the same release. Asset URLs are validated strictly (https, host <code>github.com</code>, path <code>/junandia/jugoblog/releases/download/</code>; redirects only to <code>*.githubusercontent.com</code>). Download limit: 100 MB. Other platforms (e.g. linux/arm64, macOS) are not supported by the one-click upgrade, and the System page says so plainly — use the manual update below.</li><li>The binary&#x27;s sha256 is verified against <code>checksums.txt</code>. No asset or checksum, or a hash mismatch, means the upgrade is cancelled, the version does not change, and the failure is recorded in the audit log.</li><li>A mandatory backup: a database dump into <code>data/backups/</code> (permissions 600) and a copy of the old binary into <code>data/backups/</code>. If either fails, the upgrade is cancelled.</li><li>A <code>data/upgrade-pending.json</code> marker is written, the binary is replaced atomically (temp file in the same folder as the executable, chmod +x, fsync, rename; on Windows the running binary is first renamed to <code>.old</code>), and the application restarts itself (Unix <code>exec</code>; Windows spawns a new process).</li><li>The new binary runs migrations, then a <code>/healthz</code> self health check (60-second limit). Healthy: the marker is removed and <code>system.upgrade_success</code> is audited. Failed start/migration/health: automatic rollback to the old binary from the backup, audited as <code>system.upgrade_rollback</code>. A new binary that crashes repeatedly is also rolled back (anti-loop). Every stage is recorded in the audit log (<code>system.upgrade_started/success/failed/rollback</code>) with no secrets.</li></ol>
+<p>Requirement: <strong>the binary&#x27;s folder must be writable</strong> by the application user (in Docker the entrypoint arranges this; see below). If it is not, the upgrade form refuses with an honest message before downloading anything.</p>
+<p>In Docker, the image carries the binary at <code>/app/jugoblog</code>, but the entrypoint (<code>scripts/docker-entrypoint.sh</code>) copies it to the persistent <code>/data/bin/jugoblog</code> binary only when that does not exist yet or the image version is newer (compared via <code>-version</code>), then runs the persistent binary. A one-click upgrade replaces <code>/data/bin/jugoblog</code>, so the upgraded version survives recreating the container with an older image; conversely, deploying a newer image still wins. The entrypoint also acts as a supervisor: if the new binary exits or hangs past the watchdog limit (default 120 seconds, <code>UPGRADE_ENTRYPOINT_TIMEOUT_SECONDS</code>) while the pending marker is still present, the old binary is restored from the backup and run again — including a new binary that cannot even start. The <code>/data</code> volume must therefore be persistent and writable by uid 10001.</p>
+<p>Honest limitations:</p>
+<ul><li>Windows under a service manager (NSSM/Task Scheduler): the upgrade restart spawns a new process as a child of the old one, not as the service itself; the service manager may consider the service stopped and/or start the binary again, leaving two processes fighting over the port. For production Windows, schedule a manual service restart after upgrading, or run without a service manager. The <code>.old</code> file is cleaned up automatically on the next healthy start.</li><li>Outside Docker, a new binary that hangs without ever exiting and without answering the health check is not rolled back automatically (there is no supervisor); what is rolled back automatically is a failed start/migration/health check from a process that actually runs, repeated crashes, and every case in Docker via the entrypoint.</li><li>Rollback restores the binary, not the database. JuGoBlog migrations are additive; the pre-upgrade database backup remains in <code>data/backups/</code> if the operator needs a manual restore.</li><li><code>GITHUB_API_URL</code>/<code>GITHUB_REPO</code> can be overridden in the server config (mirror/test). When the API is overridden, the asset host may be the same as that API host — that is deliberate, for a local mock server during tests; do not override it in production except for a trusted mirror.</li></ul>
+<h3 id="manual-update-operator">Manual update (operator)</h3>
+<ol><li>Back up first (<code>scripts/backup.sh</code>; see <a href="architecture.html">Architecture</a>).</li><li>Pull the new code and build a new binary/image. In Docker, a newer image automatically replaces the persistent binary when the container starts; a persistent binary newer than the image is kept, so downgrading via an older image alone is not enough — delete <code>/data/bin/jugoblog</code> in the volume if you really want to go back to the image binary.</li><li>Restart the application. New migrations run automatically at start and are recorded in the <code>schema_migrations</code> table; old migrations are not run again.</li><li>Check <code>/healthz</code>, the homepage, and <code>/admin/login</code>.</li></ol>
+<h2 id="resetting-an-install-for-development">Resetting an install for development</h2>
+<p>Only for dev/test environments, and done deliberately:</p>
+<ol><li>Stop the application.</li><li>Delete the config file and marker: <code>rm data/config.env data/installed.lock</code> (or the <code>$JUGOBLOG_CONFIG</code> path).</li><li>Delete/empty that dev JuGoBlog database, <strong>or</strong> delete every admin user in it. As long as an admin exists, the installer stays locked even if the config is deleted — that is the safeguard working as intended.</li><li>Run the application again; the <code>/install/</code> wizard reappears.</li></ol>
+<p>Do not do this on a server whose data is in use.</p>
+<h2 id="troubleshooting">Troubleshooting</h2>
+<table><thead><tr><th>Symptom</th><th>Cause &amp; fix</th></tr></thead><tbody><tr><td>Always redirected to <code>/install/</code></td><td>No admin in the database yet, or the database config was not read. Finish the wizard, or check the env/config file.</td></tr><tr><td>Connection test: &quot;wrong user or password&quot;</td><td>The DB credentials are wrong, or the user has no rights on that database.</td></tr><tr><td>Connection test: &quot;cannot reach the server&quot;</td><td>Wrong host/port, MariaDB is down, or a firewall is in the way. In Docker, the host is the database container&#x27;s name, not 127.0.0.1.</td></tr><tr><td>Connection test: &quot;database does not exist yet&quot;</td><td>Tick &quot;Create the database if it does not exist&quot; (needs CREATE rights) or create it manually.</td></tr><tr><td>A step 1 check fails</td><td>The data/uploads folder is not writable by the application user. Fix the folder ownership (Docker: uid 10001).</td></tr><tr><td><code>/install/</code> redirects to the homepage</td><td>Already installed. That is the correct behaviour; the installer is locked.</td></tr><tr><td>The app stops with &quot;database: ...&quot; at start</td><td>The env points at an unreachable database. This is deliberate: fix the env/database; the installer is not opened for env-managed installations.</td></tr><tr><td>Forgot the admin password</td><td>There is no email reset feature yet. Reset the hash through database access as the operator, or re-seed the admin in dev.</td></tr><tr><td>Lost the API token</td><td>The token is shown only once. Create a new one with the seed CLI (<code>API_TOKEN=... ./jugoblog -seed</code>) as the server operator.</td></tr></tbody></table>
+</main>
+</div>
+<footer>JuGoBlog · MIT License · Dokumentasi offline hasil generate dari Markdown (scripts/build-docs-html.py)</footer>
+</body>
+</html>

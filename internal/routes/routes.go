@@ -31,6 +31,20 @@ func New(app *controllers.App) http.Handler {
 	mux.HandleFunc("GET /kategori/{slug}/{$}", app.Archive("kategori"))
 	mux.HandleFunc("GET /tag/{slug}/{$}", app.Archive("tag"))
 	mux.HandleFunc("GET /author/{slug}/{$}", app.Archive("author"))
+	// Bilingual: versi Inggris di prefix /en/ (subdomain en. butuh
+	// DNS/sertifikat terpisah; prefix bisa dipetakan nanti).
+	mux.HandleFunc("GET /en/{$}", app.IndexLang("en"))
+	mux.HandleFunc("GET /en", func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, "/en/", http.StatusMovedPermanently)
+	})
+	mux.HandleFunc("GET /en/feed/{$}", app.FeedLang("en"))
+	mux.HandleFunc("GET /en/cari/{$}", app.SearchLang("en"))
+	mux.HandleFunc("GET /en/cari", app.SearchLang("en"))
+	mux.HandleFunc("GET /en/category/{slug}/{$}", app.ArchiveLang("kategori", "en"))
+	mux.HandleFunc("GET /en/tag/{slug}/{$}", app.ArchiveLang("tag", "en"))
+	mux.HandleFunc("GET /en/author/{slug}/{$}", app.ArchiveLang("author", "en"))
+	mux.HandleFunc("GET /en/{slug}/{$}", app.ShowPostLang("en"))
+	mux.HandleFunc("GET /en/{slug}", app.RedirectToSlash)
 	mux.HandleFunc("POST /api/posts", app.APICreatePost)
 	mux.HandleFunc("GET /install/{$}", app.InstallForm)
 	mux.HandleFunc("GET /install", func(w http.ResponseWriter, r *http.Request) {

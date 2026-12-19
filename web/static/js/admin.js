@@ -385,6 +385,8 @@
       var csrf = document.querySelector('input[name="csrf"]');
       params.set("csrf", csrf ? csrf.value : "");
       params.set("exclude_id", seoPanel.getAttribute("data-post-id") || "0");
+      var langEl = document.getElementById("language");
+      params.set("language", langEl ? langEl.value : "id");
       params.set("category_id", val("category_id") || "0");
       var tagIDs = [];
       document.querySelectorAll('input[name="tag_ids"]:checked').forEach(function (cb) {

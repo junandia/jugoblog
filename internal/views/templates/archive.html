@@ -2,14 +2,14 @@
 <div class="layout-2col">
   <div class="main-col">
     <header class="archive-head">
-      <p class="breadcrumb"><a href="/">Beranda</a> <span aria-hidden="true">›</span> Arsip</p>
+      <p class="breadcrumb"><a href="{{.LangPrefix}}/">{{.Labels.Home}}</a> <span aria-hidden="true">›</span> {{.Labels.Archive}}</p>
       <h1>{{.ArchiveTitle}}</h1>
-      <p class="meta">{{len .Posts}} artikel</p>
+      <p class="meta">{{len .Posts}} {{.Labels.Articles}}</p>
     </header>
     {{if .Posts}}
     <div class="card-grid">{{range .Posts}}{{template "card" .}}{{end}}</div>
     {{else}}
-    <p class="empty">Belum ada artikel di arsip ini.</p>
+    <p class="empty">{{.Labels.EmptyArchive}}</p>
     {{end}}
   </div>
   {{template "sidebar" .}}
