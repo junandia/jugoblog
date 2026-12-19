@@ -35,6 +35,7 @@ footer{color:var(--muted);border-top:1px solid var(--line);padding:16px 20px;fon
 <a href="instalasi.html">Instalasi</a>
 <a href="panduan-admin.html">Panduan Admin</a>
 <a href="api.html" class="on">API</a>
+<a href="mcp.html">MCP Agent AI</a>
 <a href="migrasi-wordpress.html">Migrasi WordPress</a>
 <a href="monitoring.html">Monitoring &amp; Alert</a>
 <a href="arsitektur.html">Arsitektur</a></nav>
@@ -71,6 +72,8 @@ Content-Type: application/json</code></pre>
 <p>Batas ukuran body 2 MB. Artikel <code>scheduled</code> belum tampil publik sebelum <code>published_at</code> tercapai; <code>draft</code> tidak tampil sampai diterbitkan dari admin atau API.</p>
 <h2 id="rest-api-v1-dan-webhook">REST API v1 dan webhook</h2>
 <p>Token dibuat di admin <strong>API / Webhook</strong> dengan scope <code>posts:read</code>, <code>posts:write</code>, <code>posts:delete</code> (token tampil sekali, bisa dicabut seketika). Endpoint: <code>GET /api/v1/posts</code>, <code>GET /api/v1/posts/{slug}</code>, <code>POST /api/v1/posts</code>, <code>PUT /api/v1/posts/{id}</code>, <code>DELETE /api/v1/posts/{id}</code>, <code>GET /api/v1/categories</code>, <code>GET /api/v1/tags</code> dengan <code>Authorization: Bearer TOKEN</code>. Webhook <code>post.published</code>/<code>post.updated</code>/<code>post.deleted</code> dikirim JSON dengan header <code>X-JuGoBlog-Signature: sha256=HMAC</code> dan retry maks 5x; webhook yang dimatikan berhenti seketika termasuk antreannya. Plugin eksternal hanya lewat API/webhook berizin terbatas ini.</p>
+<h2 id="mcp-untuk-agent-ai">MCP untuk agent AI</h2>
+<p>Selain REST, JuGoBlog menyediakan server MCP (tools artikel, komentar, media, dll) lewat <code>POST /mcp</code> dan stdio <code>jugoblog mcp</code> dengan token ber-scope yang sama. Panduan lengkap: <a href="mcp.html">MCP</a>.</p>
 </main>
 </div>
 <footer>JuGoBlog · MIT License · Dokumentasi offline hasil generate dari Markdown (scripts/build-docs-html.py)</footer>

@@ -72,6 +72,11 @@ func New(app *controllers.App) http.Handler {
 	mux.HandleFunc("GET /produk/{id}/beli", app.ProductBuy)
 	mux.HandleFunc("GET /donasi", app.DonationPage)
 	mux.HandleFunc("POST /api/posts", app.APICreatePost)
+	// MCP Streamable HTTP (agent AI): POST JSON-RPC ber-Bearer token;
+	// GET/DELETE dijawab handler 405 (stateless, tanpa SSE server).
+	mux.HandleFunc("POST /mcp", app.MCPHTTP)
+	mux.HandleFunc("GET /mcp", app.MCPHTTP)
+	mux.HandleFunc("DELETE /mcp", app.MCPHTTP)
 	mux.HandleFunc("GET /install/{$}", app.InstallForm)
 	mux.HandleFunc("GET /install", func(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/install/", http.StatusMovedPermanently)

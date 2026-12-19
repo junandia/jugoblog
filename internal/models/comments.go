@@ -169,3 +169,23 @@ func (s *Store) CommentCounts(ctx context.Context) map[string]int {
 	}
 	return out
 }
+
+// GetComment satu komentar + judul/slug artikelnya (moderasi MCP/API).
+func (s *Store) GetComment(ctx context.Context, id int64) (Comment, error) {
+	if err := s.requireDB(); err != nil {
+		return Comment{}, err
+	}
+	rows, err := s.DB.QueryContext(ctx, `SELECT `+commentCols+` FROM comments c JOIN posts p ON p.id=c.post_id WHERE c.id=? LIMIT 1`, id)
+	if err != nil {
+		return Comment{}, err
+	}
+	defer rows.Close()
+	out, err := scanComments(rows)
+	if err != nil {
+		return Comment{}, err
+	}
+	if len(out) == 0 {
+		return Comment{}, ErrPostNotFound
+	}
+	return out[0], nil
+}

@@ -75,3 +75,7 @@ atau API.
 ## REST API v1 dan webhook
 
 Token dibuat di admin **API / Webhook** dengan scope `posts:read`, `posts:write`, `posts:delete` (token tampil sekali, bisa dicabut seketika). Endpoint: `GET /api/v1/posts`, `GET /api/v1/posts/{slug}`, `POST /api/v1/posts`, `PUT /api/v1/posts/{id}`, `DELETE /api/v1/posts/{id}`, `GET /api/v1/categories`, `GET /api/v1/tags` dengan `Authorization: Bearer TOKEN`. Webhook `post.published`/`post.updated`/`post.deleted` dikirim JSON dengan header `X-JuGoBlog-Signature: sha256=HMAC` dan retry maks 5x; webhook yang dimatikan berhenti seketika termasuk antreannya. Plugin eksternal hanya lewat API/webhook berizin terbatas ini.
+
+## MCP untuk agent AI
+
+Selain REST, JuGoBlog menyediakan server MCP (tools artikel, komentar, media, dll) lewat `POST /mcp` dan stdio `jugoblog mcp` dengan token ber-scope yang sama. Panduan lengkap: [MCP](mcp.md).

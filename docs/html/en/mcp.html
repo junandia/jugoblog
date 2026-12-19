@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MCP (Model Context Protocol) for AI Agents — JuGoBlog</title>
+<style>
+:root{--navy:#0b2239;--teal:#0f766e;--ink:#1f2937;--muted:#64748b;--line:#e2e8f0;--bg:#fff;--soft:#f8fafc}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:var(--ink);line-height:1.65;background:var(--bg)}
+header{background:var(--navy);color:#fff;padding:14px 20px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+header a{color:#fff;text-decoration:none;font-weight:700}
+.lang a{font-weight:400;opacity:.85}.lang a.on{font-weight:800;opacity:1;text-decoration:underline}
+.wrap{display:flex;max-width:1180px;margin:0 auto;align-items:flex-start}
+nav.side{flex:0 0 230px;padding:24px 16px;position:sticky;top:0}
+nav.side a{display:block;padding:6px 10px;border-radius:8px;color:var(--ink);text-decoration:none}
+nav.side a:hover{background:var(--soft)}nav.side a.on{background:#ccfbf1;font-weight:700}
+main{flex:1;min-width:0;padding:24px 28px 60px}
+h1,h2,h3{color:var(--navy);line-height:1.3}h1{font-size:2rem}h2{margin-top:2em;border-bottom:1px solid var(--line);padding-bottom:.3em}
+a{color:var(--teal)}code{background:var(--soft);border:1px solid var(--line);border-radius:5px;padding:.1em .35em;font-size:.92em}
+pre{background:#0f172a;color:#e2e8f0;padding:16px;border-radius:10px;overflow-x:auto}pre code{background:none;border:0;color:inherit;padding:0}
+table{border-collapse:collapse;width:100%;margin:1em 0;display:block;overflow-x:auto}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--soft)}
+blockquote{border-left:4px solid var(--teal);margin:1em 0;padding:.4em 1em;background:var(--soft);color:#334155}
+img{max-width:100%;height:auto}hr{border:0;border-top:1px solid var(--line);margin:2em 0}
+footer{color:var(--muted);border-top:1px solid var(--line);padding:16px 20px;font-size:.9rem;text-align:center}
+@media(max-width:760px){.wrap{flex-direction:column}nav.side{position:static;flex:none;width:100%;padding-bottom:0}main{padding:16px}}
+</style>
+</head>
+<body>
+<header><a href="index.html">JuGoBlog — CMS bikinan Junandia dari Golang</a>
+<span class="lang"><a href="../mcp.html">ID</a> | <a href="mcp.html" class="on">EN</a></span></header>
+<div class="wrap">
+<nav class="side"><a href="readme.html">README</a>
+<a href="index.html">Documentation</a>
+<a href="installation.html">Installation</a>
+<a href="admin-guide.html">Admin Guide</a>
+<a href="api.html">API</a>
+<a href="mcp.html" class="on">MCP AI Agents</a>
+<a href="wordpress-migration.html">WordPress Migration</a>
+<a href="monitoring.html">Monitoring &amp; Alerts</a>
+<a href="architecture.html">Architecture</a></nav>
+<main>
+<h1 id="mcp-model-context-protocol-for-ai-agents">MCP (Model Context Protocol) for AI Agents</h1>
+<p>JuGoBlog ships an official <strong>MCP</strong> server so AI agents can manage the blog: create/edit/publish/schedule posts, moderate comments, manage media, categories/tags and redirects, read analytics, and get a newsletter summary. JSON-RPC 2.0, protocol <code>2025-06-18</code> (negotiation also accepts <code>2024-11-05</code>, <code>2025-03-26</code>, <code>2025-11-25</code>).</p>
+<h2 id="tokens-scopes-rbac">Tokens, scopes, RBAC</h2>
+<p>Create a token in admin <strong>API / MCP / Webhook</strong>:</p>
+<ol><li>Pick the <strong>token owner</strong> (a JuGoBlog user). The agent follows that user&#x27;s RBAC: authors only touch their own posts/media and always stay in draft, editors manage everyone&#x27;s content plus comments/analytics, admins have full access (including redirects/newsletter).</li><li>Pick the smallest <strong>scopes</strong> needed. The token is shown once; the server stores only its SHA-256 hash and it can be revoked instantly.</li></ol>
+<table><thead><tr><th>Scope</th><th>Tools</th></tr></thead><tbody><tr><td><code>site:read</code></td><td><code>site_info</code>, resource <code>jugoblog://site</code></td></tr><tr><td><code>posts:read</code></td><td><code>posts_list</code>, <code>posts_search</code>, <code>posts_get</code>, <code>categories_list</code>, <code>tags_list</code></td></tr><tr><td><code>posts:write</code></td><td><code>posts_create</code>, <code>posts_update</code>, <code>posts_publish</code>, <code>posts_schedule</code>, <code>posts_unpublish</code></td></tr><tr><td><code>posts:delete</code></td><td><code>posts_delete</code> (destructive)</td></tr><tr><td><code>taxonomy:write</code></td><td><code>categories_create</code>, <code>tags_create</code></td></tr><tr><td><code>media:read/write/delete</code></td><td><code>media_list</code>, <code>media_upload</code>, <code>media_update_alt</code>, <code>media_delete</code></td></tr><tr><td><code>comments:read/write/delete</code></td><td><code>comments_list</code>, <code>comments_moderate</code>, <code>comments_reply</code>, <code>comments_delete</code></td></tr><tr><td><code>analytics:read</code></td><td><code>analytics_summary</code></td></tr><tr><td><code>redirects:read/write/delete</code></td><td><code>redirects_list</code>, <code>redirects_create</code>, <code>redirects_delete</code></td></tr><tr><td><code>newsletter:read</code></td><td><code>newsletter_summary</code> (masked emails)</td></tr></tbody></table>
+<p>Presets: read-only = <code>site:read, posts:read, media:read</code>; writing agent adds <code>posts:write, media:write</code>; moderator adds <code>comments:read, comments:write</code>. A read-only token cannot write regardless of the owner&#x27;s role. Post HTML is sanitized with the same allowlist as the editor (scripts/iframes/event handlers are stripped). Every <code>tools/call</code> is audit-logged (<code>mcp.&lt;tool&gt;</code>) without arguments or the token. Rate limits: 120 requests/minute and 60 writes/minute per token.</p>
+<h2 id="transport-1-streamable-http-post-mcp">Transport 1: Streamable HTTP (<code>POST /mcp</code>)</h2>
+<p>Stateless endpoint on the JuGoBlog site; Bearer token auth. <code>GET</code>/<code>DELETE</code> return 405 (no server-to-client stream).</p>
+<pre><code>curl -X POST https://blog.example.com/mcp \
+  -H &quot;Authorization: Bearer $JUGOBLOG_TOKEN&quot; \
+  -H &quot;Content-Type: application/json&quot; \
+  -H &quot;MCP-Protocol-Version: 2025-06-18&quot; \
+  -d &#x27;{&quot;jsonrpc&quot;:&quot;2.0&quot;,&quot;id&quot;:1,&quot;method&quot;:&quot;initialize&quot;,&quot;params&quot;:{&quot;protocolVersion&quot;:&quot;2025-06-18&quot;,&quot;capabilities&quot;:{},&quot;clientInfo&quot;:{&quot;name&quot;:&quot;my-agent&quot;,&quot;version&quot;:&quot;1.0&quot;}}}&#x27;</code></pre>
+<p>Generic config for MCP clients with HTTP support:</p>
+<pre><code>{
+  &quot;mcpServers&quot;: {
+    &quot;jugoblog&quot;: {
+      &quot;url&quot;: &quot;https://blog.example.com/mcp&quot;,
+      &quot;headers&quot;: { &quot;Authorization&quot;: &quot;Bearer ${JUGOBLOG_TOKEN}&quot; }
+    }
+  }
+}</code></pre>
+<h2 id="transport-2-stdio-jugoblog-mcp">Transport 2: stdio (<code>jugoblog mcp</code>)</h2>
+<p>For local MCP clients (desktop/IDE/agent CLI) that launch the server as a subprocess. Proxy mode — the local binary forwards to the site, no database access needed:</p>
+<pre><code>{
+  &quot;mcpServers&quot;: {
+    &quot;jugoblog&quot;: {
+      &quot;command&quot;: &quot;jugoblog&quot;,
+      &quot;args&quot;: [&quot;mcp&quot;],
+      &quot;env&quot;: {
+        &quot;JUGOBLOG_URL&quot;: &quot;https://blog.example.com&quot;,
+        &quot;JUGOBLOG_TOKEN&quot;: &quot;jgb_...&quot;
+      }
+    }
+  }
+}</code></pre>
+<p>Replace <code>jgb_...</code> with the admin-issued token; never commit it. Without <code>JUGOBLOG_URL</code>, <code>jugoblog mcp</code> runs directly against the database from the install config/env (same-server use), still requiring <code>JUGOBLOG_TOKEN</code> (or <code>API_TOKEN</code>). Stdout is protocol-only; logs go to stderr.</p>
+<h2 id="tools-resources-prompts">Tools, resources, prompts</h2>
+<p>Tools (27): <code>site_info</code>; posts <code>posts_list/search/get/create/update/ publish/schedule/unpublish/delete</code>; taxonomy <code>categories_list/create</code>, <code>tags_list/create</code>; media <code>media_list/upload</code> (base64 jpg/png/webp/gif up to 5 MB, WebP + thumbnail generated), <code>media_update_alt/delete</code>; comments <code>comments_list/moderate/reply/delete</code>; <code>analytics_summary</code>; <code>redirects_list/create/delete</code>; <code>newsletter_summary</code>. Delete tools carry <code>annotations.destructiveHint=true</code>; read tools <code>readOnlyHint=true</code>. Results include JSON text <code>content</code> plus <code>structuredContent</code>.</p>
+<p>Resources: <code>jugoblog://site</code>, <code>jugoblog://posts/latest</code>, <code>jugoblog://posts/{id}</code>, <code>jugoblog://comments/{status}</code>, <code>jugoblog://guide/writing</code>. Prompts: <code>tulis_artikel</code> (topik, kategori, bahasa), <code>moderasi_komentar</code>, <code>ringkasan_blog</code> (hari).</p>
+<p>Recommended writing flow: <code>site_info</code> → <code>categories_list</code> → <code>posts_create</code> with status <code>draft</code> → <code>posts_get</code> to review → <code>posts_publish</code>/<code>posts_schedule</code>. Bilingual posts: <code>language=en</code> for the English version (<code>/en/</code>), pair them with <code>translation_of_id</code>.</p>
+</main>
+</div>
+<footer>JuGoBlog · MIT License · Dokumentasi offline hasil generate dari Markdown (scripts/build-docs-html.py)</footer>
+</body>
+</html>

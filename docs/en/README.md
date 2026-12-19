@@ -11,6 +11,7 @@ one level up, in [../README.md](../README.md).
 |---|---|
 | [Installation](installation.md) | Requirements, the `/install/` wizard, manual env/CLI install, Docker, Nginx+HTTPS, updates, reset, troubleshooting |
 | [Admin Guide](admin-guide.md) | Login + 2FA, dashboard, articles/editor/SEO checker, bilingual articles, media library, redirects, monitoring, audit log, system/upgrade |
+| [MCP](mcp.md) | MCP server for AI agents: post/comment/media tools, scoped tokens + RBAC, HTTP `/mcp` + stdio `jugoblog mcp` |
 | [API](api.md) | Token-authenticated publishing endpoint, curl examples, request/response format, errors, bilingual fields |
 | [WordPress Migration](wordpress-migration.md) | The read-only importer and the URL/content parity check |
 | [Monitoring & Alerts](monitoring.md) | Internal monitoring, webhook alerts, health checks, noindex mode |

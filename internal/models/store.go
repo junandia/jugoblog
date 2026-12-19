@@ -782,12 +782,26 @@ func (s *Store) VerifyAPIToken(ctx context.Context, tokenHash string) bool {
 }
 
 func (s *Store) UpsertAPIToken(ctx context.Context, name, tokenHash string) error {
+	return s.UpsertAPITokenForUser(ctx, name, tokenHash, "", 0)
+}
+
+// UpsertAPITokenForUser seperti UpsertAPIToken + scope + pemilik
+// (token installer/seed terikat admin pertamanya untuk MCP).
+func (s *Store) UpsertAPITokenForUser(ctx context.Context, name, tokenHash, scopes string, userID int64) error {
 	if err := s.requireDB(); err != nil {
 		return err
 	}
+	var owner any
+	if userID > 0 {
+		owner = userID
+	}
+	if scopes == "" {
+		scopes = "posts:read,posts:write"
+	}
 	_, err := s.DB.ExecContext(ctx,
-		`INSERT INTO api_tokens (name, token_hash) VALUES (?,?)
-		 ON DUPLICATE KEY UPDATE name=VALUES(name), revoked_at=NULL`, name, tokenHash)
+		`INSERT INTO api_tokens (name, token_hash, scopes, user_id) VALUES (?,?,?,?)
+		 ON DUPLICATE KEY UPDATE name=VALUES(name), scopes=VALUES(scopes),
+		 user_id=VALUES(user_id), revoked_at=NULL`, name, tokenHash, scopes, owner)
 	return err
 }
 

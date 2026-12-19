@@ -194,24 +194,33 @@ type adminAPIData struct {
 	Webhooks   []models.Webhook
 	Deliveries []models.WebhookDelivery
 	NewToken   string
+	Users      []models.User
+	Scopes     []string
 }
 
 func (a *App) renderAdminAPI(w http.ResponseWriter, r *http.Request, newToken string) {
 	tokens, _ := a.Store.ListAPITokens(r.Context())
 	hooks, _ := a.Store.ListWebhooks(r.Context())
 	deliveries, _ := a.Store.ListDeliveries(r.Context())
-	p := a.page(w, r, "API & Webhook — JuGoBlog")
+	users, _ := a.Store.Users(r.Context())
+	p := a.page(w, r, "API, MCP & Webhook — JuGoBlog")
 	p.Active = "api"
-	a.render(w, "admin_api", adminAPIData{Page: p, Tokens: tokens, Webhooks: hooks, Deliveries: deliveries, NewToken: newToken}, http.StatusOK)
+	a.render(w, "admin_api", adminAPIData{Page: p, Tokens: tokens, Webhooks: hooks, Deliveries: deliveries, NewToken: newToken, Users: users, Scopes: MCPScopeOptions}, http.StatusOK)
 }
 func (a *App) AdminAPI(w http.ResponseWriter, r *http.Request) { a.renderAdminAPI(w, r, "") }
 func (a *App) AdminCreateAPIToken(w http.ResponseWriter, r *http.Request) {
 	token := "jb_" + randomHex(24)
-	scopes := strings.Join(r.Form["scopes"], ",")
+	scopes := NormalizeScopes(r.Form["scopes"])
 	if scopes == "" {
 		scopes = "posts:read"
 	}
-	id, err := a.Store.CreateAPIToken(r.Context(), strings.TrimSpace(r.FormValue("name")), TokenHash(token), scopes)
+	ownerID, _ := strconv.ParseInt(r.FormValue("user_id"), 10, 64)
+	if ownerID <= 0 {
+		if user, ok := a.currentUser(r); ok {
+			ownerID = user.ID
+		}
+	}
+	id, err := a.Store.CreateAPITokenForUser(r.Context(), strings.TrimSpace(r.FormValue("name")), TokenHash(token), scopes, ownerID)
 	if err != nil {
 		a.serverError(w, "buat token API", err)
 		return

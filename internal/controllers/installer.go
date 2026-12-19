@@ -514,7 +514,7 @@ func (a *App) installRun(w http.ResponseWriter, r *http.Request, st *wizardState
 		return
 	}
 	token := "jgb_" + randomHex(24)
-	if err := store.UpsertAPIToken(ctx, "installer-awal", TokenHash(token)); err != nil {
+	if err := store.UpsertAPITokenForUser(ctx, "installer-awal", TokenHash(token), NormalizeScopes(MCPScopeOptions), adminID); err != nil {
 		db.Close()
 		a.serverError(w, "buat token API", err)
 		return

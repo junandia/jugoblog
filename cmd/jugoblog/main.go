@@ -14,7 +14,10 @@
 package main
 
 import (
+	"bufio"
+	"bytes"
 	"context"
+	"encoding/json"
 	"flag"
 	"fmt"
 	"io"
@@ -37,6 +40,16 @@ import (
 )
 
 func main() {
+	// Subcommand MCP stdio untuk agent AI: `jugoblog mcp`.
+	// Mode proxy: JUGOBLOG_URL + JUGOBLOG_TOKEN -> POST /mcp situs.
+	// Mode langsung: config database (env/file installer) + token.
+	if len(os.Args) > 1 && os.Args[1] == "mcp" {
+		if err := runMCPStdio(); err != nil {
+			fmt.Fprintln(os.Stderr, "jugoblog mcp:", err)
+			os.Exit(1)
+		}
+		return
+	}
 	migrateOnly := flag.Bool("migrate", false, "jalankan migration lalu keluar")
 	seed := flag.Bool("seed", false, "seed admin/token/kategori Umum/artikel pertama lalu keluar")
 	showVersion := flag.Bool("version", false, "cetak versi lalu keluar")
@@ -352,7 +365,7 @@ func runSeed(ctx context.Context, store *models.Store) error {
 	}
 	log.Printf("user siap: %s (%s)", admin.DisplayName, admin.Role)
 	if token := os.Getenv("API_TOKEN"); token != "" {
-		if err := store.UpsertAPIToken(ctx, "publikasi-otomatis", controllers.TokenHash(token)); err != nil {
+		if err := store.UpsertAPITokenForUser(ctx, "publikasi-otomatis", controllers.TokenHash(token), controllers.NormalizeScopes(controllers.MCPScopeOptions), adminID); err != nil {
 			return err
 		}
 		log.Print("token API siap (hash tersimpan)")
@@ -379,4 +392,104 @@ func runSeed(ctx context.Context, store *models.Store) error {
 	}
 	log.Print("artikel pertama dwibahasa siap: /halo-dari-jugoblog/ + /en/hello-from-jugoblog/")
 	return nil
+}
+
+// runMCPStdio menjalankan server MCP transport stdio (JSON-RPC per
+// baris). Stdout khusus protokol; semua log ke stderr.
+func runMCPStdio() error {
+	token := os.Getenv("JUGOBLOG_TOKEN")
+	if token == "" {
+		token = os.Getenv("API_TOKEN")
+	}
+	if token == "" {
+		return fmt.Errorf("set JUGOBLOG_TOKEN (token API dari admin API/MCP)")
+	}
+	if siteURL := strings.TrimRight(os.Getenv("JUGOBLOG_URL"), "/"); siteURL != "" {
+		return proxyMCPStdio(siteURL, token)
+	}
+	cfg := config.Load()
+	if !cfg.DBConfigured() {
+		return fmt.Errorf("database belum terkonfigurasi: set JUGOBLOG_URL untuk mode proxy, atau config database untuk mode langsung")
+	}
+	ctx := context.Background()
+	db, err := database.Open(ctx, cfg)
+	if err != nil {
+		return err
+	}
+	defer db.Close()
+	if _, err := database.Migrate(ctx, db); err != nil {
+		return err
+	}
+	v, err := views.New()
+	if err != nil {
+		return err
+	}
+	app := controllers.NewApp(v, models.NewStore(db), cfg)
+	app.SetInstalled(true)
+	return app.ServeMCPStdio(ctx, token, os.Stdin, os.Stdout)
+}
+
+// proxyMCPStdio meneruskan pesan stdio ke endpoint Streamable HTTP
+// /mcp situs JuGoBlog (agent lokal tanpa akses database).
+func proxyMCPStdio(siteURL, token string) error {
+	endpoint := siteURL
+	if !strings.HasSuffix(endpoint, "/mcp") {
+		endpoint += "/mcp"
+	}
+	client := &http.Client{Timeout: 60 * time.Second}
+	scanner := bufio.NewScanner(os.Stdin)
+	scanner.Buffer(make([]byte, 0, 64<<10), 8<<20)
+	out := bufio.NewWriter(os.Stdout)
+	defer out.Flush()
+	for scanner.Scan() {
+		line := strings.TrimSpace(scanner.Text())
+		if line == "" {
+			continue
+		}
+		req, err := http.NewRequest(http.MethodPost, endpoint, bytes.NewReader([]byte(line)))
+		if err != nil {
+			return err
+		}
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Accept", "application/json, text/event-stream")
+		req.Header.Set("Authorization", "Bearer "+token)
+		req.Header.Set("MCP-Protocol-Version", "2025-06-18")
+		resp, err := client.Do(req)
+		if err != nil {
+			writeMCPProxyError(out, line, "gagal menghubungi "+endpoint+": "+err.Error())
+			continue
+		}
+		body, _ := io.ReadAll(io.LimitReader(resp.Body, 8<<20))
+		resp.Body.Close()
+		if resp.StatusCode == http.StatusAccepted {
+			continue // notifikasi
+		}
+		if resp.StatusCode != http.StatusOK {
+			writeMCPProxyError(out, line, fmt.Sprintf("HTTP %d dari %s: %s",
+				resp.StatusCode, endpoint, strings.TrimSpace(string(body))))
+			continue
+		}
+		_, _ = out.Write(bytes.TrimSpace(body))
+		_ = out.WriteByte('\n')
+		if err := out.Flush(); err != nil {
+			return err
+		}
+	}
+	return scanner.Err()
+}
+
+func writeMCPProxyError(out *bufio.Writer, line, msg string) {
+	var req struct {
+		ID json.RawMessage `json:"id"`
+	}
+	_ = json.Unmarshal([]byte(line), &req)
+	if len(req.ID) == 0 {
+		return
+	}
+	resp, _ := json.Marshal(map[string]any{
+		"jsonrpc": "2.0", "id": req.ID,
+		"error": map[string]any{"code": -32000, "message": msg},
+	})
+	_, _ = out.Write(append(resp, '\n'))
+	_ = out.Flush()
 }

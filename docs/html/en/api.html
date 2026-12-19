@@ -35,6 +35,7 @@ footer{color:var(--muted);border-top:1px solid var(--line);padding:16px 20px;fon
 <a href="installation.html">Installation</a>
 <a href="admin-guide.html">Admin Guide</a>
 <a href="api.html" class="on">API</a>
+<a href="mcp.html">MCP AI Agents</a>
 <a href="wordpress-migration.html">WordPress Migration</a>
 <a href="monitoring.html">Monitoring &amp; Alerts</a>
 <a href="architecture.html">Architecture</a></nav>
@@ -88,6 +89,8 @@ Content-Type: application/json</code></pre>
 <p>The body size limit is 2 MB. A <code>scheduled</code> article is not publicly visible before its <code>published_at</code> arrives; a <code>draft</code> stays hidden until it is published from the admin or the API. That applies to each language version independently — an English translation can stay in draft while its Indonesian original is already live.</p>
 <h2 id="rest-api-v1-and-webhooks">REST API v1 and webhooks</h2>
 <p>Create tokens in the admin <strong>API / Webhook</strong> page with <code>posts:read</code>, <code>posts:write</code>, <code>posts:delete</code> scopes (shown once, revocable instantly). Endpoints: <code>GET /api/v1/posts</code>, <code>GET /api/v1/posts/{slug}</code>, <code>POST /api/v1/posts</code>, <code>PUT /api/v1/posts/{id}</code>, <code>DELETE /api/v1/posts/{id}</code>, <code>GET /api/v1/categories</code>, <code>GET /api/v1/tags</code> with <code>Authorization: Bearer TOKEN</code>. <code>post.published</code>/<code>post.updated</code>/<code>post.deleted</code> webhooks are JSON with an <code>X-JuGoBlog-Signature: sha256=HMAC</code> header and up to 5 retries; disabling a webhook stops it instantly, including its queue. External plugins only use this scoped API/webhook surface.</p>
+<h2 id="mcp-for-ai-agents">MCP for AI agents</h2>
+<p>Besides REST, JuGoBlog provides an MCP server (post, comment, media tools, and more) over <code>POST /mcp</code> and stdio <code>jugoblog mcp</code> using the same scoped tokens. Full guide: <a href="mcp.html">MCP</a>.</p>
 </main>
 </div>
 <footer>JuGoBlog · MIT License · Dokumentasi offline hasil generate dari Markdown (scripts/build-docs-html.py)</footer>

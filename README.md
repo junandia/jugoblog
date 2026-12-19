@@ -124,6 +124,12 @@ bisa dimigrasi dari WordPress lewat importer bawaan.
   (zona waktu Asia/Jakarta), tanpa cron terpisah.
 - **API publikasi ber-token** — `POST /api/posts` untuk membuat artikel
   draft/scheduled/published dari pipeline otomatis; token salah ditolak.
+- **MCP untuk agent AI** — server Model Context Protocol resmi
+  (Streamable HTTP `POST /mcp` + stdio `jugoblog mcp`) dengan 27 tools:
+  artikel (buat/edit/publish/jadwal/hapus), kategori/tag, media,
+  komentar, analytics, redirect, newsletter, plus resources + prompts.
+  Token ber-scope terikat user pemilik (RBAC author/editor/admin),
+  HTML disanitasi, semua aksi diaudit. Panduan: [docs/mcp.md](docs/mcp.md).
 - **Importer WordPress** — `cmd/import-wordpress` membaca database
   WordPress secara read-only: artikel, halaman, kategori, tag, author,
   featured image + alt, dan field SEO Yoast.

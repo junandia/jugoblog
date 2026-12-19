@@ -10,9 +10,21 @@ type APIToken struct {
 	ID         int64
 	Name       string
 	Scopes     string
+	UserID     int64  // pemilik token (migration 0018); 0 = token layanan legacy
+	OwnerName  string // username pemilik untuk daftar admin; kosong bila legacy
+	OwnerRole  string
 	LastUsedAt time.Time
 	CreatedAt  time.Time
 	Revoked    bool
+}
+
+// APITokenPrincipal identitas efektif satu token API/MCP: token +
+// user pemiliknya. Token legacy tanpa pemilik berperilaku admin
+// (kompatibilitas token installer lama); token ber-pemilik mengikuti
+// RBAC user itu dan mati bila user dinonaktifkan/dihapus.
+type APITokenPrincipal struct {
+	Token APIToken
+	User  User
 }
 type Webhook struct {
 	ID        int64
@@ -52,27 +64,58 @@ func HasScope(scopes, want string) bool {
 }
 
 func (s *Store) APITokenScopes(ctx context.Context, tokenHash string) (string, bool) {
-	if s.DB == nil {
+	p, ok := s.APITokenPrincipal(ctx, tokenHash)
+	if !ok {
 		return "", false
 	}
-	var id int64
-	var scopes string
-	err := s.DB.QueryRowContext(ctx, `SELECT id,COALESCE(scopes,'posts:read,posts:write') FROM api_tokens WHERE token_hash=? AND revoked_at IS NULL`, tokenHash).Scan(&id, &scopes)
+	return p.Token.Scopes, true
+}
+
+// APITokenPrincipal memverifikasi hash token dan mengembalikan
+// identitas pemiliknya. Hash token tidak pernah dikembalikan.
+func (s *Store) APITokenPrincipal(ctx context.Context, tokenHash string) (APITokenPrincipal, bool) {
+	if s.DB == nil || tokenHash == "" {
+		return APITokenPrincipal{}, false
+	}
+	var p APITokenPrincipal
+	var userID *int64
+	err := s.DB.QueryRowContext(ctx, `SELECT id,name,COALESCE(scopes,'posts:read,posts:write'),user_id FROM api_tokens WHERE token_hash=? AND revoked_at IS NULL`, tokenHash).Scan(&p.Token.ID, &p.Token.Name, &p.Token.Scopes, &userID)
 	if err != nil {
-		return "", false
+		return APITokenPrincipal{}, false
 	}
-	_, _ = s.DB.ExecContext(ctx, `UPDATE api_tokens SET last_used_at=NOW() WHERE id=?`, id)
-	return scopes, true
+	if userID != nil && *userID > 0 {
+		u, err := s.UserByID(ctx, *userID)
+		if err != nil || !u.IsActive {
+			return APITokenPrincipal{}, false
+		}
+		u.PasswordHash = ""
+		p.User = u
+		p.Token.UserID = u.ID
+		p.Token.OwnerName = u.Username
+		p.Token.OwnerRole = NormalizeRole(u.Role)
+	} else {
+		p.User = User{Username: "api-token", DisplayName: "Token API", Role: RoleAdmin, IsActive: true}
+		p.Token.OwnerRole = RoleAdmin
+	}
+	_, _ = s.DB.ExecContext(ctx, `UPDATE api_tokens SET last_used_at=NOW() WHERE id=?`, p.Token.ID)
+	return p, true
 }
 func (s *Store) CreateAPIToken(ctx context.Context, name, tokenHash, scopes string) (int64, error) {
-	res, err := s.DB.ExecContext(ctx, `INSERT INTO api_tokens(name,token_hash,scopes) VALUES(?,?,?)`, name, tokenHash, scopes)
+	return s.CreateAPITokenForUser(ctx, name, tokenHash, scopes, 0)
+}
+func (s *Store) CreateAPITokenForUser(ctx context.Context, name, tokenHash, scopes string, userID int64) (int64, error) {
+	var owner any
+	if userID > 0 {
+		owner = userID
+	}
+	res, err := s.DB.ExecContext(ctx, `INSERT INTO api_tokens(name,token_hash,scopes,user_id) VALUES(?,?,?,?)`, name, tokenHash, scopes, owner)
 	if err != nil {
 		return 0, err
 	}
 	return res.LastInsertId()
 }
 func (s *Store) ListAPITokens(ctx context.Context) ([]APIToken, error) {
-	rows, err := s.DB.QueryContext(ctx, `SELECT id,name,COALESCE(scopes,''),last_used_at,created_at,revoked_at FROM api_tokens ORDER BY created_at DESC`)
+	rows, err := s.DB.QueryContext(ctx, `SELECT t.id,t.name,COALESCE(t.scopes,''),t.user_id,COALESCE(u.username,''),COALESCE(u.role,''),t.last_used_at,t.created_at,t.revoked_at FROM api_tokens t LEFT JOIN users u ON u.id=t.user_id ORDER BY t.created_at DESC`)
 	if err != nil {
 		return nil, err
 	}
@@ -81,8 +124,12 @@ func (s *Store) ListAPITokens(ctx context.Context) ([]APIToken, error) {
 	for rows.Next() {
 		var t APIToken
 		var last, revoked *time.Time
-		if err := rows.Scan(&t.ID, &t.Name, &t.Scopes, &last, &t.CreatedAt, &revoked); err != nil {
+		var ownerID *int64
+		if err := rows.Scan(&t.ID, &t.Name, &t.Scopes, &ownerID, &t.OwnerName, &t.OwnerRole, &last, &t.CreatedAt, &revoked); err != nil {
 			return nil, err
+		}
+		if ownerID != nil {
+			t.UserID = *ownerID
 		}
 		if last != nil {
 			t.LastUsedAt = *last

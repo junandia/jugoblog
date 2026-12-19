@@ -10,6 +10,7 @@ di kode (versi saat ini v1.0.1).
 |---|---|
 | [Instalasi](instalasi.md) | Syarat, wizard `/install/`, install manual env/CLI, Docker, Nginx+HTTPS, update, reset, troubleshooting |
 | [Panduan Admin](panduan-admin.md) | Login + 2FA, dashboard, artikel/editor/SEO checker, media library, redirect, monitoring, audit log, sistem/upgrade |
+| [MCP](mcp.md) | Server MCP untuk agent AI: tools artikel/komentar/media, token ber-scope + RBAC, HTTP `/mcp` + stdio `jugoblog mcp` |
 | [API](api.md) | Endpoint publikasi ber-token, contoh curl, format request/response, error |
 | [Migrasi WordPress](migrasi-wordpress.md) | Importer read-only dan cek paritas URL/konten |
 | [Monitoring & Alert](monitoring.md) | Monitoring internal, alert webhook, health check, mode noindex |

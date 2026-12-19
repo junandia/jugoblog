@@ -160,6 +160,13 @@ content can be migrated from WordPress with the built-in importer.
   reached (Asia/Jakarta timezone), with no separate cron.
 - **Token-authenticated publishing API** — `POST /api/posts` creates
   draft, scheduled, or published articles from an automated pipeline,
+- **MCP for AI agents** — an official Model Context Protocol server
+  (Streamable HTTP `POST /mcp` + stdio `jugoblog mcp`) with 27 tools:
+  posts (create/edit/publish/schedule/delete), categories/tags, media,
+  comments, analytics, redirects, newsletter, plus resources + prompts.
+  Scoped tokens are bound to an owner user (author/editor/admin RBAC),
+  HTML is sanitized, and every action is audit-logged.
+  Guide: [docs/en/mcp.md](docs/en/mcp.md).
   including bilingual pairs via the `language` and `translation_of_id`
   fields; a wrong token is rejected.
 - **WordPress importer** — `cmd/import-wordpress` reads a WordPress

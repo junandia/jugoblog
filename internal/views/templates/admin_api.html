@@ -1,18 +1,21 @@
 {{define "content"}}
 {{if .NewToken}}<div class="alert alert-warning">Token baru (tampil sekali, simpan sekarang): <code>{{.NewToken}}</code></div>{{end}}
-<div class="card"><div class="card-header"><h3 class="card-title">Token API v1 (per scope)</h3></div><div class="card-body">
+<div class="card"><div class="card-header"><h3 class="card-title">Token API & MCP (per scope + pemilik)</h3></div><div class="card-body">
 <form method="post" action="/admin/api/tokens" class="mb-3"><input type="hidden" name="csrf" value="{{.CSRF}}">
-<div class="form-row"><div class="form-group col-md-4"><label>Nama token</label><input name="name" required class="form-control" placeholder="aplikasi-saya"></div>
-<div class="form-group col-md-8"><label>Scope</label><br>
-<label class="mr-3"><input type="checkbox" name="scopes" value="posts:read" checked> posts:read</label>
-<label class="mr-3"><input type="checkbox" name="scopes" value="posts:write"> posts:write</label>
-<label class="mr-3"><input type="checkbox" name="scopes" value="posts:delete"> posts:delete</label></div></div>
+<div class="form-row"><div class="form-group col-md-4"><label>Nama token</label><input name="name" required class="form-control" placeholder="agent-ai-saya"></div>
+<div class="form-group col-md-4"><label>Pemilik token (RBAC agent)</label><select name="user_id" class="form-control">
+{{range .Users}}<option value="{{.ID}}">{{.DisplayName}} ({{.Username}} — {{.Role}})</option>{{end}}</select>
+<small class="text-muted">Author hanya konten sendiri + draft; editor konten semua user; admin penuh.</small></div>
+<div class="form-group col-md-4"><label>Preset cepat</label><p class="mb-0"><small>Read-only: site:read, posts:read, media:read.<br>Penulis agent: tambah posts:write, media:write.<br>Moderator: tambah comments:read/write.</small></p></div></div>
+<div class="form-group"><label>Scope</label><br>
+{{range .Scopes}}<label class="mr-3"><input type="checkbox" name="scopes" value="{{.}}"{{if eq . "posts:read"}} checked{{end}}> {{.}}</label>{{end}}</div>
 <button class="btn btn-primary">Buat token</button></form>
-<table class="table table-sm"><thead><tr><th>Nama</th><th>Scope</th><th>Terakhir dipakai</th><th>Status</th><th>Aksi</th></tr></thead><tbody>
-{{range .Tokens}}<tr><td>{{.Name}}</td><td>{{.Scopes}}</td><td>{{tanggalWaktu .LastUsedAt}}</td><td>{{if .Revoked}}dicabut{{else}}aktif{{end}}</td>
+<table class="table table-sm"><thead><tr><th>Nama</th><th>Pemilik</th><th>Scope</th><th>Terakhir dipakai</th><th>Status</th><th>Aksi</th></tr></thead><tbody>
+{{range .Tokens}}<tr><td>{{.Name}}</td><td>{{if .OwnerName}}{{.OwnerName}} ({{.OwnerRole}}){{else}}legacy admin{{end}}</td><td><small>{{.Scopes}}</small></td><td>{{tanggalWaktu .LastUsedAt}}</td><td>{{if .Revoked}}dicabut{{else}}aktif{{end}}</td>
 <td>{{if not .Revoked}}<form method="post" action="/admin/api/tokens/{{.ID}}/revoke"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="btn btn-xs btn-danger">Cabut</button></form>{{end}}</td></tr>
-{{else}}<tr><td colspan="5">Belum ada token.</td></tr>{{end}}</tbody></table>
-<p class="text-muted">Endpoint: <code>GET /api/v1/posts</code>, <code>GET /api/v1/posts/{slug}</code>, <code>POST /api/v1/posts</code>, <code>PUT /api/v1/posts/{id}</code>, <code>DELETE /api/v1/posts/{id}</code>, <code>GET /api/v1/categories</code>, <code>GET /api/v1/tags</code> dengan header <code>Authorization: Bearer TOKEN</code>.</p>
+{{else}}<tr><td colspan="6">Belum ada token.</td></tr>{{end}}</tbody></table>
+<p><strong>MCP untuk agent AI:</strong> endpoint Streamable HTTP <code>POST /mcp</code> dengan header <code>Authorization: Bearer &lt;token&gt;</code>, atau stdio lokal <code>jugoblog mcp</code> dengan env <code>JUGOBLOG_URL</code> + <code>JUGOBLOG_TOKEN</code>. Tools: artikel, kategori/tag, media, komentar, analytics, redirect, newsletter. Panduan lengkap di dokumentasi API/MCP.</p>
+<p class="text-muted">Endpoint REST: <code>GET /api/v1/posts</code>, <code>GET /api/v1/posts/{slug}</code>, <code>POST /api/v1/posts</code>, <code>PUT /api/v1/posts/{id}</code>, <code>DELETE /api/v1/posts/{id}</code>, <code>GET /api/v1/categories</code>, <code>GET /api/v1/tags</code> dengan header <code>Authorization: Bearer TOKEN</code>.</p>
 </div></div>
 
 <div class="card"><div class="card-header"><h3 class="card-title">Webhook / Plugin Eksternal</h3></div><div class="card-body">

@@ -469,6 +469,13 @@ var allowedImageTypes = map[string]string{
 
 // saveUpload memvalidasi dan menyimpan gambar ke UploadDir/yyyy/mm/.
 func (a *App) saveUpload(r *http.Request, file io.Reader, name string, size int64, alt string) (int64, string, error) {
+	user, _ := a.currentUser(r)
+	return a.saveUploadAs(r, user, file, name, size, alt)
+}
+
+// saveUploadAs sama dengan saveUpload tetapi pemilik upload eksplisit
+// (dipakai MCP: user pemilik token, bukan sesi cookie).
+func (a *App) saveUploadAs(r *http.Request, user models.User, file io.Reader, name string, size int64, alt string) (int64, string, error) {
 	const maxSize = 5 << 20
 	data, err := io.ReadAll(io.LimitReader(file, maxSize+1))
 	if err != nil {
@@ -527,7 +534,6 @@ func (a *App) saveUpload(r *http.Request, file io.Reader, name string, size int6
 			log.Printf("upload %s: tulis thumb gagal: %v", fileName, err)
 		}
 	}
-	user, _ := a.currentUser(r)
 	mediaID, err := a.Store.CreateMedia(r.Context(), models.Media{
 		FileName: fileName, FilePath: url, WebPPath: webpURL, ThumbPath: thumbURL,
 		MimeType: mime, FileSize: int64(len(data)),
