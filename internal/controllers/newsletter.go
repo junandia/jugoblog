@@ -290,6 +290,7 @@ func (a *App) StartFeatureJobs(ctx context.Context) {
 			case <-t.C:
 				if a.Installed() {
 					a.ProcessDueJobs(ctx)
+					a.ProcessDueWebhooks(ctx)
 				}
 			}
 		}

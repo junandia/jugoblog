@@ -100,6 +100,7 @@ func New() (*Views, error) {
 		"admin_newsletter":  "admin_layout",
 		"admin_sites":       "admin_layout",
 		"admin_membership":  "admin_layout",
+		"admin_api":         "admin_layout",
 		"membership":        "layout",
 	}
 	funcs := template.FuncMap{

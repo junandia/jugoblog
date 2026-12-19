@@ -453,7 +453,10 @@ func (a *App) SavePost(w http.ResponseWriter, r *http.Request) {
 		a.auditCurrent(r, "post.update", "post", savedID, post.Title,
 			"status: "+prevStatus+" -> "+post.Status+", slug: "+post.Slug)
 	}
+	post.ID = savedID
+	a.EmitWebhook(r.Context(), "post.updated", post)
 	if post.Status == "published" && prevStatus != "published" {
+		a.EmitWebhook(r.Context(), "post.published", post)
 		a.auditCurrent(r, "post.publish", "post", savedID, post.Title, "slug: "+post.Slug)
 	}
 	http.Redirect(w, r, "/admin/posts?flash=Artikel+tersimpan", http.StatusSeeOther)
@@ -576,6 +579,7 @@ func (a *App) DeletePost(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	a.InvalidatePageCache()
+	a.EmitWebhook(r.Context(), "post.deleted", existing)
 	a.auditCurrent(r, "post.delete", "post", id, existing.Title, "slug: "+existing.Slug)
 	http.Redirect(w, r, "/admin/posts?flash=Artikel+dihapus", http.StatusSeeOther)
 }

@@ -124,8 +124,11 @@ func (a *App) APICreatePost(w http.ResponseWriter, r *http.Request) {
 	a.InvalidatePageCache()
 	a.audit(r, models.User{}, "api", "post.create", "post", id, post.Title,
 		"via API token, status: "+post.Status+", slug: "+post.Slug)
+	post.ID = id
+	a.EmitWebhook(r.Context(), "post.updated", post)
 	if post.Status == "published" {
 		a.audit(r, models.User{}, "api", "post.publish", "post", id, post.Title, "via API token")
+		a.EmitWebhook(r.Context(), "post.published", post)
 	}
 	writeJSON(w, http.StatusCreated, map[string]any{
 		"id": id, "slug": post.Slug, "status": post.Status, "language": post.Lang(),

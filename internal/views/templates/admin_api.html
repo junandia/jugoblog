@@ -1,0 +1,40 @@
+{{define "content"}}
+{{if .NewToken}}<div class="alert alert-warning">Token baru (tampil sekali, simpan sekarang): <code>{{.NewToken}}</code></div>{{end}}
+<div class="card"><div class="card-header"><h3 class="card-title">Token API v1 (per scope)</h3></div><div class="card-body">
+<form method="post" action="/admin/api/tokens" class="mb-3"><input type="hidden" name="csrf" value="{{.CSRF}}">
+<div class="form-row"><div class="form-group col-md-4"><label>Nama token</label><input name="name" required class="form-control" placeholder="aplikasi-saya"></div>
+<div class="form-group col-md-8"><label>Scope</label><br>
+<label class="mr-3"><input type="checkbox" name="scopes" value="posts:read" checked> posts:read</label>
+<label class="mr-3"><input type="checkbox" name="scopes" value="posts:write"> posts:write</label>
+<label class="mr-3"><input type="checkbox" name="scopes" value="posts:delete"> posts:delete</label></div></div>
+<button class="btn btn-primary">Buat token</button></form>
+<table class="table table-sm"><thead><tr><th>Nama</th><th>Scope</th><th>Terakhir dipakai</th><th>Status</th><th>Aksi</th></tr></thead><tbody>
+{{range .Tokens}}<tr><td>{{.Name}}</td><td>{{.Scopes}}</td><td>{{tanggalWaktu .LastUsedAt}}</td><td>{{if .Revoked}}dicabut{{else}}aktif{{end}}</td>
+<td>{{if not .Revoked}}<form method="post" action="/admin/api/tokens/{{.ID}}/revoke"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="btn btn-xs btn-danger">Cabut</button></form>{{end}}</td></tr>
+{{else}}<tr><td colspan="5">Belum ada token.</td></tr>{{end}}</tbody></table>
+<p class="text-muted">Endpoint: <code>GET /api/v1/posts</code>, <code>GET /api/v1/posts/{slug}</code>, <code>POST /api/v1/posts</code>, <code>PUT /api/v1/posts/{id}</code>, <code>DELETE /api/v1/posts/{id}</code>, <code>GET /api/v1/categories</code>, <code>GET /api/v1/tags</code> dengan header <code>Authorization: Bearer TOKEN</code>.</p>
+</div></div>
+
+<div class="card"><div class="card-header"><h3 class="card-title">Webhook / Plugin Eksternal</h3></div><div class="card-body">
+<p>Plugin hanya layanan eksternal lewat webhook/API berizin terbatas — tidak ada kode sembarangan di proses utama. Webhook bisa dimatikan seketika; antrean pending ikut dibatalkan.</p>
+<form method="post" action="/admin/api/webhooks" class="mb-3"><input type="hidden" name="csrf" value="{{.CSRF}}">
+<div class="form-row"><div class="form-group col-md-3"><label>Nama</label><input name="name" required class="form-control"></div>
+<div class="form-group col-md-5"><label>URL</label><input name="url" required class="form-control" placeholder="https://..."></div>
+<div class="form-group col-md-4"><label>Secret (tanda tangan)</label><input name="secret" type="password" class="form-control"></div></div>
+<label class="mr-3"><input type="checkbox" name="events" value="post.published" checked> post.published</label>
+<label class="mr-3"><input type="checkbox" name="events" value="post.updated"> post.updated</label>
+<label class="mr-3"><input type="checkbox" name="events" value="post.deleted"> post.deleted</label>
+<label class="mr-3"><input type="checkbox" name="active" value="1" checked> Aktif</label>
+<button class="btn btn-primary">Simpan webhook</button>
+<button class="btn btn-secondary" formaction="/admin/api/webhooks/process" formmethod="post">Kirim antrean sekarang</button></form>
+<table class="table table-sm"><thead><tr><th>Nama</th><th>URL</th><th>Event</th><th>Aktif</th><th>Aksi</th></tr></thead><tbody>
+{{range .Webhooks}}<tr><td>{{.Name}}</td><td>{{.URL}}</td><td>{{.Events}}</td><td>{{.Active}}</td><td>
+<form method="post" action="/admin/api/webhooks/{{.ID}}/toggle" class="d-inline"><input type="hidden" name="csrf" value="{{$.CSRF}}">
+{{if .Active}}<button name="active" value="0" class="btn btn-xs btn-warning">Matikan</button>{{else}}<button name="active" value="1" class="btn btn-xs btn-success">Aktifkan</button>{{end}}</form>
+<form method="post" action="/admin/api/webhooks/{{.ID}}/delete" class="d-inline"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="btn btn-xs btn-danger">Hapus</button></form></td></tr>
+{{else}}<tr><td colspan="5">Belum ada webhook.</td></tr>{{end}}</tbody></table>
+<h4>Pengiriman terakhir</h4>
+<table class="table table-sm"><thead><tr><th>Event</th><th>URL</th><th>Status</th><th>Percobaan</th><th>Error</th></tr></thead><tbody>
+{{range .Deliveries}}<tr><td>{{.Event}}</td><td>{{.WebhookURL}}</td><td>{{.Status}}</td><td>{{.Attempts}}</td><td>{{.LastError}}</td></tr>{{else}}<tr><td colspan="5">Belum ada pengiriman.</td></tr>{{end}}
+</tbody></table></div></div>
+{{end}}

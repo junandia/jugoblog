@@ -69,6 +69,8 @@ Content-Type: application/json</code></pre>
 <p>Error selalu JSON <code>{&quot;error&quot;: &quot;...&quot;}</code>:</p>
 <table><thead><tr><th>Status</th><th>Arti</th></tr></thead><tbody><tr><td>401</td><td>Token kosong/salah</td></tr><tr><td>400</td><td>Body bukan JSON valid</td></tr><tr><td>422</td><td>Field wajib kosong, <code>published_at</code> tidak valid, author/kategori tidak dikenal, atau slug bentrok</td></tr></tbody></table>
 <p>Batas ukuran body 2 MB. Artikel <code>scheduled</code> belum tampil publik sebelum <code>published_at</code> tercapai; <code>draft</code> tidak tampil sampai diterbitkan dari admin atau API.</p>
+<h2 id="rest-api-v1-dan-webhook">REST API v1 dan webhook</h2>
+<p>Token dibuat di admin <strong>API / Webhook</strong> dengan scope <code>posts:read</code>, <code>posts:write</code>, <code>posts:delete</code> (token tampil sekali, bisa dicabut seketika). Endpoint: <code>GET /api/v1/posts</code>, <code>GET /api/v1/posts/{slug}</code>, <code>POST /api/v1/posts</code>, <code>PUT /api/v1/posts/{id}</code>, <code>DELETE /api/v1/posts/{id}</code>, <code>GET /api/v1/categories</code>, <code>GET /api/v1/tags</code> dengan <code>Authorization: Bearer TOKEN</code>. Webhook <code>post.published</code>/<code>post.updated</code>/<code>post.deleted</code> dikirim JSON dengan header <code>X-JuGoBlog-Signature: sha256=HMAC</code> dan retry maks 5x; webhook yang dimatikan berhenti seketika termasuk antreannya. Plugin eksternal hanya lewat API/webhook berizin terbatas ini.</p>
 </main>
 </div>
 <footer>JuGoBlog · MIT License · Dokumentasi offline hasil generate dari Markdown (scripts/build-docs-html.py)</footer>

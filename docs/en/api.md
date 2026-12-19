@@ -111,3 +111,7 @@ visible before its `published_at` arrives; a `draft` stays hidden
 until it is published from the admin or the API. That applies to each
 language version independently — an English translation can stay in
 draft while its Indonesian original is already live.
+
+## REST API v1 and webhooks
+
+Create tokens in the admin **API / Webhook** page with `posts:read`, `posts:write`, `posts:delete` scopes (shown once, revocable instantly). Endpoints: `GET /api/v1/posts`, `GET /api/v1/posts/{slug}`, `POST /api/v1/posts`, `PUT /api/v1/posts/{id}`, `DELETE /api/v1/posts/{id}`, `GET /api/v1/categories`, `GET /api/v1/tags` with `Authorization: Bearer TOKEN`. `post.published`/`post.updated`/`post.deleted` webhooks are JSON with an `X-JuGoBlog-Signature: sha256=HMAC` header and up to 5 retries; disabling a webhook stops it instantly, including its queue. External plugins only use this scoped API/webhook surface.
