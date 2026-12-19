@@ -5,6 +5,8 @@
 !.env.example
 data
 uploads
+**/data
+**/uploads
 backups
 *.md
 docs

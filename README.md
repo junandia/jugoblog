@@ -329,9 +329,11 @@ setelah mengubah docs.
 
 ## Kontribusi
 
-Branch `main` untuk rilis stabil, `dev` untuk pengembangan; fitur/fix
-masuk ke `dev`, rilis merge `dev` ke `main` lalu tag. Detail alur branch
-dan hotfix ada di [CONTRIBUTING.md](CONTRIBUTING.md).
+Branch `main` hanya untuk rilis stabil, `dev` untuk pengembangan dan
+deploy staging; semua fitur/fix commit + push ke `dev` saja, `main` hanya
+disentuh saat rilis (merge `dev` ke `main`, naikkan `VERSION`, lalu tag)
+atau hotfix darurat. Detail alur branch dan hotfix ada di
+[CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Lisensi
 

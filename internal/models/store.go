@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"html"
+	"net/url"
 	"regexp"
 	"strings"
 	"time"
@@ -335,6 +336,27 @@ func (s *Store) GetPostAdmin(ctx context.Context, id int64) (Post, error) {
 	return posts[0], nil
 }
 
+// ValidateCanonicalURL menolak skema selain http/https pada
+// canonical_url (temuan pentest L4 19 Des 2026: javascript: diterima
+// dan merambat ke og:url/JSON-LD/tombol salin; ter-escape sehingga
+// bukan XSS, tetapi metadata/share rusak dan bisa jadi vektor di
+// klien lain). Kosong dan path relatif "/..." tetap boleh.
+func ValidateCanonicalURL(v string) error {
+	v = strings.TrimSpace(v)
+	if v == "" {
+		return nil
+	}
+	if strings.HasPrefix(v, "/") && !strings.HasPrefix(v, "//") {
+		return nil
+	}
+	u, err := url.Parse(v)
+	if err != nil || u.Host == "" ||
+		(u.Scheme != "http" && u.Scheme != "https") {
+		return errors.New("canonical_url hanya boleh http/https atau path relatif")
+	}
+	return nil
+}
+
 // SavePost insert (ID=0) atau update artikel + relasi tag-nya.
 // Isi HTML selalu disanitasi allowlist di sini (temuan pentest A1
 // 19 Des 2026) supaya semua jalur tulis — editor admin, API token,
@@ -345,6 +367,10 @@ func (s *Store) SavePost(ctx context.Context, p Post) (int64, error) {
 		return 0, err
 	}
 	p.ContentHTML = htmlsanitize.Clean(p.ContentHTML)
+	if err := ValidateCanonicalURL(p.CanonicalURL); err != nil {
+		return 0, err
+	}
+	p.CanonicalURL = strings.TrimSpace(p.CanonicalURL)
 	if p.Slug == "" {
 		p.Slug = Slugify(p.Title)
 	}
