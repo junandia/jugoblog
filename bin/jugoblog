@@ -1,0 +1,192 @@
+#!/usr/bin/env php
+<?php
+declare(strict_types=1);
+
+/*
+ * Launcher Composer JuGoBlog.
+ * Paket ini kecil: saat pertama jalan ia mengunduh binary resmi JuGoBlog
+ * dari GitHub Release sesuai versi paket ini, memverifikasi sha256 dari
+ * checksums.txt release, menyimpannya di cache pengguna, lalu menjalankan
+ * binary tersebut dengan semua argumen diteruskan apa adanya.
+ */
+
+const REPO = 'junandia/jugoblog';
+const FALLBACK_VERSION = '1.0.0';
+
+function packageVersion(): string
+{
+    $env = getenv('JUGOBLOG_VERSION');
+    if (is_string($env) && $env !== '') {
+        return ltrim($env, 'v');
+    }
+    // Versi terpasang dari Composer (global require / require biasa):
+    // vendor/junandia/jugoblog/bin/jugoblog -> vendor/composer/installed.json
+    $installed = __DIR__ . '/../../../composer/installed.json';
+    if (is_file($installed)) {
+        $data = json_decode((string) file_get_contents($installed), true);
+        $packages = $data['packages'] ?? $data;
+        if (is_array($packages)) {
+            foreach ($packages as $pkg) {
+                if (($pkg['name'] ?? null) === REPO && !empty($pkg['version'])) {
+                    $version = ltrim((string) $pkg['version'], 'v');
+                    if (preg_match('/^\d+\.\d+\.\d+/', $version) === 1) {
+                        return $version;
+                    }
+                }
+            }
+        }
+    }
+    // Jalan langsung dari clone repo / hasil create-project: file VERSION.
+    $versionFile = __DIR__ . '/../VERSION';
+    if (is_file($versionFile)) {
+        $version = trim((string) file_get_contents($versionFile));
+        if (preg_match('/^\d+\.\d+\.\d+/', $version) === 1) {
+            return $version;
+        }
+    }
+    return FALLBACK_VERSION;
+}
+
+function assetName(): ?string
+{
+    $machine = strtolower(php_uname('m'));
+    $isX64 = in_array($machine, ['x86_64', 'amd64'], true);
+    if (!$isX64) {
+        return null;
+    }
+    return match (PHP_OS_FAMILY) {
+        'Linux' => 'jugoblog-linux-amd64',
+        'Windows' => 'jugoblog-windows-amd64.exe',
+        default => null,
+    };
+}
+
+function cacheDir(): string
+{
+    $env = getenv('JUGOBLOG_CACHE_DIR');
+    if (is_string($env) && $env !== '') {
+        return $env;
+    }
+    if (PHP_OS_FAMILY === 'Windows') {
+        $base = getenv('LOCALAPPDATA') ?: ((getenv('USERPROFILE') ?: '.') . '\\AppData\\Local');
+        return $base . '\\jugoblog\\cache';
+    }
+    $base = getenv('XDG_CACHE_HOME') ?: ((getenv('HOME') ?: '.') . '/.cache');
+    return $base . '/jugoblog';
+}
+
+function download(string $url, string $dest): void
+{
+    $context = stream_context_create([
+        'http' => [
+            'method' => 'GET',
+            'follow_location' => 1,
+            'max_redirects' => 10,
+            'timeout' => 120,
+            'header' => "User-Agent: jugoblog-composer\r\n",
+            'ignore_errors' => true,
+        ],
+        'ssl' => ['verify_peer' => true, 'verify_peer_name' => true],
+    ]);
+    $in = @fopen($url, 'rb', false, $context);
+    if ($in === false) {
+        throw new RuntimeException('Unduhan gagal dari ' . $url);
+    }
+    $status = 0;
+    foreach ($http_response_header ?? [] as $header) {
+        if (preg_match('#^HTTP/\S+\s+(\d+)#', $header, $m) === 1) {
+            $status = (int) $m[1];
+        }
+    }
+    if ($status !== 200) {
+        fclose($in);
+        throw new RuntimeException('Unduhan gagal: HTTP ' . $status . ' dari ' . $url);
+    }
+    $out = fopen($dest, 'wb');
+    if ($out === false) {
+        fclose($in);
+        throw new RuntimeException('Tidak bisa menulis file ' . $dest);
+    }
+    stream_copy_to_stream($in, $out);
+    fclose($in);
+    fclose($out);
+}
+
+function ensureBinary(string $asset, string $version): string
+{
+    $dir = cacheDir() . DIRECTORY_SEPARATOR . $version;
+    $binPath = $dir . DIRECTORY_SEPARATOR . $asset;
+    if (is_file($binPath)) {
+        return $binPath;
+    }
+    if (!is_dir($dir) && !mkdir($dir, 0777, true) && !is_dir($dir)) {
+        throw new RuntimeException('Tidak bisa membuat folder cache ' . $dir);
+    }
+    $base = 'https://github.com/' . REPO . '/releases/download/v' . $version . '/';
+    $tmpBin = $binPath . '.download-' . getmypid();
+    $tmpSums = $dir . DIRECTORY_SEPARATOR . 'checksums.txt.download-' . getmypid();
+    fwrite(STDERR, 'Mengunduh JuGoBlog v' . $version . ' (' . $asset . ') dari GitHub Release...' . PHP_EOL);
+    try {
+        download($base . 'checksums.txt', $tmpSums);
+        download($base . $asset, $tmpBin);
+        $expected = null;
+        foreach (preg_split('/\r?\n/', (string) file_get_contents($tmpSums)) ?: [] as $line) {
+            if (preg_match('/^([0-9a-fA-F]{64})\s+\*?(.+)$/', trim($line), $m) === 1
+                && basename(trim($m[2])) === $asset) {
+                $expected = strtolower($m[1]);
+            }
+        }
+        if ($expected === null) {
+            throw new RuntimeException('Checksum untuk ' . $asset . ' tidak ditemukan di checksums.txt release.');
+        }
+        if (!hash_equals($expected, (string) hash_file('sha256', $tmpBin))) {
+            throw new RuntimeException('Verifikasi sha256 gagal untuk ' . $asset . '. Unduhan dibatalkan demi keamanan.');
+        }
+        if (!rename($tmpBin, $binPath)) {
+            throw new RuntimeException('Tidak bisa menyimpan binary ke ' . $binPath);
+        }
+        if (PHP_OS_FAMILY !== 'Windows') {
+            chmod($binPath, 0755);
+        }
+        fwrite(STDERR, 'Terunduh dan terverifikasi: ' . $binPath . PHP_EOL);
+        return $binPath;
+    } finally {
+        foreach ([$tmpBin, $tmpSums] as $tmp) {
+            if (is_file($tmp)) {
+                unlink($tmp);
+            }
+        }
+    }
+}
+
+try {
+    $asset = assetName();
+    if ($asset === null) {
+        fwrite(STDERR, 'JuGoBlog via Composer saat ini hanya menyediakan binary Linux x64 dan Windows x64.' . PHP_EOL);
+        fwrite(STDERR, 'Platform kamu: ' . PHP_OS_FAMILY . ' ' . php_uname('m') . ' (macOS belum ada asset release).' . PHP_EOL);
+        fwrite(STDERR, 'Alternatif: build dari source di https://github.com/' . REPO . PHP_EOL);
+        exit(1);
+    }
+    $binPath = ensureBinary($asset, packageVersion());
+    $args = array_slice($argv ?? [], 1);
+    $process = proc_open(
+        array_merge([$binPath], $args),
+        [STDIN, STDOUT, STDERR],
+        $pipes
+    );
+    if (!is_resource($process)) {
+        throw new RuntimeException('Gagal menjalankan binary JuGoBlog: ' . $binPath);
+    }
+    if (function_exists('pcntl_signal') && function_exists('pcntl_async_signals')) {
+        pcntl_async_signals(true);
+        foreach ([SIGINT, SIGTERM] as $signal) {
+            pcntl_signal($signal, static function () use ($process, $signal): void {
+                proc_terminate($process, $signal);
+            });
+        }
+    }
+    exit(proc_close($process));
+} catch (Throwable $e) {
+    fwrite(STDERR, $e->getMessage() . PHP_EOL);
+    exit(1);
+}

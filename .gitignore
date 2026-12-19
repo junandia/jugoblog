@@ -19,7 +19,8 @@ id_ed25519.pub
 *.dylib
 *.test
 *.out
-/bin/
+/bin/*
+!/bin/jugoblog
 /dist/
 /tmp/
 
