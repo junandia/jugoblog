@@ -4,7 +4,7 @@
 
 JuGoBlog adalah CMS bikinan Junandia dari Golang. Dokumentasi ini
 bahasa Indonesia dan hanya menjelaskan perilaku yang benar-benar ada
-di kode (versi saat ini v1.0.1).
+di kode (versi saat ini v1.1.0).
 
 | Dokumen | Isi |
 |---|---|

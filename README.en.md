@@ -20,7 +20,7 @@ same** (`/{slug}/`), the category/tag/author structure stays the same,
 and the SEO built up over time is not lost along the way. Existing
 content can be migrated from WordPress with the built-in importer.
 
-> **Current version: v1.0.1.** Official binaries are available from
+> **Current version: v1.1.0.** Official binaries are available from
 > [GitHub Releases](https://github.com/junandia/jugoblog/releases), and
 > the official launcher packages are published on
 > [npm as `jugoblog`](https://www.npmjs.com/package/jugoblog) and
@@ -326,7 +326,7 @@ write the controller method, then register its URL in
 
 ## Version
 
-The current version is **1.0.1** (the `VERSION` file; release builds
+The current version is **1.1.0** (the `VERSION` file; release builds
 embed the version via ldflags). Release binaries are on
 [GitHub Releases](https://github.com/junandia/jugoblog/releases), and
 the launcher packages are on [npm](https://www.npmjs.com/package/jugoblog)
