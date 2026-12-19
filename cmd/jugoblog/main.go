@@ -147,6 +147,7 @@ func main() {
 	// Monitoring internal: muat base metrik per jam, flush berkala,
 	// dan ping database untuk alert (kartu #39).
 	app.StartMonitoring(ctx)
+	app.StartFeatureJobs(ctx)
 	if !installed {
 		log.Print("JuGoBlog belum terinstall — buka /install/ untuk wizard instalasi")
 	}

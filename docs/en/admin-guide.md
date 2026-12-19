@@ -366,3 +366,7 @@ Posts accept comments and one level of replies. Use **Comments** in the admin to
 ## Internal analytics and A/B tests
 
 **Analytics / A-B** shows aggregate 30-day pageviews, unique visitors, and top pages. There are no tracking cookies and raw IPs are not stored: visitors are hashed with a daily salt and bots are excluded. Title/thumbnail A/B tests split visitors 50/50 deterministically without cookies, record impressions/clicks per variant, and the winner chosen by the admin is applied as the post title.
+
+## Newsletter and scheduled sharing
+
+The footer newsletter form uses double opt-in: new subscribers stay pending until they click the email confirmation link, and can leave via the unsubscribe link. **Newsletter / Share** configures SMTP (or `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` env vars), scheduled campaigns including a latest-10-posts digest, and scheduled social shares through your own webhook (`SOCIAL_WEBHOOK_URL`, `SOCIAL_WEBHOOK_SECRET`). Without SMTP/webhook configured, sends are marked failed with a clear reason — never claimed as sent. JuGoBlog does not register provider accounts for you.

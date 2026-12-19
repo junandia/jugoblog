@@ -97,6 +97,7 @@ func New() (*Views, error) {
 		"admin_user_form":   "admin_layout",
 		"admin_comments":    "admin_layout",
 		"admin_analytics":   "admin_layout",
+		"admin_newsletter":  "admin_layout",
 	}
 	funcs := template.FuncMap{
 		// safeHTML me-render isi artikel setelah sanitasi allowlist

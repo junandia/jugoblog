@@ -15,14 +15,14 @@ type AnalyticsRow struct {
 	Uniques int64
 }
 type ABTest struct {
-	ID                                int64
-	PostID                            int64
-	PostTitle, PostSlug               string
-	Name, TitleA, TitleB              string
-	ImageA, ImageB, Status            string
-	ImpressionsA, ImpressionsB        int64
-	ClicksA, ClicksB                  int64
-	CreatedAt                         time.Time
+	ID                         int64
+	PostID                     int64
+	PostTitle, PostSlug        string
+	Name, TitleA, TitleB       string
+	ImageA, ImageB, Status     string
+	ImpressionsA, ImpressionsB int64
+	ClicksA, ClicksB           int64
+	CreatedAt                  time.Time
 }
 
 func VisitorHash(ip, ua, salt string) string {

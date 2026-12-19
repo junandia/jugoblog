@@ -321,3 +321,7 @@ Artikel menerima komentar dan balasan satu tingkat. Menu **Komentar** untuk mode
 ## Analytics internal dan A/B test
 
 Menu **Analytics / A-B** menampilkan pageview dan pengunjung unik agregat 30 hari serta halaman teratas. Tidak ada cookie tracking dan IP mentah tidak disimpan: pengunjung di-hash dengan garam harian, bot dikecualikan. A/B test judul/thumbnail membagi pengunjung 50/50 secara deterministik tanpa cookie, mencatat tampil/klik per varian, dan pemenang yang dipilih admin diterapkan sebagai judul artikel.
+
+## Newsletter dan share terjadwal
+
+Form newsletter di footer memakai double opt-in: pelanggan baru berstatus pending sampai mengklik tautan konfirmasi email, dan bisa berhenti lewat tautan unsubscribe. Menu **Newsletter / Share** mengatur SMTP (atau env `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`), campaign terjadwal termasuk ringkasan 10 artikel terbaru, dan share media sosial terjadwal lewat webhook milikmu (`SOCIAL_WEBHOOK_URL`, `SOCIAL_WEBHOOK_SECRET`). Tanpa SMTP/webhook, pengiriman berstatus failed dengan alasan jelas — tidak diklaim terkirim. JuGoBlog tidak mendaftarkan akun provider atas namamu.

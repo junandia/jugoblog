@@ -1,0 +1,44 @@
+{{define "content"}}
+<div class="card"><div class="card-header"><h3 class="card-title">Pengaturan Pengiriman</h3></div><div class="card-body">
+{{if not .HasSMTP}}<div class="alert alert-warning">SMTP belum diatur: pendaftaran tercatat pending dan campaign tidak akan terkirim sampai SMTP diisi di bawah atau lewat env SMTP_HOST/SMTP_FROM.</div>{{end}}
+{{if not .HasSocialWH}}<div class="alert alert-warning">Webhook sosial belum diatur: share terjadwal akan berstatus failed dengan alasan jelas sampai SOCIAL_WEBHOOK_URL / webhook di bawah diisi (mis. layanan otomasi milikmu).</div>{{end}}
+<form method="post" action="/admin/newsletter/settings"><input type="hidden" name="csrf" value="{{.CSRF}}">
+<div class="form-row">
+<div class="form-group col-md-3"><label>SMTP host</label><input name="smtp_host" value="{{.SMTPHost}}" class="form-control" placeholder="smtp.example.com"></div>
+<div class="form-group col-md-2"><label>Port</label><input name="smtp_port" class="form-control" placeholder="587"></div>
+<div class="form-group col-md-3"><label>SMTP user</label><input name="smtp_user" class="form-control"></div>
+<div class="form-group col-md-2"><label>SMTP password</label><input name="smtp_password" type="password" class="form-control" placeholder="kosong = tidak diubah"></div>
+<div class="form-group col-md-2"><label>Dari (from)</label><input name="smtp_from" value="{{.SMTPFrom}}" class="form-control" placeholder="blog@example.com"></div>
+<div class="form-group col-md-8"><label>Webhook share sosial</label><input name="social_webhook_url" class="form-control" placeholder="https://..."></div>
+<div class="form-group col-md-4"><label>Secret webhook</label><input name="social_webhook_secret" type="password" class="form-control" placeholder="kosong = tidak diubah"></div></div>
+<button class="btn btn-primary">Simpan</button>
+<button class="btn btn-secondary" formaction="/admin/newsletter/process" formmethod="post">Proses yang jatuh tempo sekarang</button></form>
+</div></div>
+
+<div class="card"><div class="card-header"><h3 class="card-title">Campaign / Ringkasan Terjadwal</h3></div><div class="card-body">
+<form method="post" action="/admin/newsletter/campaigns" class="mb-3"><input type="hidden" name="csrf" value="{{.CSRF}}">
+<div class="form-row"><div class="form-group col-md-5"><label>Subjek</label><input name="subject" class="form-control"></div>
+<div class="form-group col-md-3"><label>Jadwal kirim</label><input name="scheduled_at" type="datetime-local" class="form-control"></div>
+<div class="form-group col-md-4"><label><input type="checkbox" name="digest" value="1"> Isi otomatis: 10 artikel terbaru</label></div></div>
+<div class="form-group"><label>Isi</label><textarea name="body" rows="4" class="form-control"></textarea></div>
+<button class="btn btn-primary">Simpan campaign</button></form>
+<div class="table-responsive"><table class="table table-sm"><thead><tr><th>Subjek</th><th>Status</th><th>Jadwal</th><th>Penerima</th><th>Error</th></tr></thead><tbody>
+{{range .Campaigns}}<tr><td>{{.Subject}}</td><td>{{.Status}}</td><td>{{tanggalWaktu .ScheduledAt}}</td><td>{{.Recipients}}</td><td>{{.LastError}}</td></tr>{{else}}<tr><td colspan="5">Belum ada campaign.</td></tr>{{end}}
+</tbody></table></div></div></div>
+
+<div class="card"><div class="card-header"><h3 class="card-title">Share Terjadwal Media Sosial</h3></div><div class="card-body">
+<form method="post" action="/admin/newsletter/shares" class="mb-3"><input type="hidden" name="csrf" value="{{.CSRF}}">
+<div class="form-row"><div class="form-group col-md-2"><label>Platform</label><input name="platform" required class="form-control" placeholder="facebook/x/telegram"></div>
+<div class="form-group col-md-5"><label>Teks</label><input name="text" required class="form-control"></div>
+<div class="form-group col-md-3"><label>URL</label><input name="url" class="form-control"></div>
+<div class="form-group col-md-2"><label>Jadwal</label><input name="scheduled_at" type="datetime-local" class="form-control"></div></div>
+<button class="btn btn-primary">Jadwalkan share</button></form>
+<div class="table-responsive"><table class="table table-sm"><thead><tr><th>Platform</th><th>Teks</th><th>Status</th><th>Jadwal</th><th>Error</th></tr></thead><tbody>
+{{range .Shares}}<tr><td>{{.Platform}}</td><td>{{.Text}}</td><td>{{.Status}}</td><td>{{tanggalWaktu .ScheduledAt}}</td><td>{{.LastError}}</td></tr>{{else}}<tr><td colspan="5">Belum ada share terjadwal.</td></tr>{{end}}
+</tbody></table></div></div></div>
+
+<div class="card"><div class="card-header"><h3 class="card-title">Pelanggan</h3></div><div class="card-body table-responsive">
+<table class="table table-sm"><thead><tr><th>Email</th><th>Nama</th><th>Status</th><th>Sejak</th></tr></thead><tbody>
+{{range .Subscribers}}<tr><td>{{.Email}}</td><td>{{.Name}}</td><td>{{.Status}}</td><td>{{tanggalWaktu .CreatedAt}}</td></tr>{{else}}<tr><td colspan="4">Belum ada pelanggan.</td></tr>{{end}}
+</tbody></table></div></div>
+{{end}}
