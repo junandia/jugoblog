@@ -40,7 +40,9 @@ the binary.
 
 URL shapes follow WordPress exactly: `/`, `/{slug}/`,
 `/kategori/{slug}/`, `/tag/{slug}/`, `/author/{slug}/`,
-`/sitemap.xml`, `/sitemap-images.xml`, `/robots.txt`, `/ads.txt`,
+`/sitemap.xml`, `/sitemap-images.xml`, `/sitemap-news.xml`,
+`/kategori/{slug}/feed/`, `/tag/{slug}/feed/`, `/author/{slug}/feed/`,
+`/robots.txt`, `/ads.txt`,
 `/feed/`, plus `/cari/`, `/admin/` (including `/admin/profile`,
 `/admin/audit`, `/admin/login/2fa`, `/admin/media`,
 `/admin/redirects`, `/admin/monitoring`, `/admin/system`),
@@ -97,8 +99,13 @@ have images: the featured image (title/caption from the alt text) plus
 `<img>` tags in the content, absolute URLs, deduplicated, max 100
 images per article. In normal mode robots.txt announces both
 sitemaps; in noindex mode (test environment) it stays `Disallow: /`
-with no sitemap mentioned. A news sitemap and per-category RSS have
-not been built yet.
+with no sitemap mentioned. `/sitemap-news.xml` uses the Google News
+format with articles published in the last 2 days in both languages
+(`news:language` per article, max 1000 entries). Per-archive RSS lives
+at `/kategori/{slug}/feed/`, `/tag/{slug}/feed/`, and
+`/author/{slug}/feed/` (English: `/en/category/{slug}/feed/` etc.),
+the 20 latest articles in that archive's language; archive pages link
+it via `<link rel="alternate" type="application/rss+xml">`.
 
 ## Search, related articles, table of contents
 

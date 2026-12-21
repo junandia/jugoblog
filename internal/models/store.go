@@ -262,6 +262,26 @@ func (s *Store) SitemapEntries(ctx context.Context) ([]Post, error) {
 	return s.queryPosts(ctx, visibleWhere+" ORDER BY p.published_at DESC LIMIT 5000", now, now)
 }
 
+// NewsSitemapEntries artikel (type post) tampil publik yang terbit
+// sejak batas waktu (sitemap Google News: 2 hari terakhir), semua
+// bahasa, urut terbaru dulu, maks 1000 entri sesuai batas Google.
+func (s *Store) NewsSitemapEntries(ctx context.Context, since time.Time) ([]Post, error) {
+	if s.DB == nil {
+		var out []Post
+		for _, lang := range []string{"id", "en"} {
+			for _, p := range PublishedPostsLang(lang) {
+				if !p.PublishedAt.Before(since) {
+					out = append(out, p)
+				}
+			}
+		}
+		return out, nil
+	}
+	now := s.now()
+	return s.queryPosts(ctx, "p.type='post' AND p.published_at>=? AND "+visibleWhere+
+		" ORDER BY p.published_at DESC, p.id DESC LIMIT 1000", since, now, now)
+}
+
 // --- Admin / tulis (butuh DB) ---
 
 func (s *Store) requireDB() error {

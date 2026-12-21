@@ -22,6 +22,7 @@ func New(app *controllers.App) http.Handler {
 	mux.HandleFunc("GET /healthz/detail", app.HealthDetail)
 	mux.HandleFunc("GET /sitemap.xml", app.Sitemap)
 	mux.HandleFunc("GET /sitemap-images.xml", app.SitemapImages)
+	mux.HandleFunc("GET /sitemap-news.xml", app.SitemapNews)
 	mux.HandleFunc("GET /robots.txt", app.Robots)
 	mux.HandleFunc("GET /ads.txt", app.AdsTxt)
 	mux.HandleFunc("GET /feed/{$}", app.Feed)
@@ -33,6 +34,9 @@ func New(app *controllers.App) http.Handler {
 	mux.HandleFunc("GET /kategori/{slug}/{$}", app.Archive("kategori"))
 	mux.HandleFunc("GET /tag/{slug}/{$}", app.Archive("tag"))
 	mux.HandleFunc("GET /author/{slug}/{$}", app.Archive("author"))
+	mux.HandleFunc("GET /kategori/{slug}/feed/{$}", app.ArchiveFeed("kategori", "id"))
+	mux.HandleFunc("GET /tag/{slug}/feed/{$}", app.ArchiveFeed("tag", "id"))
+	mux.HandleFunc("GET /author/{slug}/feed/{$}", app.ArchiveFeed("author", "id"))
 	// Bilingual: versi Inggris di prefix /en/ (subdomain en. butuh
 	// DNS/sertifikat terpisah; prefix bisa dipetakan nanti).
 	mux.HandleFunc("GET /en/{$}", app.IndexLang("en"))
@@ -45,6 +49,9 @@ func New(app *controllers.App) http.Handler {
 	mux.HandleFunc("GET /en/category/{slug}/{$}", app.ArchiveLang("kategori", "en"))
 	mux.HandleFunc("GET /en/tag/{slug}/{$}", app.ArchiveLang("tag", "en"))
 	mux.HandleFunc("GET /en/author/{slug}/{$}", app.ArchiveLang("author", "en"))
+	mux.HandleFunc("GET /en/category/{slug}/feed/{$}", app.ArchiveFeed("kategori", "en"))
+	mux.HandleFunc("GET /en/tag/{slug}/feed/{$}", app.ArchiveFeed("tag", "en"))
+	mux.HandleFunc("GET /en/author/{slug}/feed/{$}", app.ArchiveFeed("author", "en"))
 	mux.HandleFunc("GET /en/{slug}/{$}", app.ShowPostLang("en"))
 	mux.HandleFunc("GET /en/{slug}", app.RedirectToSlash)
 	mux.HandleFunc("POST /{slug}/komentar", app.RequireCSRF(app.SubmitCommentLang("id")))

@@ -129,7 +129,11 @@ content can be migrated from WordPress with the built-in importer.
   buttons. The score is recomputed server-side through the admin
   endpoint `POST /admin/seo-check` (login + CSRF required).
 - **Sitemap, robots, ads, RSS** — `/sitemap.xml` from published
-  articles, `/robots.txt`, `/ads.txt`, and `/feed/`.
+  articles, `/sitemap-news.xml` in Google News format (articles from
+  the last 2 days, bilingual), `/robots.txt` announcing all three in
+  normal mode, `/ads.txt`, the main RSS `/feed/` + `/en/feed/`, and
+  per-archive RSS at `/kategori/{slug}/feed/`, `/tag/{slug}/feed/`,
+  `/author/{slug}/feed/` (English under `/en/category/...`).
 - **Full-text search, related articles, table of contents** — `/cari/`
   uses a MariaDB FULLTEXT index (migration 0006), ordered by relevance
   with a LIKE fallback for short words and stopwords, XSS-safe

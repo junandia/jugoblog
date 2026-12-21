@@ -95,7 +95,11 @@ bisa dimigrasi dari WordPress lewat importer bawaan.
   server-side lewat endpoint admin `POST /admin/seo-check`
   (wajib login + CSRF).
 - **Sitemap, robots, ads, RSS** — `/sitemap.xml` dari artikel published,
-  `/robots.txt`, `/ads.txt`, dan `/feed/`.
+  `/sitemap-news.xml` format Google News (artikel 2 hari terakhir,
+  dwibahasa), `/robots.txt` mengumumkan ketiganya di mode normal,
+  `/ads.txt`, RSS utama `/feed/` + `/en/feed/`, dan RSS per arsip
+  `/kategori/{slug}/feed/`, `/tag/{slug}/feed/`,
+  `/author/{slug}/feed/` (versi Inggris di `/en/category/...`).
 - **Pencarian full-text, artikel terkait, daftar isi** — `/cari/`
   memakai indeks FULLTEXT MariaDB (migration 0006) urut relevansi
   dengan fallback LIKE untuk kata pendek/stopword, snippet

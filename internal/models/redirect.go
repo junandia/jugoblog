@@ -35,7 +35,7 @@ var ErrRedirectNotFound = errors.New("redirect tidak ditemukan")
 // dijadikan sumber redirect karena akan menelan route aplikasi.
 var reservedRedirectPrefixes = []string{
 	"/admin", "/install", "/api", "/static", "/uploads",
-	"/healthz", "/sitemap.xml", "/sitemap-images.xml",
+	"/healthz", "/sitemap.xml", "/sitemap-images.xml", "/sitemap-news.xml",
 	"/robots.txt", "/ads.txt", "/feed", "/cari",
 }
 

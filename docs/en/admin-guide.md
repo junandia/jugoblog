@@ -154,8 +154,11 @@ makes the recommendations more relevant.
 
 The article form provides meta title, meta description, focus keyword,
 OG image, and canonical URL. All of them render in the article page's
-`<head>`. The sitemap (`/sitemap.xml`), robots, ads.txt, and RSS
-(`/feed/`) are generated automatically from published articles. For a
+`<head>`. The sitemap (`/sitemap.xml`), the Google News sitemap
+(`/sitemap-news.xml`, last 2 days of articles), robots, ads.txt, the
+main RSS (`/feed/`), and per-category/tag/author RSS
+(`/kategori/{slug}/feed/` etc.) are generated automatically from
+published articles — nothing extra to fill in. For a
 paired bilingual article, the `hreflang` alternates are emitted
 automatically as well — there is nothing extra to fill in.
 

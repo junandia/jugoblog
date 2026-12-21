@@ -37,7 +37,8 @@ di-vendor ke `web/static/adminlte/` dan ter-embed ke binary.
 
 Bentuk URL mengikuti WordPress persis: `/`, `/{slug}/`, `/kategori/{slug}/`,
 `/tag/{slug}/`, `/author/{slug}/`, `/sitemap.xml`, `/sitemap-images.xml`,
-`/robots.txt`,
+`/sitemap-news.xml`, `/kategori/{slug}/feed/`, `/tag/{slug}/feed/`,
+`/author/{slug}/feed/`, `/robots.txt`,
 `/ads.txt`, `/feed/`, plus `/cari/`, `/admin/` (termasuk `/admin/profile`, `/admin/audit`,
 `/admin/login/2fa`, `/admin/media`, `/admin/redirects`,
 `/admin/monitoring`, `/admin/audit`, `/admin/system`), `/api/posts`,
@@ -61,9 +62,14 @@ heading tanya + paragraf — deteksi konservatif, tidak mengarang.
 `/sitemap-images.xml` memuat artikel/halaman tampil publik yang punya
 gambar: featured image (title/caption dari alt text) plus `<img>` di
 konten, URL absolut, dedupe, maks 100 gambar per artikel. Mode normal
-robots.txt mengumumkan kedua sitemap; mode noindex (environment uji) tetap
-`Disallow: /` tanpa menyebut sitemap. Sitemap news dan RSS per
-kategori belum dikerjakan.
+robots.txt mengumumkan ketiga sitemap; mode noindex (environment uji)
+tetap `Disallow: /` tanpa menyebut sitemap. `/sitemap-news.xml` format
+Google News berisi artikel terbit 2 hari terakhir kedua bahasa
+(`news:language` per artikel, maks 1000 entri). RSS per arsip tersedia
+di `/kategori/{slug}/feed/`, `/tag/{slug}/feed/`, dan
+`/author/{slug}/feed/` (Inggris: `/en/category/{slug}/feed/` dst.),
+20 artikel terbaru bahasa arsip itu; halaman arsip menautkannya lewat
+`<link rel="alternate" type="application/rss+xml">`.
 
 ## Pencarian, artikel terkait, daftar isi
 

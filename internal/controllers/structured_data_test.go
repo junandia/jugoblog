@@ -313,6 +313,7 @@ func TestRobotsDuaSitemapDanNoIndex(t *testing.T) {
 	for _, want := range []string{
 		"Sitemap: https://contoh.test/sitemap.xml\n",
 		"Sitemap: https://contoh.test/sitemap-images.xml\n",
+		"Sitemap: https://contoh.test/sitemap-news.xml\n",
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("robots normal tidak berisi %q:\n%s", want, body)

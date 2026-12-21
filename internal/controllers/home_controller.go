@@ -137,6 +137,8 @@ type Page struct {
 	CustomHeader    template.HTML // HTML kustom setelah header (tersanitasi)
 	CustomFooter    template.HTML // HTML kustom sebelum footer (tersanitasi)
 	CustomBodyEnd   template.HTML // HTML kustom sebelum </body> (tersanitasi)
+	FeedURL         string        // RSS khusus halaman ini (arsip kategori/tag/author)
+	FeedTitle       string
 }
 
 // altURL satu tautan hreflang di head.
@@ -215,7 +217,7 @@ func (a *App) absURL(path string) string {
 var reservedSlugs = map[string]bool{
 	"kategori": true, "tag": true, "author": true, "admin": true,
 	"static": true, "uploads": true, "healthz": true, "feed": true, "api": true, "mcp": true,
-	"newsletter": true, "membership": true, "offline": true, "produk": true, "donasi": true, "sitemap.xml": true, "sitemap-images.xml": true, "robots.txt": true, "ads.txt": true,
+	"newsletter": true, "membership": true, "offline": true, "produk": true, "donasi": true, "sitemap.xml": true, "sitemap-images.xml": true, "sitemap-news.xml": true, "robots.txt": true, "ads.txt": true,
 	"wp-admin": true, "wp-login.php": true, "cari": true, "install": true, "en": true,
 }
 
@@ -468,6 +470,8 @@ func (a *App) ArchiveLang(kind, lang string) http.HandlerFunc {
 			p.MetaDescription = "Arsip " + strings.ToLower(label) + " " + title + " di " + a.Cfg.SiteTitle + "."
 		}
 		p.Canonical = a.absURL(archivePath(lang, kind, slug))
+		p.FeedURL = archiveFeedPath(lang, kind, slug)
+		p.FeedTitle = a.Cfg.SiteTitle + " — " + label + ": " + title + " RSS"
 		p.SwitchID = archivePath("id", kind, slug)
 		p.SwitchEN = archivePath("en", kind, slug)
 		p.JSONLD = a.archiveJSONLDFor(title, p.Canonical, p.MetaDescription, lang)
@@ -641,7 +645,7 @@ func (a *App) Robots(w http.ResponseWriter, r *http.Request) {
 		fmt.Fprint(w, "User-agent: *\nDisallow: /\n")
 		return
 	}
-	fmt.Fprintf(w, "User-agent: *\nAllow: /\nDisallow: /admin/\n\nSitemap: %s/sitemap.xml\nSitemap: %s/sitemap-images.xml\n", a.Cfg.SiteURL, a.Cfg.SiteURL)
+	fmt.Fprintf(w, "User-agent: *\nAllow: /\nDisallow: /admin/\n\nSitemap: %s/sitemap.xml\nSitemap: %s/sitemap-images.xml\nSitemap: %s/sitemap-news.xml\n", a.Cfg.SiteURL, a.Cfg.SiteURL, a.Cfg.SiteURL)
 }
 
 // AdsTxt isinya sama persis dengan ads.txt live junandia.my.id
@@ -662,6 +666,7 @@ type rssChannel struct {
 	Title       string    `xml:"title"`
 	Link        string    `xml:"link"`
 	Description string    `xml:"description"`
+	Language    string    `xml:"language,omitempty"`
 	Items       []rssItem `xml:"item"`
 }
 type rssFeed struct {
@@ -681,23 +686,8 @@ func (a *App) FeedLang(lang string) http.HandlerFunc {
 			a.serverError(w, "feed", err)
 			return
 		}
-		feed := rssFeed{Version: "2.0", Channel: rssChannel{
-			Title: a.Cfg.SiteTitle, Link: a.Cfg.SiteURL + langPrefix(lang) + "/",
-			Description: a.Cfg.SiteDescription,
-		}}
-		for _, p := range posts {
-			item := rssItem{
-				Title: p.Title, Link: a.absURL(p.URLPath()),
-				GUID: a.absURL(p.URLPath()), Description: p.Excerpt,
-			}
-			if !p.PublishedAt.IsZero() {
-				item.PubDate = p.PublishedAt.Format(time.RFC1123Z)
-			}
-			feed.Channel.Items = append(feed.Channel.Items, item)
-		}
-		w.Header().Set("Content-Type", "application/rss+xml; charset=utf-8")
-		fmt.Fprint(w, xml.Header)
-		_ = xml.NewEncoder(w).Encode(feed)
+		a.writeRSS(w, a.Cfg.SiteTitle, a.Cfg.SiteURL+langPrefix(lang)+"/",
+			a.Cfg.SiteDescription, lang, posts)
 	}
 }
 

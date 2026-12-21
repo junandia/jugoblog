@@ -127,8 +127,11 @@ mengisi kategori + tag yang tepat membuat rekomendasi lebih nyambung.
 
 Form artikel menyediakan meta title, meta description, frasa kunci fokus,
 OG image, dan canonical URL. Semuanya ter-render di `<head>` halaman
-artikel. Sitemap (`/sitemap.xml`), robots, ads.txt, dan RSS (`/feed/`)
-dibangkitkan otomatis dari artikel terbit.
+artikel. Sitemap (`/sitemap.xml`), sitemap Google News
+(`/sitemap-news.xml`, artikel 2 hari terakhir), robots, ads.txt, RSS
+utama (`/feed/`), dan RSS per kategori/tag/author
+(`/kategori/{slug}/feed/` dst.) dibangkitkan otomatis dari artikel
+terbit — tidak ada isian tambahan.
 
 Panel **SEO Checker** di sisi editor memberi skor 0-100 yang berubah
 live saat mengetik, mengikuti standar artikel Junandia: frasa kunci di

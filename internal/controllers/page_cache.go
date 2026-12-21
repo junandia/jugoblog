@@ -179,8 +179,11 @@ func redirectExcludedPath(path string) bool {
 			return true
 		}
 	}
+	if strings.HasSuffix(path, "/feed/") {
+		return true
+	}
 	switch path {
-	case "/healthz", "/healthz/detail", "/sitemap.xml", "/sitemap-images.xml",
+	case "/healthz", "/healthz/detail", "/sitemap.xml", "/sitemap-images.xml", "/sitemap-news.xml",
 		"/robots.txt", "/ads.txt", "/feed", "/feed/", "/cari", "/cari/":
 		return true
 	}
