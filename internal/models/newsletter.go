@@ -61,6 +61,14 @@ func (s *Store) Unsubscribe(ctx context.Context, tokenHash string) (string, erro
 	_, err = s.DB.ExecContext(ctx, `UPDATE newsletter_subscribers SET status='unsubscribed' WHERE email=?`, email)
 	return email, err
 }
+
+// RotateUnsubscribeToken mengganti hash token unsubscribe pelanggan
+// (token mentah baru dikirim di email campaign berikutnya; tautan
+// lama berhenti berlaku). Hanya hash yang disimpan.
+func (s *Store) RotateUnsubscribeToken(ctx context.Context, email, tokenHash string) error {
+	_, err := s.DB.ExecContext(ctx, `UPDATE newsletter_subscribers SET unsubscribe_token_hash=? WHERE email=?`, tokenHash, email)
+	return err
+}
 func (s *Store) ListSubscribers(ctx context.Context) ([]Subscriber, error) {
 	rows, err := s.DB.QueryContext(ctx, `SELECT id,email,name,status,created_at FROM newsletter_subscribers ORDER BY created_at DESC LIMIT 500`)
 	if err != nil {

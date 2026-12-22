@@ -92,7 +92,8 @@ func (a *App) SubscribeNewsletter(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	link := a.absURL("/newsletter/konfirmasi?token=" + confirm)
-	body := "Halo " + name + ",\n\nKlik tautan berikut untuk mengonfirmasi langganan newsletter " + a.Cfg.SiteTitle + ":\n" + link + "\n\nAbaikan email ini bila kamu tidak mendaftar.\n"
+	unsubLink := a.absURL("/newsletter/unsubscribe?token=" + unsub)
+	body := "Halo " + name + ",\n\nKlik tautan berikut untuk mengonfirmasi langganan newsletter " + a.Cfg.SiteTitle + ":\n" + link + "\n\nAbaikan email ini bila kamu tidak mendaftar, atau berhenti berlangganan sekali klik:\n" + unsubLink + "\n"
 	if err := a.sendMailSMTP(r.Context(), email, "Konfirmasi langganan "+a.Cfg.SiteTitle, body); err != nil {
 		// Double opt-in tetap tercatat pending; jujur ke pengunjung bahwa
 		// email konfirmasi belum bisa dikirim (SMTP belum diatur).
@@ -244,7 +245,15 @@ func (a *App) ProcessDueJobs(ctx context.Context) string {
 			ok := 0
 			var lastErr error
 			for _, s := range subs {
-				body := c.Body + "\n\n—\nBerhenti berlangganan: hubungi admin atau pakai tautan unsubscribe di email konfirmasi.\n"
+				// Token unsubscribe mentah tidak pernah disimpan
+				// (hanya hash), jadi tiap campaign merotasi token
+				// dan mengirim tautan sekali klik yang baru.
+				unsub := randomHex(32)
+				if err := a.Store.RotateUnsubscribeToken(ctx, s.Email, TokenHash(unsub)); err != nil {
+					lastErr = err
+					break
+				}
+				body := c.Body + "\n\n—\nBerhenti berlangganan sekali klik:\n" + a.absURL("/newsletter/unsubscribe?token="+unsub) + "\n"
 				if err := a.sendMailSMTP(ctx, s.Email, c.Subject, body); err != nil {
 					lastErr = err
 					break

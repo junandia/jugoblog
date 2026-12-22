@@ -288,6 +288,10 @@ func (a *App) IndexLang(lang string) http.HandlerFunc {
 			if err != nil || len(catPosts) == 0 {
 				continue
 			}
+			catPosts = a.filterPostsForSite(r, catPosts)
+			if len(catPosts) == 0 {
+				continue
+			}
 			if len(catPosts) > 3 {
 				catPosts = catPosts[:3]
 			}
@@ -304,10 +308,14 @@ func (a *App) latestPosts(r *http.Request, excludeSlug string, limit int) []mode
 }
 
 func (a *App) latestPostsLang(r *http.Request, excludeSlug string, limit int, lang string) []models.Post {
-	posts, err := a.Store.PublishedPostsCtxLang(r.Context(), limit+1, lang)
+	// Ambil lebih banyak lalu filter isolasi multi-site, supaya
+	// sidebar situs tambahan tidak bocor judul situs utama dan
+	// tetap terisi sampai limit dari artikel situs itu sendiri.
+	posts, err := a.Store.PublishedPostsCtxLang(r.Context(), 30, lang)
 	if err != nil {
 		return nil
 	}
+	posts = a.filterPostsForSite(r, posts)
 	var out []models.Post
 	for _, p := range posts {
 		if p.Slug != excludeSlug {
@@ -431,7 +439,7 @@ func (a *App) ShowPostLang(lang string) http.HandlerFunc {
 		related, _ := a.Store.RelatedPosts(r.Context(), post, 4)
 		comments, _ := a.Store.ApprovedComments(r.Context(), post.ID)
 		a.render(w, "post", postData{
-			Page: p, Post: post, Comments: comments, TOC: toc, Related: related,
+			Page: p, Post: post, Comments: comments, TOC: toc, Related: a.filterPostsForSite(r, related),
 			Latest: a.latestPostsLang(r, post.Slug, 5, lang),
 		}, http.StatusOK)
 	}

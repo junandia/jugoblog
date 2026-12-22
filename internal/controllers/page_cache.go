@@ -19,7 +19,12 @@ package controllers
 // header Authorization, dan respons non-200 / ber-Set-Cookie selain
 // cookie CSRF anonim (cookie itu dibuang dari respons publik yang
 // di-cache; form login/admin akan membuatnya lagi saat dibutuhkan,
-// dan token CSRF tidak pernah tampil di template publik).
+// dan token CSRF tidak pernah tampil di template publik). Request
+// ber-cookie member juga tidak di-cache: artikel premium yang dibuka
+// member aktif tidak boleh tersimpan lalu disajikan penuh ke tamu
+// (paywall bocor), dan sebaliknya member tidak boleh menerima versi
+// terpotong dari cache tamu. Kunci cache memuat host efektif agar
+// halaman satu situs multi-site tidak disajikan ke situs lain.
 
 import (
 	"bytes"
@@ -326,15 +331,17 @@ func (a *App) PublicMiddleware(next http.Handler) http.Handler {
 		}
 		// 2) Cache halaman: hanya anonim tanpa query/sesi/otorisasi.
 		_, hasSession := r.Cookie(sessionCookie)
+		_, hasMember := r.Cookie(memberCookie)
 		cacheable := cacheablePublicPath(r.URL.Path) &&
 			r.URL.RawQuery == "" &&
 			hasSession != nil &&
+			hasMember != nil &&
 			r.Header.Get("Authorization") == ""
 		if !cacheable {
 			next.ServeHTTP(w, r)
 			return
 		}
-		key := r.URL.Path
+		key := effectiveHost(r) + "|" + r.URL.Path
 		bypassRead := strings.Contains(r.Header.Get("Cache-Control"), "no-cache") ||
 			r.Header.Get("Pragma") == "no-cache"
 		if !bypassRead {

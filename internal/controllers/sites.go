@@ -11,12 +11,19 @@ import (
 
 var accentRe = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
 
-func (a *App) currentSite(r *http.Request) models.Site {
+// effectiveHost host yang menentukan situs (di belakang proxy:
+// X-Forwarded-Host pertama). Dipakai currentSite dan kunci cache
+// halaman agar cache satu situs tidak disajikan ke situs lain.
+func effectiveHost(r *http.Request) string {
 	host := r.Host
 	if fh := r.Header.Get("X-Forwarded-Host"); fh != "" {
 		host = strings.Split(fh, ",")[0]
 	}
-	site, _ := a.Store.SiteByHost(r.Context(), host)
+	return models.NormalizeHost(host)
+}
+
+func (a *App) currentSite(r *http.Request) models.Site {
+	site, _ := a.Store.SiteByHost(r.Context(), effectiveHost(r))
 	return site
 }
 
