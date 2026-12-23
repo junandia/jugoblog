@@ -26,7 +26,7 @@ internal/routes/       URL list + middleware (security headers, installer gate)
 internal/database/     MySQL connection + migration runner
 migrations/            versioned SQL migrations, embedded
 web/static/            embedded CSS/JS/AdminLTE, no CDN
-deploy/                Dockerfile, example compose + Nginx
+deploy/                example compose + Nginx (Dockerfile at root)
 scripts/               backup, restore, Docker entrypoint (persistent binary + rollback supervisor)
 docs/                  this documentation
 ```
@@ -45,8 +45,14 @@ URL shapes follow WordPress exactly: `/`, `/{slug}/`,
 `/robots.txt`, `/ads.txt`,
 `/feed/`, plus `/cari/`, `/admin/` (including `/admin/profile`,
 `/admin/audit`, `/admin/login/2fa`, `/admin/media`,
-`/admin/redirects`, `/admin/monitoring`, `/admin/system`),
-`/api/posts`, `/install/` (only before installation), and `/healthz`.
+`/admin/redirects`, `/admin/monitoring`, `/admin/system`,
+`/admin/users`, `/admin/comments`, `/admin/newsletter`,
+`/admin/membership`, `/admin/api`, `/admin/portable`,
+`/admin/products`, `/admin/customize`, `/admin/sites`), `/api/posts`,
+REST API v1 `/api/v1/...`, MCP `/mcp`, membership `/membership`,
+catalog `/produk`, donations `/donasi`, PWA `/manifest.webmanifest` +
+`/sw.js` + `/offline`, `/install/` (only before installation), and
+`/healthz`.
 
 English articles live under the `/en/` prefix (`/en/{slug}/`) while
 Indonesian articles keep the root shapes above, so existing indexed
@@ -189,7 +195,11 @@ every admin update, max 20 per article), `redirects`, `settings`,
 single-use recovery codes), `login_challenges` (hashes of 2FA-code
 pending tokens, 5 minutes, max 5 attempts), `audit_logs` (admin events
 + a username snapshot), `monitor_hourly` (hourly monitoring
-aggregates, migration 0008), and `schema_migrations`. Versioned
+aggregates, migration 0008), then migrations 0010–0018: user roles,
+comments, analytics/A-B, newsletter/sharing, themes/multi-site,
+membership, API/webhooks, products/donations, and MCP token owners.
+The complete, always-current list lives in `migrations/`;
+`schema_migrations` records what has run. Versioned
 migration files in `migrations/` run automatically at start, in order,
 once per version. The next schema change must be a new migration file,
 never an edit to an old one. Article times use the Asia/Jakarta time

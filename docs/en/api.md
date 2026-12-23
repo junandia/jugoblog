@@ -2,9 +2,11 @@
 
 # JuGoBlog Publishing API
 
-One endpoint for automated publishing pipelines (scheduled articles,
-controlled imports). There is no public read API yet; the public pages
-are HTML.
+Two token-authenticated API surfaces: the legacy publishing endpoint
+`POST /api/posts` for automated pipelines, and REST API v1
+(`/api/v1/posts`, `/api/v1/categories`, `/api/v1/tags`) for scoped
+read/write access, plus HMAC-signed outgoing webhooks. Tokens and
+webhooks are managed under admin > API / Webhook.
 
 ## Endpoint
 

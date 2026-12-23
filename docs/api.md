@@ -1,7 +1,10 @@
 # API Publikasi JuGoBlog
 
-Satu endpoint untuk pipeline publikasi otomatis (jadwal artikel, impor
-terkontrol). Belum ada API baca publik; halaman publik adalah HTML.
+Dua permukaan API ber-token: endpoint publikasi lama `POST /api/posts`
+untuk pipeline otomatis, dan REST API v1 (`/api/v1/posts`,
+`/api/v1/categories`, `/api/v1/tags`) untuk baca/tulis dengan token
+ber-scope, plus webhook keluar bertanda tangan HMAC. Token dan webhook
+dikelola di admin > API / Webhook.
 
 ## Endpoint
 

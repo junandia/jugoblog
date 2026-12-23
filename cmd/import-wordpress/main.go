@@ -252,7 +252,7 @@ func main() {
 	}
 	rows.Close()
 
-	siteURL := strings.TrimRight(envOr("WP_SITE_URL", "https://junandia.my.id"), "/")
+	siteURL := strings.TrimRight(envOr("WP_SITE_URL", "http://localhost:8080"), "/")
 	mediaCache := map[string]int64{}
 	ensureMedia := func(url, alt, mime string) int64 {
 		if url == "" {

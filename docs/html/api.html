@@ -41,7 +41,7 @@ footer{color:var(--muted);border-top:1px solid var(--line);padding:16px 20px;fon
 <a href="arsitektur.html">Arsitektur</a></nav>
 <main>
 <h1 id="api-publikasi-jugoblog">API Publikasi JuGoBlog</h1>
-<p>Satu endpoint untuk pipeline publikasi otomatis (jadwal artikel, impor terkontrol). Belum ada API baca publik; halaman publik adalah HTML.</p>
+<p>Dua permukaan API ber-token: endpoint publikasi lama <code>POST /api/posts</code> untuk pipeline otomatis, dan REST API v1 (<code>/api/v1/posts</code>, <code>/api/v1/categories</code>, <code>/api/v1/tags</code>) untuk baca/tulis dengan token ber-scope, plus webhook keluar bertanda tangan HMAC. Token dan webhook dikelola di admin &gt; API / Webhook.</p>
 <h2 id="endpoint">Endpoint</h2>
 <pre><code>POST /api/posts
 Authorization: Bearer &lt;token API&gt;

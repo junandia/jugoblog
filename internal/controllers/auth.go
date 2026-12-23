@@ -57,6 +57,17 @@ func validCSRF(r *http.Request) bool {
 // RequireCSRF menolak POST admin tanpa token CSRF yang cocok.
 func (a *App) RequireCSRF(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodPost {
+			// Batasi body SEBELUM FormValue mem-parse multipart ke
+			// disk; upload gambar/import boleh lebih besar.
+			limit := int64(1 << 20)
+			if strings.HasPrefix(r.URL.Path, "/admin/media") ||
+				strings.HasPrefix(r.URL.Path, "/admin/import") ||
+				strings.HasPrefix(r.URL.Path, "/admin/posts") {
+				limit = 25 << 20
+			}
+			r.Body = http.MaxBytesReader(w, r.Body, limit)
+		}
 		if r.Method == http.MethodPost && !validCSRF(r) {
 			http.Error(w, "token CSRF tidak valid, muat ulang halaman", http.StatusForbidden)
 			return
@@ -70,7 +81,12 @@ func (a *App) currentUser(r *http.Request) (models.User, bool) {
 	if err != nil || c.Value == "" {
 		return models.User{}, false
 	}
-	u, err := a.Store.UserBySession(r.Context(), c.Value)
+	u, err := a.Store.UserBySession(r.Context(), TokenHash(c.Value))
+	if err != nil {
+		// Sesi lama (sebelum hash) masih plaintext di DB; terima
+		// sekali lalu barisnya diganti hash oleh UserBySession.
+		u, err = a.Store.UserBySessionLegacy(r.Context(), c.Value, TokenHash(c.Value))
+	}
 	if err != nil {
 		return models.User{}, false
 	}
@@ -186,6 +202,24 @@ func (l *loginLimiter) blocked(r *http.Request, username string) bool {
 func (l *loginLimiter) recordFail(r *http.Request, username string) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	// Sapu kunci kedaluwarsa agar map tidak tumbuh tanpa batas oleh
+	// username/IP acak; batasi total kunci sebagai pengaman memori.
+	if len(l.attempts) > 4096 {
+		cutoff := l.now().Add(-15 * time.Minute)
+		for k, ts := range l.attempts {
+			alive := ts[:0]
+			for _, t := range ts {
+				if t.After(cutoff) {
+					alive = append(alive, t)
+				}
+			}
+			if len(alive) == 0 {
+				delete(l.attempts, k)
+			} else {
+				l.attempts[k] = alive
+			}
+		}
+	}
 	k := l.key(r, username)
 	l.attempts[k] = append(l.attempts[k], l.now())
 }

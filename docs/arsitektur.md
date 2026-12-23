@@ -24,7 +24,7 @@ internal/routes/       daftar URL + middleware (security header, gate installer)
 internal/database/     koneksi MySQL + migration runner
 migrations/            migration SQL berversi, ter-embed
 web/static/            CSS/JS/AdminLTE ter-embed, tanpa CDN
-deploy/                Dockerfile, contoh compose + Nginx
+deploy/                contoh compose + Nginx (Dockerfile di root)
 scripts/               backup, restore, entrypoint Docker (binary persisten + supervisor rollback)
 docs/                  dokumentasi ini
 ```
@@ -41,9 +41,14 @@ Bentuk URL mengikuti WordPress persis: `/`, `/{slug}/`, `/kategori/{slug}/`,
 `/author/{slug}/feed/`, `/robots.txt`,
 `/ads.txt`, `/feed/`, plus `/cari/`, `/admin/` (termasuk `/admin/profile`, `/admin/audit`,
 `/admin/login/2fa`, `/admin/media`, `/admin/redirects`,
-`/admin/monitoring`, `/admin/audit`, `/admin/system`), `/api/posts`,
-`/install/`
-(hanya sebelum terinstall), `/healthz`.
+`/admin/monitoring`, `/admin/system`, `/admin/users`, `/admin/comments`,
+`/admin/newsletter`, `/admin/membership`, `/admin/api`,
+`/admin/portable`, `/admin/products`, `/admin/customize`,
+`/admin/sites`), `/api/posts`, REST API v1 `/api/v1/...`, MCP `/mcp`,
+membership `/membership`, katalog `/produk`, donasi `/donasi`,
+versi Inggris berprefix `/en/`, PWA `/manifest.webmanifest` +
+`/sw.js` + `/offline`, `/install/` (hanya sebelum terinstall),
+`/healthz`.
 
 ## Structured data & sitemap gambar
 
@@ -147,8 +152,11 @@ pakai), `login_challenges` (hash token penantian kode 2FA, 5 menit, maks
 `monitor_hourly` (agregat monitoring per jam, migration 0008),
 `posts.language` + `posts.translation_group_id` (multi-bahasa,
 migration 0009; slug unik per bahasa, pasangan terjemahan berbagi
-group yang sama, artikel lama default `id`),
-`schema_migrations`.
+group yang sama, artikel lama default `id`), lalu migration
+0010–0018: role pengguna, komentar, analytics/A-B, newsletter/share,
+tema/multi-site, membership, API/webhook, produk/donasi, dan pemilik
+token MCP. Daftar lengkap dan selalu mutakhir ada di folder
+`migrations/`; `schema_migrations` mencatat yang sudah jalan.
 Migration file berversi di `migrations/` jalan otomatis saat start, urut,
 sekali saja per versi. Perubahan skema berikutnya wajib file migration
 baru, bukan mengedit file lama. Waktu artikel memakai zona Asia/Jakarta;

@@ -236,7 +236,9 @@ Token API awal ditampilkan sekali di halaman sukses installer. Token dipakai
 pipeline publikasi otomatis lewat `POST /api/posts` (lihat [API](api.md)).
 Yang tersimpan di database hanya hash SHA-256 token. Token baru dibuat
 operator server dengan `API_TOKEN=... ./jugoblog -seed`; token lama dengan
-nama yang sama tergantikan.
+nama yang sama tergantikan. Token ber-scope untuk REST API v1, MCP, dan
+webhook keluar dikelola di menu **API / Webhook** (buat, cabut, atur
+scope + pemilik); lihat [API](api.md) bagian REST API v1.
 
 ## Sistem: versi, update, refresh, reinstall
 
@@ -263,6 +265,13 @@ Menu **Sistem / Update** (hanya admin) berisi:
   Setelahnya sesi admin berakhir dan `/install/` terbuka kembali.
   Installer sendiri tidak perlu dihapus manual: ia ter-embed di binary
   dan terkunci otomatis setelah terinstall.
+
+- **Backup object storage** — status konfigurasi backup otomatis
+  terenkripsi ke S3/R2, tombol **Backup Sekarang**, dan restore
+  1 klik (ketik `RESTORE` + password admin). Env `BACKUP_S3_*` dan
+  `BACKUP_ENCRYPTION_KEY` diisi operator di server, bukan dari admin;
+  tanpa konfigurasi itu panel menampilkan status belum terkonfigurasi.
+  Detail: [Arsitektur](arsitektur.md).
 
 ## Profil & Keamanan: 2FA
 

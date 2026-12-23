@@ -28,12 +28,15 @@ func (a *App) currentMember(r *http.Request) (models.Member, bool) {
 	}
 	return a.Store.MemberBySession(r.Context(), TokenHash(c.Value))
 }
-func (a *App) setMemberSession(w http.ResponseWriter, r *http.Request, memberID int64) {
+func (a *App) setMemberSession(w http.ResponseWriter, r *http.Request, memberID int64) error {
 	token := randomHex(32)
 	expires := time.Now().Add(30 * 24 * time.Hour)
-	_ = a.Store.CreateMemberSession(r.Context(), TokenHash(token), memberID, expires)
+	if err := a.Store.CreateMemberSession(r.Context(), TokenHash(token), memberID, expires); err != nil {
+		return err
+	}
 	http.SetCookie(w, &http.Cookie{Name: memberCookie, Value: token, Path: "/", Expires: expires,
 		HttpOnly: true, SameSite: http.SameSiteLaxMode, Secure: isHTTPS(r)})
+	return nil
 }
 
 type membershipData struct {
@@ -57,6 +60,10 @@ func (a *App) MembershipPage(w http.ResponseWriter, r *http.Request) {
 
 func (a *App) MemberRegister(w http.ResponseWriter, r *http.Request) {
 	email := strings.TrimSpace(r.FormValue("email"))
+	if a.limiter.blocked(r, "member-register:"+email) {
+		http.Error(w, "terlalu banyak percobaan, coba lagi nanti", http.StatusTooManyRequests)
+		return
+	}
 	name := strings.TrimSpace(r.FormValue("name"))
 	pass := r.FormValue("password")
 	if _, err := mail.ParseAddress(email); err != nil || len(pass) < 8 {
@@ -70,19 +77,43 @@ func (a *App) MemberRegister(w http.ResponseWriter, r *http.Request) {
 	}
 	id, err := a.Store.CreateMember(r.Context(), email, name, string(hash))
 	if err != nil {
-		http.Redirect(w, r, "/membership?error="+url.QueryEscape("Email sudah terdaftar, silakan masuk"), http.StatusSeeOther)
+		a.limiter.recordFail(r, "member-register:"+email)
+		// Pesan generik: tidak membocorkan email sudah terdaftar.
+		http.Redirect(w, r, "/membership?error="+url.QueryEscape("Pendaftaran gagal, periksa data atau coba masuk"), http.StatusSeeOther)
 		return
 	}
-	a.setMemberSession(w, r, id)
+	if err := a.setMemberSession(w, r, id); err != nil {
+		a.serverError(w, "sesi member", err)
+		return
+	}
 	http.Redirect(w, r, "/membership?flash="+url.QueryEscape("Akun member dibuat, pilih paket untuk berlangganan"), http.StatusSeeOther)
 }
+
+// dummyBcryptHash menyamakan waktu respons login member untuk email
+// tidak terdaftar (anti enumerasi lewat timing).
+var dummyBcryptHash, _ = bcrypt.GenerateFromPassword([]byte("jugoblog-dummy"), bcrypt.DefaultCost)
+
 func (a *App) MemberLogin(w http.ResponseWriter, r *http.Request) {
-	m, err := a.Store.MemberByEmail(r.Context(), strings.TrimSpace(r.FormValue("email")))
-	if err != nil || bcrypt.CompareHashAndPassword([]byte(m.PasswordHash), []byte(r.FormValue("password"))) != nil {
+	email := strings.TrimSpace(r.FormValue("email"))
+	if a.limiter.blocked(r, "member:"+email) {
+		http.Error(w, "terlalu banyak percobaan login, coba lagi nanti", http.StatusTooManyRequests)
+		return
+	}
+	m, err := a.Store.MemberByEmail(r.Context(), email)
+	hash := m.PasswordHash
+	if err != nil || hash == "" {
+		hash = string(dummyBcryptHash)
+	}
+	if bcrypt.CompareHashAndPassword([]byte(hash), []byte(r.FormValue("password"))) != nil || err != nil {
+		a.limiter.recordFail(r, "member:"+email)
 		http.Redirect(w, r, "/membership?error="+url.QueryEscape("Email atau password salah"), http.StatusSeeOther)
 		return
 	}
-	a.setMemberSession(w, r, m.ID)
+	a.limiter.reset(r, "member:"+email)
+	if err := a.setMemberSession(w, r, m.ID); err != nil {
+		a.serverError(w, "sesi member", err)
+		return
+	}
 	http.Redirect(w, r, "/membership?flash="+url.QueryEscape("Berhasil masuk"), http.StatusSeeOther)
 }
 func (a *App) MemberLogout(w http.ResponseWriter, r *http.Request) {
@@ -122,7 +153,10 @@ func (a *App) MemberCheckout(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if amount == 0 {
-		_ = a.Store.MarkOrderPaid(r.Context(), orderID)
+		if err := a.Store.MarkOrderPaid(r.Context(), orderID); err != nil {
+			a.serverError(w, "aktifkan membership gratis", err)
+			return
+		}
 		http.Redirect(w, r, "/membership?flash="+url.QueryEscape("Membership aktif"), http.StatusSeeOther)
 		return
 	}

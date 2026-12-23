@@ -271,7 +271,9 @@ The token is used by the automated publishing pipeline through
 `POST /api/posts` (see the [API](api.md)). Only the token's SHA-256
 hash is stored in the database. A new token is created by the server
 operator with `API_TOKEN=... ./jugoblog -seed`; an old token with the
-same name is replaced.
+same name is replaced. Scoped tokens for REST API v1, MCP, and outgoing
+webhooks are managed under **API / Webhook** (create, revoke, scopes +
+owner); see the [API](api.md) REST API v1 section.
 
 ## System: version, updates, refresh, reinstall
 
@@ -302,6 +304,13 @@ The **System / Update** menu (admins only) contains:
   admin session ends and `/install/` opens again. The installer itself
   never needs deleting by hand: it is embedded in the binary and locks
   automatically once installed.
+
+- **Object-storage backup** — configuration status for automatic
+  encrypted backups to S3/R2, a **Back Up Now** button, and one-click
+  restore (type `RESTORE` + admin password). The `BACKUP_S3_*` and
+  `BACKUP_ENCRYPTION_KEY` env values are set by the operator on the
+  server, not from admin; without them the panel honestly shows
+  "not configured". Details: [Architecture](architecture.md).
 
 ## Profile & Security: 2FA
 

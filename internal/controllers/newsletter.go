@@ -8,6 +8,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"html"
 	"log"
 	"net/http"
 	"net/mail"
@@ -80,6 +81,11 @@ func (a *App) postWebhook(ctx context.Context, rawURL, secret string, payload an
 
 func (a *App) SubscribeNewsletter(w http.ResponseWriter, r *http.Request) {
 	email := strings.TrimSpace(r.FormValue("email"))
+	if a.limiter.blocked(r, "newsletter:"+email) {
+		http.Error(w, "terlalu banyak percobaan, coba lagi nanti", http.StatusTooManyRequests)
+		return
+	}
+	a.limiter.recordFail(r, "newsletter:"+email)
 	name := strings.TrimSpace(r.FormValue("name"))
 	if _, err := mail.ParseAddress(email); err != nil {
 		http.Redirect(w, r, "/?error="+url.QueryEscape("Email newsletter tidak valid"), http.StatusSeeOther)
@@ -112,7 +118,7 @@ func (a *App) ConfirmNewsletter(w http.ResponseWriter, r *http.Request) {
 		fmt.Fprint(w, "<p>Tautan konfirmasi tidak valid atau sudah dipakai.</p><p><a href=\"/\">Kembali</a></p>")
 		return
 	}
-	fmt.Fprintf(w, "<p>Langganan %s terkonfirmasi. Terima kasih!</p><p><a href=\"/\">Kembali</a></p>", email)
+	fmt.Fprintf(w, "<p>Langganan %s terkonfirmasi. Terima kasih!</p><p><a href=\"/\">Kembali</a></p>", html.EscapeString(email))
 }
 func (a *App) UnsubscribeNewsletter(w http.ResponseWriter, r *http.Request) {
 	email, err := a.Store.Unsubscribe(r.Context(), TokenHash(r.URL.Query().Get("token")))
@@ -122,7 +128,7 @@ func (a *App) UnsubscribeNewsletter(w http.ResponseWriter, r *http.Request) {
 		fmt.Fprint(w, "<p>Tautan berhenti berlangganan tidak valid.</p><p><a href=\"/\">Kembali</a></p>")
 		return
 	}
-	fmt.Fprintf(w, "<p>%s sudah berhenti berlangganan.</p><p><a href=\"/\">Kembali</a></p>", email)
+	fmt.Fprintf(w, "<p>%s sudah berhenti berlangganan.</p><p><a href=\"/\">Kembali</a></p>", html.EscapeString(email))
 }
 
 type adminNewsletterData struct {

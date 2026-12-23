@@ -6,7 +6,7 @@
 
 **JuGoBlog — a CMS built by Junandia in Go, made for [junandia.my.id](https://junandia.my.id).**
 
-![Go 1.23](https://img.shields.io/badge/Go-1.23-00ADD8?logo=go&logoColor=white)
+![Go 1.26](https://img.shields.io/badge/Go-1.26-00ADD8?logo=go&logoColor=white)
 ![MariaDB](https://img.shields.io/badge/MariaDB-11-003545?logo=mariadb&logoColor=white)
 [![Release](https://img.shields.io/github/v/release/junandia/jugoblog?logo=github&label=release)](https://github.com/junandia/jugoblog/releases)
 [![npm](https://img.shields.io/npm/v/jugoblog?logo=npm&label=npm)](https://www.npmjs.com/package/jugoblog)
@@ -131,7 +131,7 @@ content can be migrated from WordPress with the built-in importer.
 - **Sitemap, robots, ads, RSS** — `/sitemap.xml` from published
   articles, `/sitemap-news.xml` in Google News format (articles from
   the last 2 days, bilingual), `/robots.txt` announcing all three in
-  normal mode, `/ads.txt`, the main RSS `/feed/` + `/en/feed/`, and
+  normal mode, `/ads.txt` (content from the `ADS_TXT` env/setting, empty = 404), the main RSS `/feed/` + `/en/feed/`, and
   per-archive RSS at `/kategori/{slug}/feed/`, `/tag/{slug}/feed/`,
   `/author/{slug}/feed/` (English under `/en/category/...`).
 - **Full-text search, related articles, table of contents** — `/cari/`
@@ -164,6 +164,10 @@ content can be migrated from WordPress with the built-in importer.
   reached (Asia/Jakarta timezone), with no separate cron.
 - **Token-authenticated publishing API** — `POST /api/posts` creates
   draft, scheduled, or published articles from an automated pipeline,
+  including bilingual pairs via the `language` and `translation_of_id`
+  fields; a wrong token is rejected. A scoped REST API v1
+  (`/api/v1/posts`, categories, tags) plus HMAC-signed webhooks are
+  managed under admin > API / Webhook.
 - **MCP for AI agents** — an official Model Context Protocol server
   (Streamable HTTP `POST /mcp` + stdio `jugoblog mcp`) with 27 tools:
   posts (create/edit/publish/schedule/delete), categories/tags, media,
@@ -171,8 +175,6 @@ content can be migrated from WordPress with the built-in importer.
   Scoped tokens are bound to an owner user (author/editor/admin RBAC),
   HTML is sanitized, and every action is audit-logged.
   Guide: [docs/en/mcp.md](docs/en/mcp.md).
-  including bilingual pairs via the `language` and `translation_of_id`
-  fields; a wrong token is rejected.
 - **WordPress importer** — `cmd/import-wordpress` reads a WordPress
   database read-only: articles, pages, categories, tags, authors,
   featured images + alt text, and Yoast SEO fields.
@@ -180,10 +182,27 @@ content can be migrated from WordPress with the built-in importer.
   old URLs against the JuGoBlog installation, including 301 redirects
   for URLs that changed.
 - **Backup & restore** — scripts in `scripts/` dump the database and
-  uploads, and restore them into a clean environment.
+  uploads, and restore them into a clean environment, plus automatic
+  daily AES-256-GCM-encrypted backups to S3-compatible object storage
+  (retention + one-click restore under admin > System).
 - **Monitoring & alerts** — an admin Monitoring page (database status,
   error rate, latency), webhook alerts, and `/healthz` for external
   monitors.
+- **Comments, analytics, newsletter** — comments + replies with
+  moderation and anti-spam, aggregate analytics without cookies or
+  raw IPs + title/thumbnail A/B tests, and a double opt-in newsletter
+  with scheduled campaigns and webhook-based scheduled sharing.
+- **Membership, products, donations** — free-paragraph paywall, plans
+  + coupons, checkout with an HMAC payment webhook; a product catalog
+  at `/produk` and a donation page at `/donasi` (link/QRIS from admin).
+- **Themes, multi-site, CSS & HTML editor** — news/minimal/dark/
+  magazine themes + accent color, per-host multi-site, and a sanitized
+  custom CSS/HTML editor like the WordPress Customizer.
+- **Users & Roles (RBAC)** — admin/editor/author enforced server-side;
+  authors only touch their own posts/media and always save drafts.
+- **Portable import/export + PWA** — secret-free JSON export (all
+  posts), slug+language upsert import, manifest + service worker +
+  offline page.
 - **Docker** — the official `Dockerfile` for building the image
   locally (the workflow to publish `ghcr.io/junandia/jugoblog` to
   GitHub Packages is prepared; the image will appear after the first
@@ -265,7 +284,7 @@ example is in
 
 ### From source
 
-You need Go 1.23 or newer.
+You need Go 1.26 or newer.
 
 ```bash
 go run ./cmd/jugoblog
@@ -294,10 +313,10 @@ WordPress importer: `cmd/import-wordpress` (read-only against
 WordPress). Parity check: `cmd/parity-check`.
 
 Standard, well-maintained dependencies, pinned to versions compatible
-with Go 1.23: `github.com/go-sql-driver/mysql` (MySQL driver),
+with Go 1.26: `github.com/go-sql-driver/mysql` (MySQL driver),
 `golang.org/x/crypto` (bcrypt), `github.com/HugoSmits86/nativewebp`
 (a pure-Go WebP encoder, lossless VP8L, no cgo or external binary), and
-`golang.org/x/image` (image resizing). Everything else is the standard
+`golang.org/x/image` (image resizing), and `golang.org/x/net` (HTML sanitization). Everything else is the standard
 library (`net/http`, `html/template`, `database/sql`).
 
 ## MVC structure
@@ -314,7 +333,7 @@ internal/controllers/           Controller: HTTP logic per page
 internal/routes/                URL list -> controller
 web/static/                     CSS/JS/images (embedded in the binary)
 migrations/                     versioned SQL migrations
-deploy/                         Dockerfile, example compose + Nginx
+deploy/                         example compose + Nginx (Dockerfile at root)
 scripts/                        backup & restore
 docs/                           user documentation
 ```
@@ -374,7 +393,7 @@ JuGoBlog is licensed under the **MIT License** — see [LICENSE](LICENSE)
 Third-party components keep their own licenses and do not become MIT:
 the Go dependencies (`github.com/go-sql-driver/mysql` MPL-2.0,
 `github.com/HugoSmits86/nativewebp` and `github.com/skip2/go-qrcode`
-MIT, `golang.org/x/crypto`, `golang.org/x/image`, and
+MIT, `golang.org/x/crypto`, `golang.org/x/image`, `golang.org/x/net`, and
 `filippo.io/edwards25519` BSD-3-Clause) and the vendored admin assets
 (AdminLTE, Bootstrap, Popper.js, and jQuery MIT; Font Awesome Free with
 icons CC BY 4.0, fonts SIL OFL 1.1, and code MIT). Attribution,

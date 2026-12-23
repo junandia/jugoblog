@@ -307,6 +307,15 @@ func (s *Store) ListPostsAdminLang(ctx context.Context, lang string) ([]Post, er
 	return s.queryPosts(ctx, "1=1 ORDER BY p.updated_at DESC LIMIT 200")
 }
 
+// ListAllPostsAdmin semua artikel/halaman tanpa LIMIT daftar admin;
+// khusus export portabel agar situs >200 artikel tidak terpotong diam-diam.
+func (s *Store) ListAllPostsAdmin(ctx context.Context) ([]Post, error) {
+	if err := s.requireDB(); err != nil {
+		return nil, err
+	}
+	return s.queryPosts(ctx, "1=1 ORDER BY p.updated_at DESC")
+}
+
 // Translations pasangan terjemahan yang tampil publik (termasuk diri
 // sendiri), untuk hreflang/pengalih bahasa. Kosong bila tanpa pasangan
 // atau pasangan belum tampil publik — tidak ada hreflang palsu.
@@ -762,6 +771,18 @@ func (s *Store) UserBySession(ctx context.Context, id string) (User, error) {
 		u.TOTPEnabledAt = enabledAt.Time
 	}
 	return u, err
+}
+
+// UserBySessionLegacy mencari sesi lama yang masih tersimpan
+// plaintext (sebelum sesi di-hash), lalu mengganti barisnya dengan
+// hash supaya dump DB berikutnya tidak memuat token sesi utuh.
+func (s *Store) UserBySessionLegacy(ctx context.Context, plainID, hashedID string) (User, error) {
+	u, err := s.UserBySession(ctx, plainID)
+	if err != nil {
+		return u, err
+	}
+	_, _ = s.DB.ExecContext(ctx, "UPDATE sessions SET id=? WHERE id=?", hashedID, plainID)
+	return u, nil
 }
 
 func (s *Store) DeleteSession(ctx context.Context, id string) error {

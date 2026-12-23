@@ -70,6 +70,10 @@ type Config struct {
 	BackupEncryptionKey string // BACKUP_ENCRYPTION_KEY (32 byte base64/hex)
 	BackupRetention     int    // BACKUP_RETENTION_COUNT (default 14)
 	BackupScheduleHour  int    // BACKUP_SCHEDULE_HOUR WIB 0-23, -1 = mati (default 2)
+	// AdsTxt isi /ads.txt milik situs ini (env ADS_TXT, baris dipisah
+	// ";" atau newline). Kosong = /ads.txt 404; tidak ada publisher
+	// bawaan supaya instalasi orang lain tidak menyajikan ads.txt salah.
+	AdsTxt string
 }
 
 // FilePath menentukan lokasi file config installer:
@@ -104,7 +108,7 @@ func Load() Config {
 	cfg := Config{
 		Port:                get("APP_PORT", "8080"),
 		Env:                 get("APP_ENV", "development"),
-		SiteURL:             strings.TrimRight(get("SITE_URL", "https://junandia.my.id"), "/"),
+		SiteURL:             strings.TrimRight(get("SITE_URL", "http://localhost:8080"), "/"),
 		SiteTitle:           get("SITE_TITLE", "JuGoBlog"),
 		SiteDescription:     get("SITE_DESCRIPTION", "Blog yang berjalan di JuGoBlog"),
 		Timezone:            get("TIMEZONE", "Asia/Jakarta"),
@@ -135,6 +139,7 @@ func Load() Config {
 		BackupEncryptionKey: get("BACKUP_ENCRYPTION_KEY", ""),
 		BackupRetention:     14,
 		BackupScheduleHour:  2,
+		AdsTxt:              get("ADS_TXT", ""),
 	}
 	if v := get("BACKUP_RETENTION_COUNT", ""); v != "" {
 		if n, err := strconv.Atoi(v); err == nil && n > 0 {

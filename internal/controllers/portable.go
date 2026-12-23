@@ -32,11 +32,14 @@ func (a *App) buildExport(r *http.Request) (portableExport, error) {
 	for _, c := range cats {
 		exp.Categories = append(exp.Categories, map[string]any{"slug": c.Slug, "name": c.Name, "description": c.Description})
 	}
-	tags, _ := a.Store.Tags(r.Context())
+	tags, err := a.Store.Tags(r.Context())
+	if err != nil {
+		return exp, err
+	}
 	for _, t := range tags {
 		exp.Tags = append(exp.Tags, map[string]any{"slug": t.Slug, "name": t.Name})
 	}
-	posts, err := a.Store.ListPostsAdmin(r.Context())
+	posts, err := a.Store.ListAllPostsAdmin(r.Context())
 	if err != nil {
 		return exp, err
 	}

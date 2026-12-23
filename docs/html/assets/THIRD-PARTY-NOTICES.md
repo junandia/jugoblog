@@ -14,13 +14,14 @@ berubah versi.
 
 | Komponen | Versi | Lisensi |
 | --- | --- | --- |
-| `github.com/go-sql-driver/mysql` | v1.8.1 | MPL-2.0 |
+| `github.com/go-sql-driver/mysql` | v1.11.0 | MPL-2.0 |
 | `github.com/HugoSmits86/nativewebp` | v1.3.0 | MIT |
 | `github.com/skip2/go-qrcode` | v0.0.0-20200617195104-da1b6568686e | MIT |
-| `golang.org/x/crypto` | v0.31.0 | BSD-3-Clause (+ PATENTS) |
-| `golang.org/x/image` | v0.24.0 | BSD-3-Clause (+ PATENTS) |
-| `filippo.io/edwards25519` (indirect, via driver MySQL) | v1.1.0 | BSD-3-Clause |
-| Go standard library & runtime (build Go 1.23) | 1.23 | BSD-3-Clause (+ PATENTS) |
+| `golang.org/x/crypto` | v0.62.0 | BSD-3-Clause (+ PATENTS) |
+| `golang.org/x/image` | v0.49.0 | BSD-3-Clause (+ PATENTS) |
+| `golang.org/x/net` | v0.65.0 | BSD-3-Clause (+ PATENTS) |
+| `filippo.io/edwards25519` (indirect, via driver MySQL) | v1.2.0 | BSD-3-Clause |
+| Go standard library & runtime (build Go 1.26) | 1.26 | BSD-3-Clause (+ PATENTS) |
 | AdminLTE (`admin-lte`, vendored) | 3.2.0 | MIT |
 | Bootstrap (vendored, CSS di dalam `adminlte.min.css` + JS bundle) | 4.6.1 | MIT |
 | Popper.js (ter-bundle di `bootstrap.bundle.min.js`) | 1.16.1 | MIT |
@@ -29,7 +30,7 @@ berubah versi.
 
 ## Dependensi Go
 
-### github.com/go-sql-driver/mysql v1.8.1 — MPL-2.0
+### github.com/go-sql-driver/mysql v1.11.0 — MPL-2.0
 
 - Sumber: https://github.com/go-sql-driver/mysql
 - Copyright: The Go-MySQL-Driver Authors (header file sumber, 2012–2022).
@@ -46,7 +47,7 @@ berubah versi.
   mendistribusikan JuGoBlog dalam bentuk executable/binary yang memuat driver
   ini, penerima harus diberi tahu cara memperoleh Source Code Form driver
   tersebut (MPL-2.0 §3.2) — sumbernya tersedia di URL di atas pada tag
-  `v1.8.1`, atau lewat `go mod download github.com/go-sql-driver/mysql`.
+  `v1.11.0`, atau lewat `go mod download github.com/go-sql-driver/mysql`.
   Bila file berlisensi MPL diubah, file hasil ubahan itu harus tetap
   didistribusikan di bawah MPL-2.0 (§3.1). Kewajiban ini hanya menempel pada
   file driver MySQL, bukan pada kode JuGoBlog sendiri.
@@ -68,7 +69,7 @@ berubah versi.
   bagian "Teks lisensi MIT" di bawah; copyright notice di atas wajib
   disertakan dalam setiap salinan/bagian substansial.
 
-### golang.org/x/crypto v0.31.0 — BSD-3-Clause
+### golang.org/x/crypto v0.62.0 — BSD-3-Clause
 
 - Sumber: https://github.com/golang/crypto (modul `golang.org/x/crypto`)
 - Copyright 2009 The Go Authors.
@@ -76,7 +77,7 @@ berubah versi.
   Grant) dari proyek Go. Teks BSD-3-Clause lengkap ada di bagian
   "Teks lisensi BSD-3-Clause" di bawah.
 
-### golang.org/x/image v0.24.0 — BSD-3-Clause
+### golang.org/x/image v0.49.0 — BSD-3-Clause
 
 - Sumber: https://github.com/golang/image (modul `golang.org/x/image`)
 - Copyright 2009 The Go Authors.
@@ -84,7 +85,16 @@ berubah versi.
   (Additional IP Rights Grant) dari proyek Go. Teks BSD-3-Clause lengkap ada
   di bagian "Teks lisensi BSD-3-Clause" di bawah.
 
-### filippo.io/edwards25519 v1.1.0 — BSD-3-Clause (indirect)
+### golang.org/x/net v0.65.0 — BSD-3-Clause
+
+- Sumber: https://github.com/golang/net (modul `golang.org/x/net`)
+- Copyright 2009 The Go Authors.
+- Dipakai untuk sanitasi HTML (`x/net/html`) dan auto-translate.
+  Dilengkapi file `PATENTS` (Additional IP Rights Grant) dari proyek
+  Go. Teks BSD-3-Clause lengkap ada di bagian "Teks lisensi
+  BSD-3-Clause" di bawah.
+
+### filippo.io/edwards25519 v1.2.0 — BSD-3-Clause (indirect)
 
 - Sumber: https://github.com/FiloSottile/edwards25519
   (modul `filippo.io/edwards25519`)
@@ -97,7 +107,7 @@ berubah versi.
 
 - Sumber: https://github.com/golang/go
 - Copyright (c) 2009 The Go Authors. All rights reserved.
-- Binary JuGoBlog dibangun dengan Go 1.23 (`go.mod`, `Dockerfile`) dan memuat
+- Binary JuGoBlog dibangun dengan Go 1.26 (`go.mod`, `Dockerfile`) dan memuat
   standard library serta runtime Go, berlisensi BSD-3-Clause dilengkapi
   `PATENTS` (Additional IP Rights Grant) dari proyek Go.
 
@@ -192,9 +202,9 @@ disertakan dalam semua salinan atau bagian substansial perangkat lunak.
 
 ## Teks lisensi BSD-3-Clause
 
-Berlaku untuk `golang.org/x/crypto`, `golang.org/x/image`,
+Berlaku untuk `golang.org/x/crypto`, `golang.org/x/image`, `golang.org/x/net`,
 `filippo.io/edwards25519`, dan Go standard library/runtime, masing-masing
-dengan copyright notice pada entrinya. (File `LICENSE` x/crypto dan x/image
+dengan copyright notice pada entrinya. (File `LICENSE` x/crypto, x/image, dan x/net
 menulis "Copyright 2009 The Go Authors." dan menyebut "Google LLC" pada
 klausul ketiga; edwards25519 dan Go menulis "Copyright (c) 2009 The Go
 Authors. All rights reserved." dan menyebut "Google Inc.")

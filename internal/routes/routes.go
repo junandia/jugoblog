@@ -240,6 +240,7 @@ func New(app *controllers.App) http.Handler {
 			app.InstallLocked(w, r)
 		case r.URL.Path == "/sw.js":
 			w.Header().Set("Service-Worker-Allowed", "/")
+			w.Header().Set("Cache-Control", "no-cache")
 			r2 := r.Clone(r.Context())
 			r2.URL.Path = "/static/sw.js"
 			static.ServeHTTP(w, r2)
@@ -248,6 +249,16 @@ func New(app *controllers.App) http.Handler {
 		case strings.HasPrefix(r.URL.Path, "/uploads/"):
 			uploads.ServeHTTP(w, r)
 		default:
+			// Halaman fitur tanpa slash kanonis: versi slash
+			// diarahkan, bukan 404 (pola mux /{slug}/ konflik
+			// bila didaftarkan sebagai route tersendiri).
+			if r.Method == http.MethodGet {
+				switch r.URL.Path {
+				case "/membership/", "/produk/", "/donasi/":
+					http.Redirect(w, r, strings.TrimSuffix(r.URL.Path, "/"), http.StatusMovedPermanently)
+					return
+				}
+			}
 			// Redirect manager + cache halaman publik membungkus mux;
 			// middleware sendiri mengecualikan admin/install/API/login.
 			app.PublicMiddleware(mux).ServeHTTP(w, r)

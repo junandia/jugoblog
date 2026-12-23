@@ -656,11 +656,21 @@ func (a *App) Robots(w http.ResponseWriter, r *http.Request) {
 	fmt.Fprintf(w, "User-agent: *\nAllow: /\nDisallow: /admin/\n\nSitemap: %s/sitemap.xml\nSitemap: %s/sitemap-images.xml\nSitemap: %s/sitemap-news.xml\n", a.Cfg.SiteURL, a.Cfg.SiteURL, a.Cfg.SiteURL)
 }
 
-// AdsTxt isinya sama persis dengan ads.txt live junandia.my.id
-// (diambil read-only 17 Des 2026; file live tidak diubah).
+// AdsTxt menyajikan isi ads.txt milik situs ini dari env ADS_TXT
+// atau setting "ads_txt" (baris dipisah ";" atau newline). Belum
+// diatur = 404, bukan publisher bawaan.
 func (a *App) AdsTxt(w http.ResponseWriter, r *http.Request) {
+	content := a.Cfg.AdsTxt
+	if content == "" {
+		content, _ = a.Store.GetSetting(r.Context(), "ads_txt")
+	}
+	content = strings.TrimSpace(strings.ReplaceAll(content, ";", "\n"))
+	if content == "" {
+		http.NotFound(w, r)
+		return
+	}
 	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-	fmt.Fprint(w, "google.com, pub-2557125363391101, DIRECT, f08c47fec0942fa0\n")
+	fmt.Fprintln(w, content)
 }
 
 type rssItem struct {

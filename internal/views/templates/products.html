@@ -3,7 +3,7 @@
 <div class="card-grid card-grid-3">
 {{range .Products}}<article class="card">{{if .ImageURL}}<img class="card-img" src="{{.ImageURL}}" alt="{{.Name}}">{{end}}
 <div class="card-body"><h3>{{.Name}}</h3><p>{{.Description}}</p>
-{{if .Price}}<p class="price">Rp{{.Price}}</p>{{end}}
+{{if .Price}}<p class="price">{{rupiah .Price}}</p>{{end}}
 <p><a class="btn-primary" href="/produk/{{.ID}}/beli" rel="noopener">Beli sekarang</a></p></div></article>
 {{else}}<p>Belum ada produk.</p>{{end}}
 </div></section>

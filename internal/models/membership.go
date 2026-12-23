@@ -2,6 +2,7 @@ package models
 
 import (
 	"context"
+	"fmt"
 	"time"
 )
 
@@ -201,15 +202,35 @@ func (s *Store) ValidCoupon(ctx context.Context, code string) (Coupon, bool) {
 	return c, true
 }
 func (s *Store) CreateOrder(ctx context.Context, o MemberOrder) (int64, error) {
-	res, err := s.DB.ExecContext(ctx, `INSERT INTO membership_orders(member_id,plan_slug,coupon_code,amount) VALUES(?,?,?,?)`,
+	tx, err := s.DB.BeginTx(ctx, nil)
+	if err != nil {
+		return 0, err
+	}
+	defer tx.Rollback()
+	if o.CouponCode != "" {
+		// Atomik dalam transaksi yang sama: kupon berbatas tidak bisa
+		// terlampaui checkout bersamaan, dan order gagal tidak
+		// menghanguskan kupon.
+		cres, err := tx.ExecContext(ctx, `UPDATE coupons SET used=used+1
+			WHERE code=? AND active=1 AND (max_uses=0 OR used<max_uses)
+			AND (expires_at IS NULL OR expires_at>NOW())`, o.CouponCode)
+		if err != nil {
+			return 0, err
+		}
+		if n, _ := cres.RowsAffected(); n == 0 {
+			return 0, fmt.Errorf("kupon tidak valid/kedaluwarsa/habis")
+		}
+	}
+	res, err := tx.ExecContext(ctx, `INSERT INTO membership_orders(member_id,plan_slug,coupon_code,amount) VALUES(?,?,?,?)`,
 		o.MemberID, o.PlanSlug, o.CouponCode, o.Amount)
 	if err != nil {
 		return 0, err
 	}
-	if o.CouponCode != "" {
-		_, _ = s.DB.ExecContext(ctx, `UPDATE coupons SET used=used+1 WHERE code=?`, o.CouponCode)
+	id, err := res.LastInsertId()
+	if err != nil {
+		return 0, err
 	}
-	return res.LastInsertId()
+	return id, tx.Commit()
 }
 func (s *Store) ListOrders(ctx context.Context) ([]MemberOrder, error) {
 	rows, err := s.DB.QueryContext(ctx, `SELECT o.id,o.member_id,m.email,o.plan_slug,o.coupon_code,o.amount,o.status,o.created_at,o.paid_at
@@ -234,32 +255,41 @@ func (s *Store) ListOrders(ctx context.Context) ([]MemberOrder, error) {
 }
 
 // MarkOrderPaid menandai lunas + memperpanjang membership sesuai plan.
+// Satu transaksi dengan klaim atomik status<>'paid': webhook ganda/
+// bersamaan tidak memperpanjang dua kali, dan kegagalan di tengah
+// tidak meninggalkan order "paid" tanpa perpanjangan.
 func (s *Store) MarkOrderPaid(ctx context.Context, orderID int64) error {
+	tx, err := s.DB.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
 	var memberID int64
 	var planSlug, status string
-	if err := s.DB.QueryRowContext(ctx, `SELECT member_id,plan_slug,status FROM membership_orders WHERE id=?`, orderID).
+	if err := tx.QueryRowContext(ctx, `SELECT member_id,plan_slug,status FROM membership_orders WHERE id=? FOR UPDATE`, orderID).
 		Scan(&memberID, &planSlug, &status); err != nil {
 		return err
 	}
 	if status == "paid" {
 		return nil
 	}
-	plan, err := s.PlanBySlug(ctx, planSlug)
-	if err != nil {
-		// Plan mungkin dinonaktifkan setelah order; tetap hormati order.
-		var days int
-		if err2 := s.DB.QueryRowContext(ctx, `SELECT days FROM membership_plans WHERE slug=?`, planSlug).Scan(&days); err2 != nil {
-			return err
-		}
-		plan.Days = days
-	}
-	if _, err := s.DB.ExecContext(ctx, `UPDATE membership_orders SET status='paid',paid_at=NOW() WHERE id=?`, orderID); err != nil {
+	var days int
+	if err := tx.QueryRowContext(ctx, `SELECT days FROM membership_plans WHERE slug=?`, planSlug).Scan(&days); err != nil {
 		return err
 	}
-	_, err = s.DB.ExecContext(ctx, `UPDATE members SET plan=?,
+	res, err := tx.ExecContext(ctx, `UPDATE membership_orders SET status='paid',paid_at=NOW() WHERE id=? AND status<>'paid'`, orderID)
+	if err != nil {
+		return err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return nil // sudah diklaim transaksi lain
+	}
+	if _, err := tx.ExecContext(ctx, `UPDATE members SET plan=?,
 		active_until=DATE_ADD(GREATEST(COALESCE(active_until,NOW()),NOW()),INTERVAL ? DAY) WHERE id=?`,
-		planSlug, plan.Days, memberID)
-	return err
+		planSlug, days, memberID); err != nil {
+		return err
+	}
+	return tx.Commit()
 }
 func (s *Store) ListMembers(ctx context.Context) ([]Member, error) {
 	rows, err := s.DB.QueryContext(ctx, `SELECT `+memberCols+` FROM members ORDER BY created_at DESC LIMIT 500`)

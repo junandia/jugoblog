@@ -162,6 +162,24 @@ func New() (*Views, error) {
 				return "badge-secondary"
 			}
 		},
+		"rupiah": func(n int64) string {
+			neg := n < 0
+			if neg {
+				n = -n
+			}
+			s := fmt.Sprintf("%d", n)
+			var out []byte
+			for i, c := range []byte(s) {
+				if i > 0 && (len(s)-i)%3 == 0 {
+					out = append(out, '.')
+				}
+				out = append(out, c)
+			}
+			if neg {
+				return "-Rp" + string(out)
+			}
+			return "Rp" + string(out)
+		},
 		"inisial": func(s string) string {
 			s = strings.TrimSpace(s)
 			if s == "" {

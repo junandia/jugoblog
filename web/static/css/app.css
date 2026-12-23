@@ -272,3 +272,51 @@ body.theme-majalah .card-title{font-family:Georgia,serif;font-size:1.4rem;line-h
 body.theme-majalah .card,body.theme-majalah .side-box{background:#fffdf8;border:1px solid var(--line)}
 body.theme-majalah .cat-nav{background:linear-gradient(90deg,#7c2d12,#9a3412 60%,var(--teal) 140%)}
 body.theme-majalah .chip{text-transform:uppercase;letter-spacing:.08em}
+
+/* Membership, produk, donasi, newsletter (audit UX 23 Des 2026):
+   form publik memakai gaya yang sama dengan pencarian/komentar,
+   target sentuh >=44px, label terlihat. */
+.membership-landing,.donation{max-width:920px}
+.auth-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin:22px 0}
+.auth-grid form,.membership-landing .card form{margin:0}
+.auth-grid form{background:#fff;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px}
+.auth-grid h2{margin-top:0;color:var(--navy)}
+.field{margin:0 0 14px}
+.field label{display:block;font-weight:600;font-size:.92rem;margin-bottom:5px}
+.field input,.site-footer form input,.membership-landing .card input{width:100%;min-height:44px;padding:.6rem .8rem;border:1px solid #cbd5e1;border-radius:8px;font:inherit;background:#fff;color:var(--ink)}
+.field input:focus,.site-footer form input:focus,.membership-landing .card input:focus{outline:2px solid var(--teal-2);outline-offset:1px}
+.auth-grid button,.site-footer form button,.membership-landing button{min-height:44px;padding:.6rem 1.2rem;border:1px solid var(--teal);border-radius:8px;background:var(--teal);color:#fff;font:inherit;font-weight:600;cursor:pointer}
+.auth-grid button:hover,.site-footer form button:hover,.membership-landing button:hover{background:#115e59}
+.price{font-size:1.45rem;font-weight:800;color:var(--navy);margin:.4rem 0}
+.price small{font-size:.9rem;font-weight:600;color:var(--muted)}
+.site-footer form p{margin:0 0 10px}
+.site-footer form input{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.35);color:#fff}
+.site-footer form input::placeholder{color:#cbd5e1}
+body.theme-minimal .site-footer form input{background:#fff;border-color:#cbd5e1;color:#111827}
+body.theme-minimal .site-footer form input::placeholder{color:#6b7280}
+body.theme-gelap .auth-grid form{background:#1e293b}
+body.theme-gelap .field input,body.theme-gelap .membership-landing .card input{background:#0f172a;color:var(--ink);border-color:var(--line)}
+/* Footer 4 blok: grid 4 kolom, bukan 3 */
+.footer-grid{grid-template-columns:1.6fr 1fr 1.2fr 1fr}
+.site-footer li a{display:inline-block;padding:.28rem 0}
+.topbar-links a{display:inline-block;padding:.35rem 0}
+/* Tema minimal: teks footer gelap di latar putih (kontras) */
+body.theme-minimal .site-footer h3{color:#111827}
+body.theme-minimal .site-footer a{color:#374151}
+body.theme-minimal .site-footer a:hover{color:#0f766e}
+body.theme-minimal .logo-footer{color:#111827}
+body.theme-minimal .footer-bottom{border-top-color:#e5e7eb;color:#4b5563}
+body.theme-majalah .footer-bottom{color:#e7c9b8}
+.ad-slot{color:#475569}
+body.theme-gelap .ad-slot{background:#1e293b;color:#94a3b8;border-color:#334155}
+@media (max-width:980px){.footer-grid{grid-template-columns:1fr 1fr}}
+@media (max-width:640px){
+  .auth-grid{grid-template-columns:1fr}
+  .footer-grid{grid-template-columns:1fr}
+  /* Pengalih bahasa tetap bisa diakses di mobile */
+  .topbar-links{display:block}
+  .topbar-links a:not(.lang-switch a){display:none}
+  .topbar-links .lang-switch a{display:inline-block;margin-left:.6rem;padding:.5rem .2rem}
+  .menu-toggle{min-width:44px;min-height:44px;align-items:center;justify-content:center}
+  .logo-text{font-size:1.35rem}
+}

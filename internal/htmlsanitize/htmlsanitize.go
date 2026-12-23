@@ -14,6 +14,7 @@ import (
 	"strings"
 
 	"golang.org/x/net/html"
+	"golang.org/x/net/html/atom"
 )
 
 // tagBoleh adalah tag artikel yang dipertahankan. Tag di luar daftar
@@ -70,7 +71,7 @@ func Clean(s string) string {
 	if strings.TrimSpace(s) == "" {
 		return s
 	}
-	nodes, err := html.ParseFragment(strings.NewReader(s), nil)
+	nodes, err := html.ParseFragment(strings.NewReader(s), &html.Node{Type: html.ElementNode, DataAtom: atom.Body, Data: "body"})
 	if err != nil {
 		return html.EscapeString(s)
 	}

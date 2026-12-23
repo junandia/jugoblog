@@ -4,7 +4,7 @@
 
 JuGoBlog — a CMS built by Junandia in Go. This documentation is in
 English and only describes behaviour that actually exists in the code
-(current version v1.0.1). The original Indonesian documentation lives
+(current version v1.1.0). The original Indonesian documentation lives
 one level up, in [../README.md](../README.md).
 
 | Document | Contents |
@@ -12,7 +12,7 @@ one level up, in [../README.md](../README.md).
 | [Installation](installation.md) | Requirements, the `/install/` wizard, manual env/CLI install, Docker, Nginx+HTTPS, updates, reset, troubleshooting |
 | [Admin Guide](admin-guide.md) | Login + 2FA, dashboard, articles/editor/SEO checker, bilingual articles, media library, redirects, monitoring, audit log, system/upgrade |
 | [MCP](mcp.md) | MCP server for AI agents: post/comment/media tools, scoped tokens + RBAC, HTTP `/mcp` + stdio `jugoblog mcp` |
-| [API](api.md) | Token-authenticated publishing endpoint, curl examples, request/response format, errors, bilingual fields |
+| [API](api.md) | Token-authenticated publishing endpoint + REST API v1, webhooks, curl examples, request/response format, errors, bilingual fields |
 | [WordPress Migration](wordpress-migration.md) | The read-only importer and the URL/content parity check |
 | [Monitoring & Alerts](monitoring.md) | Internal monitoring, webhook alerts, health checks, noindex mode |
 | [Architecture](architecture.md) | MVC, folder structure, database/migrations (including the bilingual migration 0009), config, security, backup/restore |

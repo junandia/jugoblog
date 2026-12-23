@@ -2,7 +2,7 @@
 <section class="membership-landing">
 <h1>Membership {{.SiteTitle}}</h1>
 <p>{{.SiteDescription}} Berlangganan untuk membaca artikel premium selengkapnya dan mendukung blog ini.</p>
-{{if .OrderID}}<div class="flash"><p>Order #{{.OrderID}} sebesar Rp{{.Amount}} menunggu pembayaran.</p>
+{{if .OrderID}}<div class="flash"><p>Order #{{.OrderID}} sebesar {{rupiah .Amount}} menunggu pembayaran.</p>
 {{if .PayURL}}<p><a class="btn-primary" href="{{.PayURL}}" rel="noopener">Bayar sekarang</a></p>
 {{else}}<p>Tautan pembayaran belum diatur admin. Hubungi admin untuk menyelesaikan pembayaran order ini.</p>{{end}}</div>{{end}}
 {{if .Member}}<p>Masuk sebagai <strong>{{.Member.Email}}</strong>{{if .Member.Plan}} — paket {{.Member.Plan}}{{end}}{{if .Member.ActiveUntil}} sampai {{tanggalWaktu .Member.ActiveUntil}}{{end}}.</p>
@@ -10,18 +10,19 @@
 {{else}}
 <div class="auth-grid">
 <form method="post" action="/membership/register"><input type="hidden" name="csrf" value="{{.CSRF}}">
-<h2>Daftar</h2><p><input name="name" placeholder="Nama"></p><p><input name="email" type="email" required placeholder="Email"></p>
-<p><input name="password" type="password" required minlength="8" placeholder="Password (min 8)"></p><button type="submit">Daftar</button></form>
+<h2>Daftar</h2><p class="field"><label for="reg-name">Nama</label><input id="reg-name" name="name" autocomplete="name"></p>
+<p class="field"><label for="reg-email">Email</label><input id="reg-email" name="email" type="email" required autocomplete="email"></p>
+<p class="field"><label for="reg-password">Password (min. 8 karakter)</label><input id="reg-password" name="password" type="password" required minlength="8" autocomplete="new-password"></p><button type="submit">Daftar</button></form>
 <form method="post" action="/membership/login"><input type="hidden" name="csrf" value="{{.CSRF}}">
-<h2>Masuk</h2><p><input name="email" type="email" required placeholder="Email"></p>
-<p><input name="password" type="password" required placeholder="Password"></p><button type="submit">Masuk</button></form>
+<h2>Masuk</h2><p class="field"><label for="login-email">Email</label><input id="login-email" name="email" type="email" required autocomplete="email"></p>
+<p class="field"><label for="login-password">Password</label><input id="login-password" name="password" type="password" required autocomplete="current-password"></p><button type="submit">Masuk</button></form>
 </div>{{end}}
 <div class="card-grid card-grid-3">
 {{range .Plans}}<article class="card"><div class="card-body"><h3>{{.Name}}</h3>
-<p class="price">Rp{{.Price}} / {{.Days}} hari</p><p>{{.Description}}</p>
+<p class="price">{{rupiah .Price}} <small>/ {{.Days}} hari</small></p><p>{{.Description}}</p>
 <form method="post" action="/membership/checkout"><input type="hidden" name="csrf" value="{{$.CSRF}}">
 <input type="hidden" name="plan" value="{{.Slug}}">
-<p><input name="coupon" placeholder="Kode kupon (opsional)"></p>
+<p class="field"><label for="coupon-{{.Slug}}">Kode kupon (opsional)</label><input id="coupon-{{.Slug}}" name="coupon" autocomplete="off"></p>
 <button class="btn-primary" type="submit">Berlangganan</button></form></div></article>
 {{else}}<p>Belum ada paket aktif.</p>{{end}}
 </div></section>

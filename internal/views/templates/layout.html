@@ -82,8 +82,8 @@
       <h3>Newsletter</h3>
       <form method="post" action="/newsletter/subscribe">
         <input type="hidden" name="csrf" value="{{.CSRF}}">
-        <p><input name="name" placeholder="Nama" aria-label="Nama"></p>
-        <p><input name="email" type="email" required placeholder="Email" aria-label="Email"></p>
+        <p><input name="name" placeholder="{{if eq .Lang "en"}}Name{{else}}Nama{{end}}" aria-label="{{if eq .Lang "en"}}Name{{else}}Nama{{end}}" autocomplete="name"></p>
+        <p><input name="email" type="email" required placeholder="Email" aria-label="Email" autocomplete="email"></p>
         <button type="submit">{{if eq .Lang "en"}}Subscribe{{else}}Berlangganan{{end}}</button>
       </form>
     </div>
@@ -91,6 +91,9 @@
       <h3>{{.Labels.Pages}}</h3>
       <ul>
         {{range .Pages}}<li><a href="{{.URLPath}}">{{.Title}}</a></li>{{end}}
+        <li><a href="/membership">Membership</a></li>
+        <li><a href="/produk">{{if eq .Lang "en"}}Products{{else}}Produk{{end}}</a></li>
+        <li><a href="/donasi">{{if eq .Lang "en"}}Donate{{else}}Donasi{{end}}</a></li>
         <li><a href="{{.LangPrefix}}/feed/">RSS Feed</a></li>
         <li><a href="/sitemap.xml">Sitemap</a></li>
       </ul>
@@ -99,7 +102,7 @@
   <div class="footer-bottom"><div class="container">© {{.Year}} {{.SiteTitle}} — {{.SiteDescription}}.</div></div>
 </footer>
 {{if .CustomBodyEnd}}<div class="custom-body-end">{{.CustomBodyEnd}}</div>{{end}}
-<script src="/static/js/app.js" defer></script>
+<script src="/static/js/app.js?v={{.Version}}" defer></script>
 </body>
 </html>
 {{end}}

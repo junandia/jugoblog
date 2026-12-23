@@ -20,7 +20,7 @@ The official ways to install JuGoBlog:
    published yet)
    (multi-arch linux/amd64 + linux/arm64; see the Docker section
    below).
-5. **From source** with Go 1.23+: `go run ./cmd/jugoblog`.
+5. **From source** with Go 1.26+: `go run ./cmd/jugoblog`.
 
 Once the binary is running, there are two ways to configure it:
 
@@ -39,7 +39,7 @@ first page load.
 
 ## Requirements
 
-- The JuGoBlog binary (built with Go 1.23+) or Docker.
+- The JuGoBlog binary (built with Go 1.26+) or Docker.
 - MariaDB 11 / MySQL 8 reachable by the application, plus one database
   user. For the wizard, that user needs `CREATE` rights if the
   database does not exist yet, and full rights on the JuGoBlog
@@ -153,7 +153,7 @@ ADMIN_USERNAME=admin ADMIN_PASSWORD='...' API_TOKEN='...' ./jugoblog -seed
 The workflow to publish the official image to GitHub Packages (GHCR)
 is prepared (`.github/workflows/docker.yml`): every release will
 publish **`ghcr.io/junandia/jugoblog`** with a version tag (e.g.
-`1.0.1`), a `1.0` tag, and `latest` for stable releases; multi-arch
+`1.1.0`), a `1.0` tag, and `latest` for stable releases; multi-arch
 linux/amd64 and linux/arm64. The image is not published yet, so for
 now build it locally from the official `Dockerfile` as shown below.
 The image runs non-root (uid 10001), on
@@ -230,7 +230,7 @@ More compose + Nginx examples are in `deploy/`, for bind-mount and
 The general pattern: Nginx reverse-proxies to the application port on
 localhost, with a Let's Encrypt certificate, and the
 `X-Robots-Tag: noindex` header only for test environments. An example
-config is in `deploy/nginx-staging.conf`. Make sure the public site's
+config is in `deploy/nginx.example.conf`. Make sure the public site's
 vhost carries no noindex header. If you use Cloudflare, adjust the
 proxy mode and origin firewall to your server's needs.
 

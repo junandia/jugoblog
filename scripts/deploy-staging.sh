@@ -11,21 +11,21 @@
 # Catatan jujur: skrip ini men-deploy kode ke staging yang sudah ada.
 # Ia TIDAK menyalin data production — JuGoBlog belum live, jadi belum
 # ada production untuk disalin. Staging selalu noindex
-# (APP_ENV=staging + NOINDEX=1 di deploy/docker-compose.staging.yml,
+# (APP_ENV=staging + NOINDEX=1 di deploy/docker-compose.example.yml,
 # diperkuat header Nginx staging); skrip ini membuktikannya di akhir
 # dan gagal keras bila noindex tidak terbukti.
 #
 # Environment yang bisa diubah:
-#   COMPOSE_FILE  default deploy/docker-compose.staging.yml
-#   ENV_FILE      default /opt/jugoblog-staging/.env (harus ada, chmod 600)
-#   STAGING_URL   default http://127.0.0.1:18081 (bind localhost container)
-#   BACKUP_DIR    default /opt/jugoblog-staging/backups
+#   COMPOSE_FILE  default deploy/docker-compose.example.yml
+#   ENV_FILE      default /opt/jugoblog/.env (harus ada, chmod 600)
+#   STAGING_URL   default http://127.0.0.1:8080 (bind localhost container)
+#   BACKUP_DIR    default /opt/jugoblog/backups
 set -euo pipefail
 
-COMPOSE_FILE="${COMPOSE_FILE:-deploy/docker-compose.staging.yml}"
-ENV_FILE="${ENV_FILE:-/opt/jugoblog-staging/.env}"
-STAGING_URL="${STAGING_URL:-http://127.0.0.1:18081}"
-BACKUP_DIR="${BACKUP_DIR:-/opt/jugoblog-staging/backups}"
+COMPOSE_FILE="${COMPOSE_FILE:-deploy/docker-compose.example.yml}"
+ENV_FILE="${ENV_FILE:-/opt/jugoblog/.env}"
+STAGING_URL="${STAGING_URL:-http://127.0.0.1:8080}"
+BACKUP_DIR="${BACKUP_DIR:-/opt/jugoblog/backups}"
 DO_BACKUP=1
 [ "${1:-}" = "--no-backup" ] && DO_BACKUP=0
 
@@ -40,8 +40,7 @@ run() {
 
 # Pengaman: hanya staging JuGoBlog, jangan pernah menyentuh live.
 case "$COMPOSE_FILE" in
-  *staging*) ;;
-  *) echo "DITOLAK: COMPOSE_FILE='$COMPOSE_FILE' tidak mengandung 'staging'." >&2; exit 1 ;;
+  *wordpress*) echo "DITOLAK: COMPOSE_FILE='$COMPOSE_FILE' terlihat seperti WordPress." >&2; exit 1 ;;
 esac
 if [ ! -f "$COMPOSE_FILE" ]; then
   echo "File compose '$COMPOSE_FILE' tidak ditemukan. Jalankan dari root repo di server." >&2

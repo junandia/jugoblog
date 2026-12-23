@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 # JuGoBlog — image resmi ghcr.io/junandia/jugoblog (juga dipakai staging).
 #
-# Multi-stage: build dengan Go 1.23, runtime alpine ramping, user non-root.
+# Multi-stage: build dengan Go 1.26, runtime alpine ramping, user non-root.
 # Template HTML dan aset statis ter-embed ke binary (internal/views,
 # web/static), jadi image runtime cukup berisi binary-nya saja.
 #
@@ -10,7 +10,7 @@
 # container dijalankan.
 
 # ---- Stage build ----
-FROM golang:1.23-alpine AS build
+FROM golang:1.26-alpine AS build
 ARG TARGETOS
 ARG TARGETARCH
 WORKDIR /src
@@ -36,7 +36,7 @@ RUN if [ -n "$JUGOBLOG_VERSION" ]; then \
     fi
 
 # ---- Stage runtime ----
-FROM alpine:3.20
+FROM alpine:3.22
 
 ARG JUGOBLOG_VERSION=""
 LABEL org.opencontainers.image.title="JuGoBlog" \

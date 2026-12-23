@@ -1,4 +1,4 @@
-// JuGoBlog — CMS blog Golang untuk junandia.my.id.
+// JuGoBlog — CMS bikinan Junandia dari Golang.
 // Entry point: config, database+migration, view, controller, route.
 //
 // Tanpa config database / belum ada admin, aplikasi masuk mode installer
@@ -24,9 +24,11 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"os/signal"
 	"path/filepath"
 	"strconv"
 	"strings"
+	"syscall"
 	"time"
 
 	"github.com/junandia/jugoblog/internal/config"
@@ -168,7 +170,21 @@ func main() {
 		Addr:              ":" + cfg.Port,
 		Handler:           routes.New(app),
 		ReadHeaderTimeout: 10 * time.Second,
+		ReadTimeout:       60 * time.Second,
+		WriteTimeout:      120 * time.Second,
+		IdleTimeout:       120 * time.Second,
+		MaxHeaderBytes:    1 << 20,
 	}
+	// Shutdown anggun saat SIGTERM/SIGINT (Docker stop / systemd):
+	// request berjalan diselesaikan, bukan dipotong.
+	go func() {
+		sig := make(chan os.Signal, 1)
+		signal.Notify(sig, syscall.SIGTERM, syscall.SIGINT)
+		<-sig
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+		defer cancel()
+		_ = srv.Shutdown(shutdownCtx)
+	}()
 	log.Printf("JuGoBlog %s jalan di http://localhost:%s (env=%s noindex=%v installed=%v lock=%v)", version.Current(), cfg.Port, cfg.Env, cfg.NoIndex, installed, cfg.HasInstalledLock())
 	errCh := make(chan error, 1)
 	go func() { errCh <- srv.ListenAndServe() }()
@@ -198,7 +214,9 @@ func main() {
 		}
 		log.Printf("upgrade %s -> %s terbukti sehat, penanda pending dibersihkan", pending.FromVersion, pending.ToVersion)
 	}
-	log.Fatal(<-errCh)
+	if err := <-errCh; err != nil && err != http.ErrServerClosed {
+		log.Fatal(err)
+	}
 }
 
 // checkPendingUpgrade membaca penanda upgrade pending saat startup.

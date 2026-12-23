@@ -15,7 +15,7 @@ Jalan resmi memasang JuGoBlog:
 4. **Docker**: build image lokal dari `Dockerfile` resmi (workflow
    publish ke `ghcr.io/junandia/jugoblog` sudah disiapkan, image-nya
    belum terbit; lihat bagian Docker di bawah).
-5. **Dari source** dengan Go 1.23+: `go run ./cmd/jugoblog`.
+5. **Dari source** dengan Go 1.26+: `go run ./cmd/jugoblog`.
 
 Setelah binary jalan, ada dua cara konfigurasi:
 
@@ -28,7 +28,7 @@ settings ter-seed, akun admin ada, token API awal dibuat.
 
 ## Syarat
 
-- Binary JuGoBlog (build dengan Go 1.23+) atau Docker.
+- Binary JuGoBlog (build dengan Go 1.26+) atau Docker.
 - MariaDB 11 / MySQL 8 yang bisa dijangkau aplikasi, plus satu user
   database. Untuk wizard, user itu perlu hak `CREATE` bila database belum
   dibuat, dan hak penuh di database JuGoBlog (migration membuat tabel).
@@ -132,7 +132,7 @@ ADMIN_USERNAME=admin ADMIN_PASSWORD='...' API_TOKEN='...' ./jugoblog -seed
 Workflow publish image resmi ke GitHub Packages (GHCR) sudah
 disiapkan (`.github/workflows/docker.yml`): setiap rilis akan
 menerbitkan **`ghcr.io/junandia/jugoblog`** dengan tag versi (mis.
-`1.0.1`), tag `1.0`, dan `latest` untuk rilis stabil; multi-arch
+`1.1.0`), tag `1.1`, dan `latest` untuk rilis stabil; multi-arch
 linux/amd64 dan linux/arm64. Image-nya belum terbit, jadi untuk
 sekarang build lokal dari `Dockerfile` resmi seperti contoh di bawah.
 Image berjalan non-root (uid 10001), port 8080, volume
@@ -207,7 +207,7 @@ dan `env_file` dari file server di luar repo.
 
 Pola umumnya: Nginx reverse-proxy ke port aplikasi di localhost,
 sertifikat Let's Encrypt, dan header `X-Robots-Tag: noindex` hanya untuk
-environment uji. Contoh config ada di `deploy/nginx-staging.conf`.
+environment uji. Contoh config ada di `deploy/nginx.example.conf`.
 Pastikan vhost situs publik tidak membawa header noindex. Bila memakai
 Cloudflare, sesuaikan mode proxy dan firewall origin dengan kebutuhan
 server Anda.

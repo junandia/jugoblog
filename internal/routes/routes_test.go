@@ -76,6 +76,15 @@ func TestSlugTakDikenal404(t *testing.T) {
 	}
 }
 
+func TestAdsTxtBelumDiatur404(t *testing.T) {
+	// Tanpa env ADS_TXT/setting ads_txt, tidak ada publisher bawaan.
+	t.Setenv("ADS_TXT", "")
+	rec := get(t, testMux(t), "/ads.txt")
+	if rec.Code != http.StatusNotFound {
+		t.Fatalf("GET /ads.txt belum diatur = %d, mau 404", rec.Code)
+	}
+}
+
 func TestHealthz(t *testing.T) {
 	rec := get(t, testMux(t), "/healthz")
 	if rec.Code != http.StatusOK || strings.TrimSpace(rec.Body.String()) != "OK" {
@@ -98,7 +107,6 @@ func TestSEOFilesDummy(t *testing.T) {
 	for path, want := range map[string]string{
 		"/sitemap.xml":    "halo-dari-jugoblog",
 		"/robots.txt":     "Sitemap:",
-		"/ads.txt":        "google.com, pub-",
 		"/feed/":          "<rss",
 		"/kategori/umum/": "Kategori: Umum",
 	} {

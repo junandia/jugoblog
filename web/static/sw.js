@@ -1,6 +1,6 @@
 /* JuGoBlog service worker: cache shell + artikel yang sudah dibuka.
    Admin/API/login tidak pernah di-cache. */
-const CACHE = 'jugoblog-v1';
+const CACHE = 'jugoblog-v2';
 const SHELL = ['/', '/offline', '/static/css/app.css', '/static/js/app.js', '/static/icon.svg', '/manifest.webmanifest'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));

@@ -79,7 +79,8 @@ func (a *App) Login(w http.ResponseWriter, r *http.Request) {
 func (a *App) Logout(w http.ResponseWriter, r *http.Request) {
 	a.auditCurrent(r, "logout", "user", 0, "", "")
 	if c, err := r.Cookie(sessionCookie); err == nil {
-		_ = a.Store.DeleteSession(r.Context(), c.Value)
+		_ = a.Store.DeleteSession(r.Context(), TokenHash(c.Value))
+		_ = a.Store.DeleteSession(r.Context(), c.Value) // sesi lama plaintext
 	}
 	http.SetCookie(w, &http.Cookie{
 		Name: sessionCookie, Value: "", Path: "/", MaxAge: -1,
@@ -645,7 +646,10 @@ func (a *App) DeleteCategory(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
-	_ = a.Store.DeleteCategory(r.Context(), id)
+	if err := a.Store.DeleteCategory(r.Context(), id); err != nil {
+		a.serverError(w, "hapus kategori", err)
+		return
+	}
 	a.InvalidatePageCache()
 	a.auditCurrent(r, "category.delete", "category", id, label, "")
 	http.Redirect(w, r, "/admin/taxonomy?flash=Kategori+dihapus", http.StatusSeeOther)
@@ -686,7 +690,10 @@ func (a *App) DeleteTag(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
-	_ = a.Store.DeleteTag(r.Context(), id)
+	if err := a.Store.DeleteTag(r.Context(), id); err != nil {
+		a.serverError(w, "hapus tag", err)
+		return
+	}
 	a.InvalidatePageCache()
 	a.auditCurrent(r, "tag.delete", "tag", id, label, "")
 	http.Redirect(w, r, "/admin/taxonomy?flash=Tag+dihapus", http.StatusSeeOther)

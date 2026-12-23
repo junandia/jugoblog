@@ -443,7 +443,7 @@ func (a *App) createSession(w http.ResponseWriter, r *http.Request, user models.
 	_ = a.Store.TouchLastLogin(r.Context(), user.ID, time.Now().In(models.Jakarta))
 	sessionID := randomHex(32)
 	expires := time.Now().In(models.Jakarta).Add(7 * 24 * time.Hour)
-	if err := a.Store.CreateSession(r.Context(), sessionID, user.ID, expires); err != nil {
+	if err := a.Store.CreateSession(r.Context(), TokenHash(sessionID), user.ID, expires); err != nil {
 		return err
 	}
 	http.SetCookie(w, &http.Cookie{

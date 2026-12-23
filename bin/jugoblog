@@ -11,7 +11,7 @@ declare(strict_types=1);
  */
 
 const REPO = 'junandia/jugoblog';
-const FALLBACK_VERSION = '1.0.0';
+const FALLBACK_VERSION = '1.1.0';
 
 function packageVersion(): string
 {

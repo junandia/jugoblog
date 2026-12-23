@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
 # Backup JuGoBlog staging dalam satu perintah:
-#   dump database (container jugoblog-db-staging) + arsip folder uploads
+#   dump database (container jugoblog-db) + arsip folder uploads
 #   -> satu file .tar.gz bertimestamp + file .sha256 pendamping.
 #
 # Cara pakai di server:
 #   ./scripts/backup.sh [folder-tujuan]
-#   BACKUP_DIR=/opt/jugoblog-staging/backups ./scripts/backup.sh
+#   BACKUP_DIR=/opt/jugoblog/backups ./scripts/backup.sh
 #
 # Environment yang bisa diubah:
 #   BACKUP_DIR    folder tujuan (default: ./backups; argumen menang atas env)
-#   DB_CONTAINER  container database (default: jugoblog-db-staging)
+#   DB_CONTAINER  container database (default: jugoblog-db)
 #   UPLOADS_DIR   folder uploads di host
-#                 (default: /opt/jugoblog-staging/uploads, sama dengan
-#                 bind mount di deploy/docker-compose.staging.yml)
+#                 (default: /opt/jugoblog/uploads, sama dengan
+#                 bind mount di deploy/docker-compose.example.yml)
 #
 # Password database TIDAK pernah dicetak dan tidak perlu diketahui skrip
 # ini: dump dijalankan di dalam container memakai environment yang sudah
@@ -24,13 +24,13 @@ set -euo pipefail
 umask 077
 
 BACKUP_DIR="${1:-${BACKUP_DIR:-./backups}}"
-DB_CONTAINER="${DB_CONTAINER:-jugoblog-db-staging}"
-UPLOADS_DIR="${UPLOADS_DIR:-/opt/jugoblog-staging/uploads}"
+DB_CONTAINER="${DB_CONTAINER:-jugoblog-db}"
+UPLOADS_DIR="${UPLOADS_DIR:-/opt/jugoblog/uploads}"
 
 # Pengaman: skrip ini hanya untuk JuGoBlog, jangan sampai menyentuh
 # database WordPress live.
 case "$DB_CONTAINER" in
-  junandia-blog-db|junandia-blog-*|*wordpress*)
+  *wordpress*)
     echo "DITOLAK: DB_CONTAINER='$DB_CONTAINER' terlihat seperti WordPress live." >&2
     echo "Skrip backup ini hanya untuk database JuGoBlog." >&2
     exit 1

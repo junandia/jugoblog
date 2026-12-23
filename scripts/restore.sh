@@ -23,7 +23,7 @@
 # Pengaman:
 #   - menolak jalan tanpa argumen file backup;
 #   - menolak jalan tanpa CONFIRM=ya;
-#   - menolak container WordPress live (junandia-blog-db dan sejenisnya) —
+#   - menolak container WordPress —
 #     restore JuGoBlog tidak akan pernah menimpa database WordPress;
 #   - password tidak pernah dicetak; kredensial dibaca dari environment
 #     di dalam container tujuan.
@@ -55,7 +55,7 @@ fi
 
 # Pengaman terpenting: jangan pernah menimpa database WordPress live.
 case "$RESTORE_DB_CONTAINER" in
-  junandia-blog-db|junandia-blog-*|*wordpress*)
+  *wordpress*)
     echo "DITOLAK: RESTORE_DB_CONTAINER='$RESTORE_DB_CONTAINER' adalah/tampak" >&2
     echo "seperti container WordPress live. Restore JuGoBlog tidak boleh" >&2
     echo "menimpa database WordPress." >&2
@@ -134,7 +134,7 @@ fi
 
 if [ -n "$RESTORE_UPLOADS_DIR" ]; then
   case "$RESTORE_UPLOADS_DIR" in
-    /|/opt/junandia*|*wordpress*|*wp-content*)
+    /|/opt/wordpress*|*wordpress*|*wp-content*)
       echo "DITOLAK: RESTORE_UPLOADS_DIR='$RESTORE_UPLOADS_DIR' berbahaya/tampak" >&2
       echo "milik WordPress. Database sudah ter-restore, uploads tidak disalin." >&2
       exit 1

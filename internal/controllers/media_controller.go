@@ -78,21 +78,21 @@ func (a *App) UploadMedia(w http.ResponseWriter, r *http.Request) {
 // UpdateMediaAlt edit alt text inline dari media library.
 func (a *App) UpdateMediaAlt(w http.ResponseWriter, r *http.Request) {
 	id, _ := strconv.ParseInt(r.PathValue("id"), 10, 64)
-	if media, err := a.Store.GetMedia(r.Context(), id); err == nil {
-		if user, ok := a.currentUser(r); !ok || !canAccessMedia(user, media) {
-			forbid(w)
-			return
-		}
+	media, err := a.Store.GetMedia(r.Context(), id)
+	if err != nil {
+		a.NotFound(w, r)
+		return
+	}
+	if user, ok := a.currentUser(r); !ok || !canAccessMedia(user, media) {
+		forbid(w)
+		return
 	}
 	alt := strings.TrimSpace(r.FormValue("alt_text"))
 	if err := a.Store.UpdateMediaAlt(r.Context(), id, alt); err != nil {
 		a.serverError(w, "edit alt media", err)
 		return
 	}
-	label := ""
-	if media, err := a.Store.GetMedia(r.Context(), id); err == nil {
-		label = media.FileName
-	}
+	label := media.FileName
 	a.InvalidatePageCache()
 	a.auditCurrent(r, "media.alt_update", "media", id, label, "alt: "+alt)
 	http.Redirect(w, r, "/admin/media?flash=Alt+text+tersimpan", http.StatusSeeOther)

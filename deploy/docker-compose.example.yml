@@ -1,64 +1,64 @@
-# JuGoBlog — app staging di UKKAZU-PROD.
+# JuGoBlog — app staging di server Anda.
 #
 # Jalankan DARI SERVER, dari root repo hasil clone di server:
-#   docker compose -f deploy/docker-compose.staging.yml up -d --build
+#   docker compose -f deploy/docker-compose.example.yml up -d --build
 #
 # Asumsi (sesuaikan di server bila ternyata beda):
-# - File /opt/jugoblog-staging/.env sudah ada di server (chmod 600) dan
+# - File /opt/jugoblog/.env sudah ada di server (chmod 600) dan
 #   berisi DB_NAME/DB_USER/DB_PASSWORD staging. File itu TIDAK ada di repo
 #   dan tidak boleh di-commit. Karena env_file memakai path absolut server,
 #   `docker compose config` di komputer lokal akan gagal — itu wajar.
-# - Container database jugoblog-db-staging sudah berjalan dan terhubung ke
-#   network Docker "jugoblog-staging" (network external di bawah). Bila
+# - Container database jugoblog-db sudah berjalan dan terhubung ke
+#   network Docker "jugoblog" (network external di bawah). Bila
 #   belum, buat dan sambungkan sekali saja di server:
-#     docker network create jugoblog-staging
-#     docker network connect jugoblog-staging jugoblog-db-staging
+#     docker network create jugoblog
+#     docker network connect jugoblog jugoblog-db
 #   Di dalam network itu app menjangkau database sebagai
-#   jugoblog-db-staging:3306 — BUKAN 127.0.0.1:3307 (itu bind host untuk
+#   jugoblog-db:3306 — BUKAN 127.0.0.1:3306 (itu bind host untuk
 #   SSH tunnel dari luar container). Karena itu DB_HOST/DB_PORT di
 #   `environment:` di bawah sengaja menimpa nilai dari env_file;
 #   di Docker Compose, `environment:` menang atas `env_file:`.
-# - Folder /opt/jugoblog-staging/uploads di host adalah tempat uploads
+# - Folder /opt/jugoblog/uploads di host adalah tempat uploads
 #   staging (bind mount, bukan named volume, supaya scripts/backup.sh bisa
 #   mengarsipkannya langsung dari host). Folder itu harus bisa ditulis
 #   user non-root di container (uid 10001, lihat Dockerfile):
-#     sudo mkdir -p /opt/jugoblog-staging/uploads
-#     sudo chown 10001:10001 /opt/jugoblog-staging/uploads
+#     sudo mkdir -p /opt/jugoblog/uploads
+#     sudo chown 10001:10001 /opt/jugoblog/uploads
 # - NOINDEX=1 dan UPLOAD_DIR disiapkan untuk fitur berikutnya; kode saat
 #   ini baru membaca APP_PORT. Pengaman noindex yang benar-benar aktif
-#   sekarang adalah header X-Robots-Tag di deploy/nginx-staging.conf.
-# - Port hanya bind ke 127.0.0.1:18081 — publik masuk lewat Nginx
-#   (staging.junandia.my.id), tidak langsung ke container.
+#   sekarang adalah header X-Robots-Tag di deploy/nginx.example.conf.
+# - Port hanya bind ke 127.0.0.1:8080 — publik masuk lewat Nginx
+#   (blog.example.com), tidak langsung ke container.
 services:
   app:
     build:
       context: ..
       dockerfile: Dockerfile
-    image: jugoblog:staging
-    container_name: jugoblog-app-staging
+    image: jugoblog:latest
+    container_name: jugoblog-app
     restart: unless-stopped
     env_file:
-      - /opt/jugoblog-staging/.env
+      - /opt/jugoblog/.env
     environment:
       APP_ENV: staging
       APP_PORT: "8080"
-      DB_HOST: jugoblog-db-staging
+      DB_HOST: jugoblog-db
       DB_PORT: "3306"
       UPLOAD_DIR: /data/uploads
       DATA_DIR: /data
       NOINDEX: "1"
     ports:
-      - "127.0.0.1:18081:8080"
+      - "127.0.0.1:8080:8080"
     volumes:
       # /data menampung config.env hasil installer (bila dipakai),
       # binary persisten hasil upgrade satu klik (/data/bin/jugoblog,
       # dikelola entrypoint image), backup, dan penanda rollback;
       # harus persisten agar upgrade bertahan saat container
       # di-recreate. Uploads bind mount bersarang di dalamnya.
-      - /opt/jugoblog-staging/data:/data
-      - /opt/jugoblog-staging/uploads:/data/uploads
+      - /opt/jugoblog/data:/data
+      - /opt/jugoblog/uploads:/data/uploads
     networks:
-      - jugoblog-staging
+      - jugoblog
     security_opt:
       - no-new-privileges:true
     logging:
@@ -75,6 +75,6 @@ services:
       start_period: 10s
 
 networks:
-  jugoblog-staging:
+  jugoblog:
     external: true
-    name: jugoblog-staging
+    name: jugoblog

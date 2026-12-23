@@ -67,6 +67,33 @@ func EncodeWebP(img image.Image) ([]byte, error) {
 	return buf.Bytes(), nil
 }
 
+// MaxPixels batas piksel gambar upload (anti decompression bomb):
+// file kecil berdimensi ekstrem ditolak sebelum decode penuh.
+const MaxPixels = 40_000_000
+
+func checkPixels(data []byte, mime string) error {
+	r := bytes.NewReader(data)
+	var cfg image.Config
+	var err error
+	switch mime {
+	case "image/jpeg":
+		cfg, err = jpeg.DecodeConfig(r)
+	case "image/png":
+		cfg, err = png.DecodeConfig(r)
+	case "image/gif":
+		cfg, err = gif.DecodeConfig(r)
+	default:
+		return nil // webp: decoder terbatas, dicek sesudah decode
+	}
+	if err != nil {
+		return err
+	}
+	if cfg.Width <= 0 || cfg.Height <= 0 || int64(cfg.Width)*int64(cfg.Height) > MaxPixels {
+		return fmt.Errorf("dimensi gambar %dx%d melewati batas %d piksel", cfg.Width, cfg.Height, MaxPixels)
+	}
+	return nil
+}
+
 // decode mendecode data gambar sesuai mime. GIF animasi (>1 frame)
 // dikembalikan sebagai error khusus agar original dipertahankan utuh.
 func decode(data []byte, mime string) (image.Image, error) {
@@ -101,11 +128,17 @@ func decode(data []byte, mime string) (image.Image, error) {
 // Tidak pernah mengembalikan error fatal: kegagalan turunan dicatat
 // di Hasil.Catatan dan original tetap disimpan pemanggil.
 func Proses(data []byte, mime string) Hasil {
+	if err := checkPixels(data, mime); err != nil {
+		return Hasil{Catatan: err.Error()}
+	}
 	img, err := decode(data, mime)
 	if err != nil {
 		return Hasil{Catatan: err.Error()}
 	}
 	b := img.Bounds()
+	if int64(b.Dx())*int64(b.Dy()) > MaxPixels {
+		return Hasil{Catatan: fmt.Sprintf("dimensi gambar %dx%d melewati batas %d piksel", b.Dx(), b.Dy(), MaxPixels)}
+	}
 	hasil := Hasil{Width: b.Dx(), Height: b.Dy()}
 	if mime != "image/webp" {
 		webp, err := EncodeWebP(ResizeMaxWidth(img, MaxWebPWidth))

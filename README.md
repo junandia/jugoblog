@@ -6,7 +6,7 @@
 
 **JuGoBlog adalah CMS bikinan Junandia dari Golang, dibuat untuk [junandia.my.id](https://junandia.my.id).**
 
-![Go 1.23](https://img.shields.io/badge/Go-1.23-00ADD8?logo=go&logoColor=white)
+![Go 1.26](https://img.shields.io/badge/Go-1.26-00ADD8?logo=go&logoColor=white)
 ![MariaDB](https://img.shields.io/badge/MariaDB-11-003545?logo=mariadb&logoColor=white)
 [![Rilis](https://img.shields.io/github/v/release/junandia/jugoblog?logo=github&label=rilis)](https://github.com/junandia/jugoblog/releases)
 [![npm](https://img.shields.io/npm/v/jugoblog?logo=npm&label=npm)](https://www.npmjs.com/package/jugoblog)
@@ -97,7 +97,7 @@ bisa dimigrasi dari WordPress lewat importer bawaan.
 - **Sitemap, robots, ads, RSS** — `/sitemap.xml` dari artikel published,
   `/sitemap-news.xml` format Google News (artikel 2 hari terakhir,
   dwibahasa), `/robots.txt` mengumumkan ketiganya di mode normal,
-  `/ads.txt`, RSS utama `/feed/` + `/en/feed/`, dan RSS per arsip
+  `/ads.txt` (isi dari env `ADS_TXT`/setting, kosong = 404), RSS utama `/feed/` + `/en/feed/`, dan RSS per arsip
   `/kategori/{slug}/feed/`, `/tag/{slug}/feed/`,
   `/author/{slug}/feed/` (versi Inggris di `/en/category/...`).
 - **Pencarian full-text, artikel terkait, daftar isi** — `/cari/`
@@ -169,6 +169,21 @@ bisa dimigrasi dari WordPress lewat importer bawaan.
   Translation resmi dengan API key. Env override:
   `TRANSLATE_PROVIDER`, `LIBRETRANSLATE_URL`, `DEEPL_API_KEY`,
   `GOOGLE_TRANSLATE_API_KEY`, `MYMEMORY_EMAIL`.
+- **Komentar, analytics, newsletter** — komentar + balasan dengan
+  moderasi dan anti-spam, analytics agregat tanpa cookie/IP mentah +
+  A/B test judul/thumbnail, newsletter double opt-in dengan campaign
+  terjadwal dan share terjadwal via webhook.
+- **Membership, produk, donasi** — paywall paragraf bebas, paket +
+  kupon, checkout dengan webhook pembayaran HMAC; katalog produk
+  `/produk` dan halaman donasi `/donasi` (tautan/QRIS dari admin).
+- **Tema, multi-site, Editor CSS & HTML** — tema berita/minimal/
+  gelap/majalah + aksen, multi-site per host, dan editor CSS/HTML
+  kustom tersanitasi seperti WordPress Customizer.
+- **Pengguna & Role (RBAC)** — admin/editor/author ditegakkan
+  server-side; author hanya artikel/media sendiri dan selalu draft.
+- **Import/export portabel + PWA** — export JSON tanpa secret
+  (semua artikel), import upsert slug+bahasa, manifest + service
+  worker + halaman offline.
 - **Docker** — `Dockerfile` resmi (multi-arch amd64/arm64, non-root,
   healthcheck `/healthz`) untuk build image lokal, dan contoh compose
   + Nginx di `deploy/`. Workflow publish image resmi ke GitHub
@@ -245,7 +260,7 @@ bukan `127.0.0.1` di dalam container). Contoh compose lengkap ada di
 
 ### Dari source
 
-Butuh Go 1.23 atau lebih baru.
+Butuh Go 1.26 atau lebih baru.
 
 ```bash
 go run ./cmd/jugoblog
@@ -272,10 +287,10 @@ tercatat di tabel `schema_migrations`). Bootstrap manual:
 Importer WordPress: `cmd/import-wordpress` (read-only ke WordPress).
 Cek paritas: `cmd/parity-check`.
 
-Dependency standar dan terawat, versi dipin kompatibel Go 1.23:
+Dependency standar dan terawat, versi dipin kompatibel Go 1.26:
 `github.com/go-sql-driver/mysql` (driver MySQL), `golang.org/x/crypto`
 (bcrypt), `github.com/HugoSmits86/nativewebp` (encoder WebP murni Go,
-lossless VP8L, tanpa cgo/binary eksternal), dan `golang.org/x/image`
+lossless VP8L, tanpa cgo/binary eksternal), `golang.org/x/image`, dan `golang.org/x/net` (sanitasi HTML)
 (resize gambar). Sisanya standard library (`net/http`, `html/template`,
 `database/sql`).
 
@@ -293,7 +308,7 @@ internal/controllers/           Controller: logika HTTP per halaman
 internal/routes/                daftar URL -> controller
 web/static/                     CSS/JS/gambar (di-embed ke binary)
 migrations/                     migration SQL berversi
-deploy/                         Dockerfile, contoh compose + Nginx
+deploy/                         contoh compose + Nginx (Dockerfile di root)
 scripts/                        backup & restore
 docs/                           dokumentasi pengguna
 ```
@@ -349,7 +364,7 @@ JuGoBlog dilisensikan di bawah **MIT License** — lihat [LICENSE](LICENSE)
 Komponen pihak ketiga tetap memakai lisensi masing-masing dan tidak ikut
 menjadi MIT: dependensi Go (`github.com/go-sql-driver/mysql` MPL-2.0,
 `github.com/HugoSmits86/nativewebp` dan `github.com/skip2/go-qrcode` MIT,
-`golang.org/x/crypto`, `golang.org/x/image`, dan
+`golang.org/x/crypto`, `golang.org/x/image`, `golang.org/x/net`, dan
 `filippo.io/edwards25519` BSD-3-Clause) serta aset admin yang di-vendor
 (AdminLTE, Bootstrap, Popper.js, dan jQuery MIT; Font Awesome Free dengan
 ikon CC BY 4.0, font SIL OFL 1.1, dan kode MIT). Atribusi, versi, copyright,

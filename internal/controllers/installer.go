@@ -92,6 +92,13 @@ func (a *App) wizard(w http.ResponseWriter, r *http.Request) *wizardState {
 			return st
 		}
 	}
+	if len(a.wizardSessions) >= 1024 {
+		// Pengaman memori: sesi wizard tanpa cookie tidak menumpuk.
+		for id := range a.wizardSessions {
+			delete(a.wizardSessions, id)
+			break
+		}
+	}
 	id := randomHex(24)
 	st := &wizardState{
 		expires: now.Add(time.Hour),
@@ -493,7 +500,13 @@ func (a *App) installRun(w http.ResponseWriter, r *http.Request, st *wizardState
 		return
 	}
 	store := models.NewStore(db)
-	if has, _ := store.HasAdmin(ctx); has {
+	has, err := store.HasAdmin(ctx)
+	if err != nil {
+		db.Close()
+		a.serverError(w, "cek instalasi lama", err)
+		return
+	}
+	if has {
 		db.Close()
 		a.renderInstall(w, r, 5, st, "Database sudah berisi instalasi JuGoBlog. Installer menolak menimpa data.", "", http.StatusConflict)
 		return
@@ -520,14 +533,22 @@ func (a *App) installRun(w http.ResponseWriter, r *http.Request, st *wizardState
 		return
 	}
 	now := time.Now().In(models.Jakarta)
-	_ = store.SetSettings(ctx, map[string]string{
+	if err := store.SetSettings(ctx, map[string]string{
 		"site_title": st.SiteTitle, "site_description": st.SiteDesc,
 		"site_url": st.SiteURL, "timezone": st.Timezone, "language": st.Language,
 		"installed_at": now.Format(time.RFC3339), "installed_via": "web-installer",
-	})
+	}); err != nil {
+		db.Close()
+		a.serverError(w, "simpan pengaturan situs", err)
+		return
+	}
 	// Seed generik: hanya kategori Umum (migration 0002) + artikel pertama.
 	// Tidak ada kategori/halaman bawaan situs tertentu di fresh install.
-	_ = store.EnsureSeed(ctx)
+	if err := store.EnsureSeed(ctx); err != nil {
+		db.Close()
+		a.serverError(w, "seed awal", err)
+		return
+	}
 	var umumID int64
 	if cats, err := store.Categories(ctx); err == nil {
 		for _, c := range cats {
@@ -544,7 +565,11 @@ func (a *App) installRun(w http.ResponseWriter, r *http.Request, st *wizardState
 		return
 	}
 	// Penanda ganda: settings installed_at (di atas) + file lock.
-	_ = newCfg.WriteInstalledLock("installed_at=" + now.Format(time.RFC3339) + "\ninstalled_via=web-installer\n")
+	if err := newCfg.WriteInstalledLock("installed_at=" + now.Format(time.RFC3339) + "\ninstalled_via=web-installer\n"); err != nil {
+		db.Close()
+		a.serverError(w, "tulis penanda terinstall", err)
+		return
+	}
 	// Tukar state aplikasi tanpa restart, lalu kunci installer.
 	a.mu.Lock()
 	oldDB := a.Store.DB

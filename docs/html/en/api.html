@@ -42,7 +42,7 @@ footer{color:var(--muted);border-top:1px solid var(--line);padding:16px 20px;fon
 <main>
 <p><a href="../api.html">Bahasa Indonesia</a> | <strong>English</strong></p>
 <h1 id="jugoblog-publishing-api">JuGoBlog Publishing API</h1>
-<p>One endpoint for automated publishing pipelines (scheduled articles, controlled imports). There is no public read API yet; the public pages are HTML.</p>
+<p>Two token-authenticated API surfaces: the legacy publishing endpoint <code>POST /api/posts</code> for automated pipelines, and REST API v1 (<code>/api/v1/posts</code>, <code>/api/v1/categories</code>, <code>/api/v1/tags</code>) for scoped read/write access, plus HMAC-signed outgoing webhooks. Tokens and webhooks are managed under admin &gt; API / Webhook.</p>
 <h2 id="endpoint">Endpoint</h2>
 <pre><code>POST /api/posts
 Authorization: Bearer &lt;API token&gt;
