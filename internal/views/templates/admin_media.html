@@ -25,8 +25,36 @@
           <button type="submit" class="btn btn-junandia btn-block"><i class="fas fa-upload mr-1"></i>Upload</button>
         </div></div>
       </div>
-      <small class="form-text text-muted mb-0">Otomatis dibuatkan versi WebP (maks lebar 1600px) + thumbnail (maks lebar 400px). GIF animasi disimpan apa adanya tanpa turunan.</small>
+      <small class="form-text text-muted mb-0">Otomatis dibuatkan WebP utama (maks lebar 1600px), varian responsif 320/640/960/1280px untuk srcset, + thumbnail. Kompresi cerdas: WebP lossy q80 vs lossless dipilih yang terkecil per gambar. GIF animasi disimpan apa adanya tanpa turunan.</small>
     </form>
+  </div>
+</div>
+
+<div class="card card-outline card-junandia">
+  <div class="card-header"><h3 class="card-title"><i class="fas fa-magic mr-1"></i>Optimasi Gambar</h3></div>
+  <div class="card-body">
+    <p class="mb-2">Buat ulang varian responsif (320/640/960/1280) + WebP utama untuk media lama yang belum punya varian. File original tidak diubah; proses aman diulang (idempoten). Media eksternal hasil impor dilewati. Author hanya memproses media miliknya; admin/editor semua media (maks 200 per klik).</p>
+    <form method="post" action="/admin/media/regenerate" data-confirm="Regenerasi varian semua media yang bisa Anda akses? File original tidak diubah.">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <button type="submit" class="btn btn-junandia"><i class="fas fa-sync-alt mr-1"></i>Regenerasi Varian Media Lama</button>
+    </form>
+    {{if .Report}}
+    <div class="alert alert-success mt-3 mb-0" role="status">
+      <strong>Laporan regenerasi:</strong> {{.Report.Processed}} media diproses, {{.Report.Skipped}} dilewati.
+      {{if .Report.Processed}}Total original {{printf "%.1f" .Report.OriginalKB}} KB &rarr; WebP utama {{printf "%.1f" .Report.MainKB}} KB (hemat {{printf "%.1f" .Report.SavedPct}}%){{if .Report.CardBytes}}; varian kartu 640px total {{printf "%.1f" .Report.CardKB}} KB (hemat {{printf "%.1f" .Report.CardSavedPct}}% dari originalnya){{end}}.{{end}}
+      {{if .Report.Items}}<div class="table-responsive mt-2"><table class="table table-sm mb-0">
+        <thead><tr><th>File</th><th>Original</th><th>WebP utama</th><th>Hemat</th><th>Varian</th><th>Keterangan</th></tr></thead>
+        <tbody>{{range .Report.Items}}<tr>
+          <td>{{.FileName}}</td>
+          <td>{{printf "%.1f" .OriginalKB}} KB</td>
+          <td>{{if .Skipped}}&mdash;{{else}}{{printf "%.1f" .MainKB}} KB{{end}}</td>
+          <td>{{if .Skipped}}&mdash;{{else}}{{printf "%.1f" .SavedPct}}%{{end}}</td>
+          <td>{{.VariantCount}}</td>
+          <td>{{.Skipped}}</td>
+        </tr>{{end}}</tbody>
+      </table></div>{{end}}
+    </div>
+    {{end}}
   </div>
 </div>
 
@@ -41,14 +69,18 @@
         <div class="media-meta">
           <div class="media-name" title="{{.FileName}}">{{.FileName}}</div>
           <small class="text-muted">{{printf "%.1f" .SizeKB}} KB{{if .Width}} · {{.Width}}×{{.Height}}{{end}} · {{tanggal .CreatedAt}}</small>
-          <small class="d-block">{{if .WebPPath}}<span class="badge badge-success">WebP</span>{{end}}{{if .ThumbPath}} <span class="badge badge-info">Thumb</span>{{end}}</small>
+          <small class="d-block">{{if .WebPPath}}<span class="badge badge-success">WebP</span>{{end}}{{if .ThumbPath}} <span class="badge badge-info">Thumb</span>{{end}}{{range .Variants}} <span class="badge badge-secondary">{{.Width}}w</span>{{end}}</small>
         </div>
         <form method="post" action="/admin/media/{{.ID}}/alt" class="media-alt-form">
           <input type="hidden" name="csrf" value="{{$.CSRF}}">
           <input name="alt_text" class="form-control form-control-sm" value="{{.AltText}}" placeholder="Alt text" aria-label="Alt text {{.FileName}}">
           <button type="submit" class="btn btn-sm btn-outline-secondary" title="Simpan alt text"><i class="fas fa-save"></i></button>
         </form>
-        <form method="post" action="/admin/media/{{.ID}}/delete" data-confirm="Hapus media ini? File original, WebP, dan thumbnail ikut terhapus, dan featured image artikel yang memakainya dilepas.">
+        <form method="post" action="/admin/media/{{.ID}}/regenerate" class="mb-1">
+          <input type="hidden" name="csrf" value="{{$.CSRF}}">
+          <button type="submit" class="btn btn-sm btn-outline-primary btn-block"><i class="fas fa-sync-alt mr-1"></i>Regenerasi Varian</button>
+        </form>
+        <form method="post" action="/admin/media/{{.ID}}/delete" data-confirm="Hapus media ini? File original, WebP, thumbnail, dan semua varian ikut terhapus, dan featured image artikel yang memakainya dilepas.">
           <input type="hidden" name="csrf" value="{{$.CSRF}}">
           <button type="submit" class="btn btn-sm btn-outline-danger btn-block"><i class="fas fa-trash mr-1"></i>Hapus</button>
         </form>

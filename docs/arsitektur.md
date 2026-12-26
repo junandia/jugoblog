@@ -14,7 +14,8 @@ cmd/import-wordpress/  importer read-only dari WordPress
 cmd/parity-check/      cek paritas URL/konten
 internal/config/       config env + file installer, prioritas env menang
 internal/models/       Model: struct + repository database
-internal/imaging/      turunan gambar upload: WebP + thumbnail, tanpa cgo
+internal/imaging/      turunan gambar upload: WebP lossy/lossless cerdas +
+                       varian responsif 320/640/960/1280 + thumbnail, tanpa cgo
 internal/views/        View: template HTML ter-embed (frontend, admin, login, installer)
 internal/controllers/  Controller: publik, admin, API, auth, installer, sistem
 internal/version/      versi aplikasi (ldflags saat release, default file VERSION)
@@ -144,7 +145,8 @@ terlihat setelah TTL.
 Tabel inti: `users` (termasuk kolom 2FA `totp_secret`, `totp_enabled_at`,
 secret pending + kedaluwarsa, `totp_last_counter` anti-replay),
 `categories`, `tags`, `media` (termasuk `webp_path`/`thumb_path` turunan
-upload), `posts`, `post_tags`, `post_revisions` (snapshot sebelum tiap
+upload) + `media_variants` (varian responsif 320/640/960/1280,
+migration 0019), `posts`, `post_tags`, `post_revisions` (snapshot sebelum tiap
 update admin, maks 20 per artikel), `redirects`, `settings`, `sessions`,
 `api_tokens`, `totp_recovery_codes` (hash SHA-256 kode pemulihan sekali
 pakai), `login_challenges` (hash token penantian kode 2FA, 5 menit, maks

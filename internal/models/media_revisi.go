@@ -45,7 +45,13 @@ func (s *Store) ListMedia(ctx context.Context, limit int) ([]Media, error) {
 		}
 		out = append(out, m)
 	}
-	return out, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	if err := s.loadVariants(ctx, out); err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 // GetMedia satu media by id.
@@ -58,7 +64,14 @@ func (s *Store) GetMedia(ctx context.Context, id int64) (Media, error) {
 	if errors.Is(err, sql.ErrNoRows) {
 		return Media{}, ErrPostNotFound
 	}
-	return m, err
+	if err != nil {
+		return Media{}, err
+	}
+	one := []Media{m}
+	if err := s.loadVariants(ctx, one); err != nil {
+		return Media{}, err
+	}
+	return one[0], nil
 }
 
 // DeleteMedia menghapus baris media. Referensi featured/og image di

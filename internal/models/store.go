@@ -51,6 +51,10 @@ const postColumns = `p.id, p.author_id, u.display_name, u.slug,
 	p.published_at, COALESCE(p.featured_image_id,0),
 	COALESCE(fm.file_path,''), COALESCE(fm.webp_path,''),
 	COALESCE(fm.thumb_path,''), COALESCE(fm.alt_text,''),
+	COALESCE(fm.width,0), COALESCE(fm.height,0),
+	COALESCE((SELECT GROUP_CONCAT(CONCAT(mv.width,':',mv.height,':',mv.file_path)
+		ORDER BY mv.width SEPARATOR ',')
+		FROM media_variants mv WHERE mv.media_id=fm.id),''),
 	COALESCE(p.meta_title,''), COALESCE(p.meta_description,''),
 	COALESCE(p.focus_keyword,''), COALESCE(p.canonical_url,''),
 	COALESCE(p.og_image_id,0), COALESCE(om.file_path,''),
@@ -72,14 +76,17 @@ const visibleWhere = `((p.status='published' AND (p.published_at IS NULL OR p.pu
 func scanPost(rows interface{ Scan(...any) error }, extra ...any) (Post, error) {
 	var p Post
 	var published sql.NullTime
+	var variantsRaw string
 	dests := []any{&p.ID, &p.AuthorID, &p.AuthorName, &p.AuthorSlug,
 		&p.CategoryID, &p.CategorySlug, &p.CategoryName,
 		&p.Type, &p.Language, &p.TranslationGroupID, &p.Title, &p.Slug, &p.Excerpt, &p.ContentHTML, &p.Status,
 		&published, &p.FeaturedImageID, &p.FeaturedImageURL,
 		&p.FeaturedImageWebPURL, &p.FeaturedImageThumbURL, &p.FeaturedImageAlt,
+		&p.FeaturedImageWidth, &p.FeaturedImageHeight, &variantsRaw,
 		&p.MetaTitle, &p.MetaDescription, &p.FocusKeyword, &p.CanonicalURL,
 		&p.OGImageID, &p.OGImageURL, &p.CreatedAt, &p.UpdatedAt}
 	err := rows.Scan(append(dests, extra...)...)
+	p.FeaturedVariants = parseVariants(variantsRaw)
 	if published.Valid {
 		p.PublishedAt = published.Time
 	}
@@ -826,7 +833,23 @@ func (s *Store) CreateMedia(ctx context.Context, m Media, uploadedBy int64) (int
 	if m.Height > 0 {
 		height = m.Height
 	}
-	res, err := s.DB.ExecContext(ctx,
+	if len(m.Variants) == 0 {
+		res, err := s.DB.ExecContext(ctx,
+			`INSERT INTO media (file_name, file_path, webp_path, thumb_path, mime_type,
+			 file_size, width, height, alt_text, uploaded_by)
+			 VALUES (?,?,?,?,?,?,?,?,?,?)`, m.FileName, m.FilePath, webpPath, thumbPath,
+			m.MimeType, m.FileSize, width, height, m.AltText, by)
+		if err != nil {
+			return 0, err
+		}
+		return res.LastInsertId()
+	}
+	tx, err := s.DB.BeginTx(ctx, nil)
+	if err != nil {
+		return 0, err
+	}
+	defer tx.Rollback()
+	res, err := tx.ExecContext(ctx,
 		`INSERT INTO media (file_name, file_path, webp_path, thumb_path, mime_type,
 		 file_size, width, height, alt_text, uploaded_by)
 		 VALUES (?,?,?,?,?,?,?,?,?,?)`, m.FileName, m.FilePath, webpPath, thumbPath,
@@ -834,7 +857,17 @@ func (s *Store) CreateMedia(ctx context.Context, m Media, uploadedBy int64) (int
 	if err != nil {
 		return 0, err
 	}
-	return res.LastInsertId()
+	id, err := res.LastInsertId()
+	if err != nil {
+		return 0, err
+	}
+	if err := insertVariantsTx(ctx, tx, id, m.Variants); err != nil {
+		return 0, err
+	}
+	if err := tx.Commit(); err != nil {
+		return 0, err
+	}
+	return id, nil
 }
 
 func (s *Store) UpdateMediaAlt(ctx context.Context, id int64, alt string) error {

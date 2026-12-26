@@ -51,7 +51,7 @@ var tagBuangIsi = map[string]bool{
 var atributBoleh = map[string]map[string]bool{
 	"*":          {"class": true, "id": true, "title": true, "lang": true, "dir": true},
 	"a":          {"href": true, "target": true, "rel": true},
-	"img":        {"src": true, "alt": true, "width": true, "height": true, "loading": true, "srcset": true, "sizes": true},
+	"img":        {"src": true, "alt": true, "width": true, "height": true, "loading": true, "decoding": true, "srcset": true, "sizes": true},
 	"iframe":     {"src": true, "width": true, "height": true, "loading": true, "allowfullscreen": true},
 	"td":         {"colspan": true, "rowspan": true},
 	"th":         {"colspan": true, "rowspan": true, "scope": true},
@@ -165,6 +165,10 @@ func cleanAttrs(tag string, in []html.Attribute) map[string]string {
 			if val != "lazy" && val != "eager" {
 				continue
 			}
+		case "decoding":
+			if val != "async" && val != "sync" && val != "auto" {
+				continue
+			}
 		case "allowfullscreen":
 			val = ""
 		}
@@ -198,7 +202,7 @@ func cleanAttrs(tag string, in []html.Attribute) map[string]string {
 // agar hasil simpan tidak berubah-ubah antar-render).
 func orderedAttrs(tag string, attrs map[string]string) []string {
 	order := []string{"id", "class", "href", "src", "srcset", "sizes", "alt",
-		"title", "width", "height", "loading", "target", "rel", "cite",
+		"title", "width", "height", "loading", "decoding", "target", "rel", "cite",
 		"colspan", "rowspan", "scope", "start", "type", "value",
 		"datetime", "lang", "dir", "allowfullscreen", "sandbox", "referrerpolicy"}
 	out := []string{}

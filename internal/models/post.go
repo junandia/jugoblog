@@ -106,6 +106,9 @@ type Media struct {
 	AltText    string
 	UploadedBy int64
 	CreatedAt  time.Time
+	// Variants turunan responsif 320/640/960/1280 (kartu #58);
+	// kosong untuk media lama yang belum diregenerasi.
+	Variants []MediaVariant
 }
 
 // ThumbURL URL gambar kecil untuk daftar/picker: thumb, lalu WebP,
@@ -189,6 +192,9 @@ type Post struct {
 	FeaturedImageWebPURL  string // turunan WebP featured image, kosong bila tidak ada
 	FeaturedImageThumbURL string // thumbnail featured image, kosong bila tidak ada
 	FeaturedImageAlt      string
+	FeaturedImageWidth    int // lebar asli featured image (anti-CLS), 0 bila tak diketahui
+	FeaturedImageHeight   int
+	FeaturedVariants      []MediaVariant // varian responsif featured (kartu #58)
 	// RevisionAuthorID: bila >0 dan SavePost meng-update artikel yang
 	// sudah ada, keadaan sebelum update disimpan sebagai revisi atas
 	// nama user ini (diisi controller admin; API create tidak mengisi).

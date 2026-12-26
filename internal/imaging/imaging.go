@@ -1,12 +1,25 @@
-// Package imaging membuat turunan gambar upload: versi WebP
-// (maks lebar 1600) dan thumbnail WebP kecil (maks lebar 400),
+// Package imaging membuat turunan gambar upload (kartu #58
+// Optimasi Gambar v2): WebP utama (maks lebar 1600), varian
+// responsif 320/640/960/1280 untuk srcset, dan thumbnail,
 // tanpa upscale dan tanpa binary eksternal / cgo.
 //
-// Encoder WebP: github.com/HugoSmits86/nativewebp (pure Go, MIT).
-// Keterbatasan jujur: encoder itu hanya WebP lossless (VP8L), jadi
-// untuk foto hasil WebP bisa lebih besar dari JPEG aslinya; resize
-// ke maks 1600px membantu, dan frontend tetap menyediakan <img>
-// original sebagai fallback lewat <picture>.
+// Encoder WebP lossy (VP8): github.com/deepteams/webp (pure Go,
+// MIT, nol dependensi). Encoder WebP lossless (VP8L):
+// github.com/HugoSmits86/nativewebp (pure Go, MIT).
+//
+// Pengukuran pada foto nyata 1920x1280 (JPEG asli 430.853 byte),
+// lebar 1280: lossy q80 = 220.366 byte PSNR 36,2 dB; JPEG q82 =
+// 251.403 byte PSNR 33,9 dB; lossless = 1.425.508 byte. Jadi
+// untuk foto, lossless ~6,5x lebih besar dari lossy — strategi
+// cerdasnya: encode lossy q80 selalu jadi kandidat, lossless
+// ikut jadi kandidat untuk PNG/GIF/WebP/alpha (screenshot &
+// grafis sering lebih kecil lossless dan teksnya tetap tajam),
+// lalu kandidat terkecil yang dipakai. Format terpilih dicatat
+// per varian ("webp-lossy" / "webp-lossless") — tidak ada klaim
+// lossy untuk file yang sebenarnya lossless, dan sebaliknya.
+// Setiap hasil encode diverifikasi decode-ulang (dimensi harus
+// sama) sebelum diterima; kandidat yang gagal dibuang.
+//
 // Resize: golang.org/x/image/draw (BSD-3-Clause).
 package imaging
 
@@ -19,24 +32,52 @@ import (
 	"image/png"
 
 	"github.com/HugoSmits86/nativewebp"
+	deepwebp "github.com/deepteams/webp"
 	"golang.org/x/image/draw"
 )
 
-// Lebar maksimum turunan.
+// Lebar maksimum turunan utama dan thumbnail.
 const (
 	MaxWebPWidth  = 1600
 	MaxThumbWidth = 400
 )
 
-// Hasil adalah turunan satu gambar upload. WebP/Thumb kosong berarti
-// turunan tidak dibuat (format tidak bisa didecode / GIF animasi);
-// pemanggil menyimpan original saja dan frontend fallback ke original.
-type Hasil struct {
+// VariantWidths adalah lebar varian responsif srcset (kartu #58).
+// Varian hanya dibuat bila lebih kecil dari lebar asli (tanpa
+// upscale); gambar 1000px mendapat 320/640/960 + WebP utama
+// 1000px sebagai kandidat terbesar srcset.
+var VariantWidths = []int{320, 640, 960, 1280}
+
+// LossyQuality kualitas WebP lossy turunan. q80 dipilih dari
+// pengukuran di komentar package: lebih kecil dari JPEG q82
+// sekaligus PSNR lebih tinggi pada foto nyata.
+const LossyQuality = 80
+
+// Format turunan yang dicatat di metadata varian.
+const (
+	FormatLossy    = "webp-lossy"
+	FormatLossless = "webp-lossless"
+)
+
+// Varian adalah satu turunan responsif siap tulis ke disk.
+type Varian struct {
 	Width  int
 	Height int
-	WebP   []byte // nil bila tidak dibuat / original sudah WebP
-	Thumb  []byte // nil bila tidak dibuat
-	// Catatan menjelaskan kenapa turunan kosong (untuk log/dokumen),
+	Data   []byte
+	Format string // FormatLossy / FormatLossless
+}
+
+// Hasil adalah turunan satu gambar upload. WebP/Thumb/Variants
+// kosong berarti turunan tidak dibuat (format tidak bisa
+// didecode / GIF animasi); pemanggil menyimpan original saja dan
+// frontend fallback ke original (kompatibel media lama).
+type Hasil struct {
+	Width    int
+	Height   int
+	WebP     []byte // nil bila tidak dibuat / original sudah WebP
+	Thumb    []byte // nil bila tidak dibuat
+	Variants []Varian
+	// Catatan menjelaskan kenapa turunan kosong (untuk log),
 	// kosong bila turunan berhasil dibuat.
 	Catatan string
 }
@@ -62,9 +103,81 @@ func ResizeMaxWidth(img image.Image, maxW int) image.Image {
 func EncodeWebP(img image.Image) ([]byte, error) {
 	var buf bytes.Buffer
 	if err := nativewebp.Encode(&buf, img, nil); err != nil {
-		return nil, fmt.Errorf("encode webp: %w", err)
+		return nil, fmt.Errorf("encode webp lossless: %w", err)
 	}
 	return buf.Bytes(), nil
+}
+
+// EncodeWebPLossy meng-encode gambar jadi WebP lossy (VP8)
+// kualitas LossyQuality.
+func EncodeWebPLossy(img image.Image) ([]byte, error) {
+	var buf bytes.Buffer
+	if err := deepwebp.Encode(&buf, img, &deepwebp.EncoderOptions{Quality: LossyQuality}); err != nil {
+		return nil, fmt.Errorf("encode webp lossy: %w", err)
+	}
+	return buf.Bytes(), nil
+}
+
+// verifyWebP memastikan data WebP bisa didecode ulang dengan
+// dimensi yang sama seperti gambar sumbernya.
+func verifyWebP(data []byte, want image.Rectangle) bool {
+	img, err := deepwebp.Decode(bytes.NewReader(data))
+	if err != nil {
+		img, err = nativewebp.Decode(bytes.NewReader(data))
+		if err != nil {
+			return false
+		}
+	}
+	b := img.Bounds()
+	return b.Dx() == want.Dx() && b.Dy() == want.Dy()
+}
+
+// encodeSmart memilih kandidat WebP terkecil yang terverifikasi:
+// lossy selalu, lossless hanya bila allowLossless (PNG/GIF/WebP/
+// alpha — untuk foto JPEG lossless terbukti ~6,5x lebih besar,
+// jadi tidak membuang waktu encode-nya).
+func encodeSmart(img image.Image, allowLossless bool) ([]byte, string, error) {
+	lossy, lossyErr := EncodeWebPLossy(img)
+	if lossyErr == nil && !verifyWebP(lossy, img.Bounds()) {
+		lossy, lossyErr = nil, fmt.Errorf("webp lossy gagal verifikasi decode-ulang")
+	}
+	if !allowLossless {
+		return lossy, FormatLossy, lossyErr
+	}
+	lossless, losslessErr := EncodeWebP(img)
+	if losslessErr == nil && !verifyWebP(lossless, img.Bounds()) {
+		lossless, losslessErr = nil, fmt.Errorf("webp lossless gagal verifikasi decode-ulang")
+	}
+	switch {
+	case lossyErr != nil && losslessErr != nil:
+		return nil, "", lossyErr
+	case lossyErr != nil:
+		return lossless, FormatLossless, nil
+	case losslessErr != nil:
+		return lossy, FormatLossy, nil
+	case len(lossless) < len(lossy):
+		return lossless, FormatLossless, nil
+	default:
+		return lossy, FormatLossy, nil
+	}
+}
+
+// hasAlpha melaporkan apakah ada piksel tidak opak. Sampling
+// langkah tetap agar gambar 40 MP tidak dipindai penuh.
+func hasAlpha(img image.Image) bool {
+	b := img.Bounds()
+	step := 1
+	if n := b.Dx() * b.Dy(); n > 1_000_000 {
+		step = 4
+	}
+	for y := b.Min.Y; y < b.Max.Y; y += step {
+		for x := b.Min.X; x < b.Max.X; x += step {
+			if _, _, _, a := img.At(x, y).RGBA(); a != 0xffff {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // MaxPixels batas piksel gambar upload (anti decompression bomb):
@@ -83,7 +196,7 @@ func checkPixels(data []byte, mime string) error {
 	case "image/gif":
 		cfg, err = gif.DecodeConfig(r)
 	default:
-		return nil // webp: decoder terbatas, dicek sesudah decode
+		return nil // webp: dicek sesudah decode
 	}
 	if err != nil {
 		return err
@@ -116,17 +229,23 @@ func decode(data []byte, mime string) (image.Image, error) {
 		}
 		return g.Image[0], nil
 	case "image/webp":
-		// Decoder x/image/webp (lewat nativewebp) hanya mendukung
-		// WebP lossless; WebP lossy dari luar bisa gagal di sini.
-		return nativewebp.Decode(r)
+		// deepteams/webp mendecode lossy (VP8) maupun lossless
+		// (VP8L); upload WebP lossy dari luar kini ikut dibuatkan
+		// varian (sebelumnya hanya lossless yang terbaca).
+		img, err := deepwebp.Decode(r)
+		if err != nil {
+			return nativewebp.Decode(bytes.NewReader(data))
+		}
+		return img, nil
 	default:
 		return nil, fmt.Errorf("mime tidak didukung: %s", mime)
 	}
 }
 
-// Proses membuat turunan WebP + thumbnail dari data upload.
-// Tidak pernah mengembalikan error fatal: kegagalan turunan dicatat
-// di Hasil.Catatan dan original tetap disimpan pemanggil.
+// Proses membuat turunan WebP utama + varian responsif +
+// thumbnail dari data upload. Tidak pernah mengembalikan error
+// fatal: kegagalan turunan dicatat di Hasil.Catatan dan original
+// tetap disimpan pemanggil.
 func Proses(data []byte, mime string) Hasil {
 	if err := checkPixels(data, mime); err != nil {
 		return Hasil{Catatan: err.Error()}
@@ -140,19 +259,41 @@ func Proses(data []byte, mime string) Hasil {
 		return Hasil{Catatan: fmt.Sprintf("dimensi gambar %dx%d melewati batas %d piksel", b.Dx(), b.Dy(), MaxPixels)}
 	}
 	hasil := Hasil{Width: b.Dx(), Height: b.Dy()}
+	allowLossless := mime != "image/jpeg" || hasAlpha(img)
+
+	for _, w := range VariantWidths {
+		if w >= b.Dx() {
+			continue
+		}
+		resized := ResizeMaxWidth(img, w)
+		enc, format, err := encodeSmart(resized, allowLossless)
+		if err != nil {
+			hasil.Catatan = err.Error()
+			return hasil
+		}
+		rb := resized.Bounds()
+		hasil.Variants = append(hasil.Variants, Varian{
+			Width: rb.Dx(), Height: rb.Dy(), Data: enc, Format: format,
+		})
+	}
+
 	if mime != "image/webp" {
-		webp, err := EncodeWebP(ResizeMaxWidth(img, MaxWebPWidth))
+		webp, _, err := encodeSmart(ResizeMaxWidth(img, MaxWebPWidth), allowLossless)
 		if err != nil {
 			hasil.Catatan = err.Error()
 			return hasil
 		}
 		hasil.WebP = webp
 	}
-	thumb, err := EncodeWebP(ResizeMaxWidth(img, MaxThumbWidth))
-	if err != nil {
-		hasil.Catatan = err.Error()
-		return hasil
+	if len(hasil.Variants) > 0 {
+		hasil.Thumb = hasil.Variants[0].Data
+	} else {
+		thumb, _, err := encodeSmart(ResizeMaxWidth(img, MaxThumbWidth), allowLossless)
+		if err != nil {
+			hasil.Catatan = err.Error()
+			return hasil
+		}
+		hasil.Thumb = thumb
 	}
-	hasil.Thumb = thumb
 	return hasil
 }

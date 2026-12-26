@@ -109,8 +109,13 @@ content can be migrated from WordPress with the built-in importer.
   confirmation); an HTML editor with toolbar and word count; featured
   image uploads validated by type and size, with alt text; a choice of
   author per article; a media library (`/admin/media`: upload, edit
-  alt, delete, featured-image picker) with automatic WebP derivatives
-  and thumbnails plus `<picture>` WebP on the frontend; article
+  alt, delete, featured-image picker) with image optimization v2:
+  smart lossy/lossless WebP (smallest per image), responsive
+  320/640/960/1280 variants for card/hero/featured/in-article
+  `srcset`/`sizes`, anti-CLS `width`/`height`, preload +
+  `fetchpriority` for the LCP image and lazy loading for the rest,
+  plus one-click variant regeneration for older media with a
+  savings report; article
   revisions (a snapshot before every editor update, max 20, view and
   one-click restore); per-account **TOTP 2FA** (`/admin/profile`:
   server-side otpauth QR, single-use recovery codes shown once,
@@ -326,8 +331,9 @@ WordPress). Parity check: `cmd/parity-check`.
 
 Standard, well-maintained dependencies, pinned to versions compatible
 with Go 1.26: `github.com/go-sql-driver/mysql` (MySQL driver),
-`golang.org/x/crypto` (bcrypt), `github.com/HugoSmits86/nativewebp`
-(a pure-Go WebP encoder, lossless VP8L, no cgo or external binary), and
+`golang.org/x/crypto` (bcrypt), `github.com/deepteams/webp` (a pure-Go
+lossy VP8 WebP encoder/decoder) and `github.com/HugoSmits86/nativewebp`
+(lossless VP8L), no cgo or external binary, and
 `golang.org/x/image` (image resizing), and `golang.org/x/net` (HTML sanitization). Everything else is the standard
 library (`net/http`, `html/template`, `database/sql`).
 
@@ -404,7 +410,7 @@ JuGoBlog is licensed under the **MIT License** — see [LICENSE](LICENSE)
 
 Third-party components keep their own licenses and do not become MIT:
 the Go dependencies (`github.com/go-sql-driver/mysql` MPL-2.0,
-`github.com/HugoSmits86/nativewebp` and `github.com/skip2/go-qrcode`
+`github.com/deepteams/webp`, `github.com/HugoSmits86/nativewebp`, and `github.com/skip2/go-qrcode`
 MIT, `golang.org/x/crypto`, `golang.org/x/image`, `golang.org/x/net`, and
 `filippo.io/edwards25519` BSD-3-Clause) and the vendored admin assets
 (AdminLTE, Bootstrap, Popper.js, and jQuery MIT; Font Awesome Free with

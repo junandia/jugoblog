@@ -76,8 +76,12 @@ bisa dimigrasi dari WordPress lewat importer bawaan.
   hapus), editor HTML dengan toolbar dan hitung kata, upload featured
   image tervalidasi tipe/ukuran + alt text, pilihan author per artikel,
   media library (`/admin/media`: upload, edit alt, hapus, picker
-  featured image) dengan turunan WebP + thumbnail otomatis dan
-  `<picture>` WebP di frontend, revisi artikel (snapshot sebelum
+  featured image) dengan optimasi gambar v2: WebP lossy/lossless
+  cerdas (terkecil per gambar), varian responsif 320/640/960/1280
+  untuk `srcset`/`sizes` kartu/hero/featured/isi artikel,
+  `width`/`height` anti-CLS, preload + `fetchpriority` untuk gambar
+  LCP dan lazy loading sisanya, plus regenerasi varian media lama
+  satu klik dengan laporan penghematan, revisi artikel (snapshot sebelum
   tiap update editor, maks 20, lihat + restore satu klik), **2FA TOTP**
   per akun (`/admin/profile`: QR otpauth server-side, kode pemulihan
   sekali pakai tampil sekali, anti-replay; login ber-2FA lewat halaman
@@ -300,8 +304,9 @@ Cek paritas: `cmd/parity-check`.
 
 Dependency standar dan terawat, versi dipin kompatibel Go 1.26:
 `github.com/go-sql-driver/mysql` (driver MySQL), `golang.org/x/crypto`
-(bcrypt), `github.com/HugoSmits86/nativewebp` (encoder WebP murni Go,
-lossless VP8L, tanpa cgo/binary eksternal), `golang.org/x/image`, dan `golang.org/x/net` (sanitasi HTML)
+(bcrypt), `github.com/deepteams/webp` (encoder/decoder WebP lossy
+VP8 murni Go) dan `github.com/HugoSmits86/nativewebp` (lossless VP8L),
+tanpa cgo/binary eksternal, `golang.org/x/image`, dan `golang.org/x/net` (sanitasi HTML)
 (resize gambar). Sisanya standard library (`net/http`, `html/template`,
 `database/sql`).
 
@@ -374,7 +379,7 @@ JuGoBlog dilisensikan di bawah **MIT License** — lihat [LICENSE](LICENSE)
 
 Komponen pihak ketiga tetap memakai lisensi masing-masing dan tidak ikut
 menjadi MIT: dependensi Go (`github.com/go-sql-driver/mysql` MPL-2.0,
-`github.com/HugoSmits86/nativewebp` dan `github.com/skip2/go-qrcode` MIT,
+`github.com/deepteams/webp`, `github.com/HugoSmits86/nativewebp`, dan `github.com/skip2/go-qrcode` MIT,
 `golang.org/x/crypto`, `golang.org/x/image`, `golang.org/x/net`, dan
 `filippo.io/edwards25519` BSD-3-Clause) serta aset admin yang di-vendor
 (AdminLTE, Bootstrap, Popper.js, dan jQuery MIT; Font Awesome Free dengan

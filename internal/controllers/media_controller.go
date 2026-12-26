@@ -14,11 +14,18 @@ import (
 
 type mediaData struct {
 	Page
-	Media []models.Media
+	Media  []models.Media
+	Report *regenReport // laporan regenerasi varian (kartu #58), nil bila bukan hasil regenerasi
 }
 
 // MediaLibrary halaman /admin/media: daftar gambar + upload baru.
 func (a *App) MediaLibrary(w http.ResponseWriter, r *http.Request) {
+	a.renderMediaLibrary(w, r, nil, "")
+}
+
+// renderMediaLibrary me-render halaman media (dengan laporan
+// regenerasi bila ada); author hanya melihat media miliknya.
+func (a *App) renderMediaLibrary(w http.ResponseWriter, r *http.Request, report *regenReport, errMsg string) {
 	user, _ := a.currentUser(r)
 	media, err := a.Store.ListMedia(r.Context(), 200)
 	if err == nil && !canManageContent(user) {
@@ -36,7 +43,8 @@ func (a *App) MediaLibrary(w http.ResponseWriter, r *http.Request) {
 	}
 	page := a.page(w, r, "Media Library — JuGoBlog")
 	page.Active = "media"
-	a.render(w, "admin_media", mediaData{Page: page, Media: media}, http.StatusOK)
+	page.Error = errMsg
+	a.render(w, "admin_media", mediaData{Page: page, Media: media, Report: report}, http.StatusOK)
 }
 
 // UploadMedia upload gambar dari media library (file + alt text).
@@ -121,7 +129,8 @@ func (a *App) DeleteMedia(w http.ResponseWriter, r *http.Request) {
 		a.serverError(w, "hapus media", err)
 		return
 	}
-	for _, path := range []string{media.FilePath, media.WebPPath, media.ThumbPath} {
+	for _, path := range append([]string{media.FilePath, media.WebPPath, media.ThumbPath},
+		variantPathsOf(media)...) {
 		a.removeUploadFile(path)
 	}
 	a.InvalidatePageCache()
@@ -204,4 +213,13 @@ func (a *App) RestoreRevision(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r,
 		"/admin/posts/"+strconv.FormatInt(postID, 10)+"/edit?flash=Revisi+dipulihkan",
 		http.StatusSeeOther)
+}
+
+// variantPathsOf daftar path file varian satu media (untuk hapus).
+func variantPathsOf(m models.Media) []string {
+	out := make([]string, 0, len(m.Variants))
+	for _, v := range m.Variants {
+		out = append(out, v.Path)
+	}
+	return out
 }

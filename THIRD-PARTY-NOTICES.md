@@ -15,6 +15,7 @@ berubah versi.
 | Komponen | Versi | Lisensi |
 | --- | --- | --- |
 | `github.com/go-sql-driver/mysql` | v1.11.0 | MPL-2.0 |
+| `github.com/deepteams/webp` | v1.2.9 | MIT |
 | `github.com/HugoSmits86/nativewebp` | v1.3.0 | MIT |
 | `github.com/skip2/go-qrcode` | v0.0.0-20200617195104-da1b6568686e | MIT |
 | `golang.org/x/crypto` | v0.62.0 | BSD-3-Clause (+ PATENTS) |
@@ -51,6 +52,15 @@ berubah versi.
   Bila file berlisensi MPL diubah, file hasil ubahan itu harus tetap
   didistribusikan di bawah MPL-2.0 (§3.1). Kewajiban ini hanya menempel pada
   file driver MySQL, bukan pada kode JuGoBlog sendiri.
+
+### github.com/deepteams/webp v1.2.9 — MIT
+
+- Sumber: https://github.com/deepteams/webp
+- Copyright (c) 2025 DeepTeams
+- Encoder/decoder WebP lossy (VP8) dan lossless (VP8L) murni Go,
+  nol dependensi, tanpa cgo. Teks MIT lengkap ada di bagian
+  "Teks lisensi MIT" di bawah; copyright notice di atas wajib
+  disertakan dalam setiap salinan/bagian substansial.
 
 ### github.com/HugoSmits86/nativewebp v1.3.0 — MIT
 

@@ -109,21 +109,40 @@ detaches it); a new upload wins over the picker selection.
 The **Media Library** menu (`/admin/media`) shows every image
 (thumbnail, name, size in KB, dimensions, alt text, date), uploads new
 images, edits alt text inline, and deletes with confirmation. Deleting
-media also deletes its local original + WebP + thumbnail files and
+media also deletes its local original + WebP + thumbnail + all variant files and
 detaches the featured/OG image references of articles using it. For
 imported media whose file is external, only the data row is deleted.
 
-Every jpg/png upload automatically gets a **WebP** derivative (max
-1600px wide, never upscaled) and a WebP **thumbnail** (max 400px wide)
-in the same folder. The frontend shows the featured image through
-`<picture>`: browsers that support WebP use the WebP derivative, the
-rest use the original file. An honest limitation: the WebP encoder
-used is pure Go and lossless-only (VP8L), so for photos the WebP
-result can be larger than the original JPEG — the 1600px resize helps,
-but check the file size for large photos. Animated GIFs are stored
-as-is with no derivatives, so the animation stays intact; a lossy WebP
-uploaded from elsewhere may also end up without a thumbnail if it does
-not decode, while the original is still stored and displayed normally.
+Every jpg/png/webp upload automatically gets derivatives in the same
+folder: a **main WebP** (max 1600px wide, never upscaled),
+**responsive variants at 320/640/960/1280px** (only those narrower
+than the original), and a **thumbnail**. Compression is chosen per
+image: the lossy q80 WebP encoder (VP8) is always a candidate,
+lossless (VP8L) also competes for PNG/GIF/WebP/alpha images, the
+smallest result wins, and the chosen format is recorded
+(`webp-lossy`/`webp-lossless`). On a real 1920×1280 photo, the 1280
+lossy q80 variant is 220 KB (PSNR 36.2 dB) vs 251 KB for JPEG q82
+and 1,426 KB lossless — photos no longer balloon like they did in
+the lossless-only era. Every encode is verified by decoding it back
+before it is accepted.
+
+The frontend uses those variants through context-correct
+`srcset`/`sizes` (cards, hero, featured image, and in-article images
+that come from the media library are enriched automatically), with
+`width`/`height` against CLS. The LCP image (home hero and article
+featured image) is preloaded with `fetchpriority="high"`; everything
+else uses `loading="lazy"`. Older media without variants keep
+displaying through the main WebP/original as before.
+
+Older media can get variants via the **Regenerate Older Media
+Variants** button on this page (or the per-item button): one click
+processes up to 200 media you may access (authors only their own,
+admins/editors all), originals are never modified, the process is
+safe to re-run, and a **savings report** is shown afterwards
+(original vs main WebP vs the 640px card variant, per media and in
+total). Imported external media are skipped with a note. Animated
+GIFs are stored as-is with no derivatives, so the animation stays
+intact.
 
 ## Article revisions
 

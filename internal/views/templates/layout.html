@@ -26,7 +26,8 @@
 {{range .JSONLD}}<script type="application/ld+json">{{.}}</script>
 {{end}}<link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/static/icon.svg">
-<link rel="stylesheet" href="/static/css/app.css?v={{.Version}}">
+{{if .PreloadImage}}<link rel="preload" as="image" href="{{.PreloadImage}}"{{if .PreloadSrcset}} imagesrcset="{{.PreloadSrcset}}" imagesizes="{{.PreloadSizes}}"{{end}} fetchpriority="high">
+{{end}}<link rel="stylesheet" href="/static/css/app.css?v={{.Version}}">
 {{if .CustomCSS}}<style id="jugoblog-custom-css">{{.CustomCSS}}</style>{{end}}
 </head>
 <body class="theme-{{if .Theme}}{{.Theme}}{{else}}berita{{end}}"{{if .Accent}} style="--teal:{{.Accent}}"{{end}}>
@@ -109,7 +110,7 @@
 
 {{define "thumb"}}
 <a class="thumb" href="{{.URLPath}}" tabindex="-1" aria-hidden="true">
-  {{if .FeaturedImageURL}}{{if .FeaturedImageWebPURL}}<picture><source type="image/webp" srcset="{{.FeaturedImageWebPURL}}"><img src="{{.FeaturedImageURL}}" alt="{{.FeaturedImageAlt}}" loading="lazy"></picture>{{else}}<img src="{{.FeaturedImageURL}}" alt="{{.FeaturedImageAlt}}" loading="lazy">{{end}}
+  {{if .FeaturedImageURL}}{{if .FeaturedSrcset}}<picture><source type="image/webp" srcset="{{.FeaturedSrcset}}" sizes="(max-width: 640px) 100vw, (max-width: 980px) 50vw, 320px"><img src="{{if .FeaturedImageThumbURL}}{{.FeaturedImageThumbURL}}{{else}}{{.FeaturedImageURL}}{{end}}" alt="{{.FeaturedImageAlt}}"{{if .FeaturedImageWidth}} width="{{.FeaturedImageWidth}}" height="{{.FeaturedImageHeight}}"{{end}} loading="lazy" decoding="async"></picture>{{else if .FeaturedImageWebPURL}}<picture><source type="image/webp" srcset="{{.FeaturedImageWebPURL}}"><img src="{{.FeaturedImageURL}}" alt="{{.FeaturedImageAlt}}"{{if .FeaturedImageWidth}} width="{{.FeaturedImageWidth}}" height="{{.FeaturedImageHeight}}"{{end}} loading="lazy" decoding="async"></picture>{{else}}<img src="{{.FeaturedImageURL}}" alt="{{.FeaturedImageAlt}}"{{if .FeaturedImageWidth}} width="{{.FeaturedImageWidth}}" height="{{.FeaturedImageHeight}}"{{end}} loading="lazy" decoding="async">{{end}}
   {{else}}<span class="thumb-placeholder"><span class="thumb-initial">{{if .CategoryName}}{{inisial .CategoryName}}{{else}}{{inisial .Title}}{{end}}</span><span class="thumb-brand">JuGoBlog</span></span>{{end}}
 </a>
 {{end}}

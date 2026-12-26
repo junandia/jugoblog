@@ -76,11 +76,22 @@ func TestRenderSemuaTemplateAdmin(t *testing.T) {
 			seocheck.Analyze(seocheck.Input{Title: post.Title}), "junandia.my.id", nil, -1},
 		"admin_media": struct {
 			base
-			Media []models.Media
+			Media  []models.Media
+			Report *models.MediaRegenReport
 		}{b, []models.Media{{ID: 3, FileName: "uji.png", FilePath: "/uploads/uji.png",
 			WebPPath: "/uploads/uji.webp", ThumbPath: "/uploads/uji-thumb.webp",
 			FileSize: 2048, Width: 800, Height: 600, AltText: "Gambar uji",
-			CreatedAt: time.Date(2026, 12, 17, 19, 0, 0, 0, time.UTC)}}},
+			Variants: []models.MediaVariant{
+				{Width: 320, Height: 240, Path: "/uploads/uji-320w.webp", Size: 900, Format: "webp-lossy"},
+				{Width: 640, Height: 480, Path: "/uploads/uji-640w.webp", Size: 1500, Format: "webp-lossy"},
+			},
+			CreatedAt: time.Date(2026, 12, 17, 19, 0, 0, 0, time.UTC)}},
+			&models.MediaRegenReport{Processed: 1, Skipped: 1,
+				OriginalBytes: 204800, MainBytes: 51200, CardBytes: 30720, CardOriginal: 204800,
+				Items: []models.MediaRegenItem{
+					{MediaID: 3, FileName: "uji.png", OriginalSize: 204800, MainSize: 51200, CardSize: 30720, VariantCount: 2},
+					{MediaID: 4, FileName: "impor.jpg", OriginalSize: 102400, Skipped: "media eksternal (impor), file tidak ada di server ini"},
+				}}},
 		"admin_revision": struct {
 			base
 			Post     models.Post

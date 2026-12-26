@@ -31,7 +31,7 @@
 
     {{if .Post.FeaturedImageURL}}
     <figure class="featured-figure">
-      {{if .Post.FeaturedImageWebPURL}}<picture><source type="image/webp" srcset="{{.Post.FeaturedImageWebPURL}}"><img src="{{.Post.FeaturedImageURL}}" alt="{{.Post.FeaturedImageAlt}}"></picture>{{else}}<img src="{{.Post.FeaturedImageURL}}" alt="{{.Post.FeaturedImageAlt}}">{{end}}
+      {{if .Post.FeaturedSrcset}}<picture><source type="image/webp" srcset="{{.Post.FeaturedSrcset}}" sizes="(max-width: 980px) 100vw, 800px"><img src="{{.Post.FeaturedPreloadURL}}" alt="{{.Post.FeaturedImageAlt}}"{{if .Post.FeaturedImageWidth}} width="{{.Post.FeaturedImageWidth}}" height="{{.Post.FeaturedImageHeight}}"{{end}} fetchpriority="high" loading="eager" decoding="async"></picture>{{else if .Post.FeaturedImageWebPURL}}<picture><source type="image/webp" srcset="{{.Post.FeaturedImageWebPURL}}"><img src="{{.Post.FeaturedImageURL}}" alt="{{.Post.FeaturedImageAlt}}"{{if .Post.FeaturedImageWidth}} width="{{.Post.FeaturedImageWidth}}" height="{{.Post.FeaturedImageHeight}}"{{end}} fetchpriority="high" loading="eager" decoding="async"></picture>{{else}}<img src="{{.Post.FeaturedImageURL}}" alt="{{.Post.FeaturedImageAlt}}"{{if .Post.FeaturedImageWidth}} width="{{.Post.FeaturedImageWidth}}" height="{{.Post.FeaturedImageHeight}}"{{end}} fetchpriority="high" loading="eager" decoding="async">{{end}}
       {{if .Post.FeaturedImageAlt}}<figcaption>{{.Post.FeaturedImageAlt}}</figcaption>{{end}}
     </figure>
     {{end}}

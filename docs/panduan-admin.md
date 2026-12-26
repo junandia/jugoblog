@@ -85,20 +85,38 @@ upload baru menang atas pilihan picker.
 Menu **Media Library** (`/admin/media`) menampilkan semua gambar
 (thumbnail, nama, ukuran KB, dimensi, alt, tanggal), upload gambar baru,
 edit alt text inline, dan hapus dengan konfirmasi. Menghapus media ikut
-menghapus file original + WebP + thumbnail lokalnya dan melepas referensi
+menghapus file original + WebP + thumbnail + semua varian lokalnya dan melepas referensi
 featured/OG image artikel yang memakainya. Media hasil impor yang file-nya
 eksternal hanya baris datanya yang dihapus.
 
-Setiap upload jpg/png otomatis dibuatkan turunan **WebP** (maks lebar
-1600px, tanpa upscale) dan **thumbnail** WebP (maks lebar 400px) di folder
-yang sama. Frontend menampilkan featured image lewat `<picture>`:
-browser yang mendukung WebP memakai turunan WebP, sisanya memakai file
-original. Keterbatasan jujur: encoder WebP yang dipakai murni Go dan
-hanya lossless (VP8L), jadi untuk foto hasil WebP bisa lebih besar dari
-JPEG aslinya — resize 1600px membantu, tetapi periksa ukuran file untuk
-foto besar. GIF animasi disimpan apa adanya tanpa turunan agar animasinya
-utuh; upload WebP lossy dari luar juga bisa tanpa thumbnail bila tidak
-terdecode, originalnya tetap tersimpan dan tampil normal.
+Setiap upload jpg/png/webp otomatis dibuatkan turunan di folder yang
+sama: **WebP utama** (maks lebar 1600px, tanpa upscale), **varian
+responsif 320/640/960/1280px** (hanya yang lebih kecil dari lebar
+asli), dan **thumbnail**. Kompresi cerdas per gambar: encoder WebP
+lossy q80 (VP8) selalu jadi kandidat, lossless (VP8L) ikut jadi
+kandidat untuk PNG/GIF/WebP/alpha, lalu yang terkecil dipakai dan
+formatnya dicatat (`webp-lossy`/`webp-lossless`). Pada foto nyata
+1920×1280, varian 1280 lossy q80 berukuran 220 KB (PSNR 36,2 dB)
+vs JPEG q82 251 KB dan lossless 1.426 KB — jadi foto tidak lagi
+membengkak seperti era lossless-saja. Setiap hasil encode
+diverifikasi decode-ulang sebelum diterima.
+
+Frontend memakai varian itu lewat `srcset`/`sizes` yang benar per
+konteks (kartu, hero, featured, dan gambar isi artikel yang berasal
+dari media library ikut diperkaya otomatis), lengkap dengan
+`width`/`height` anti-CLS. Gambar LCP (hero beranda dan featured
+artikel) di-preload dengan `fetchpriority="high"`; sisanya
+`loading="lazy"`. Media lama tanpa varian tetap tampil lewat
+WebP/original seperti sebelumnya.
+
+Media lama bisa dibuatkan variannya lewat tombol **Regenerasi
+Varian Media Lama** di halaman ini (atau tombol per item): satu
+klik memproses maks 200 media yang boleh Anda akses (author hanya
+miliknya, admin/editor semua), file original tidak diubah, proses
+aman diulang, dan sesudahnya tampil **laporan penghematan**
+(original vs WebP utama vs varian kartu 640px, per media dan
+total). Media eksternal hasil impor dilewati dengan keterangan.
+GIF animasi disimpan apa adanya tanpa turunan agar animasinya utuh.
 
 ## Revisi artikel
 

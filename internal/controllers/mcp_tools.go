@@ -88,7 +88,7 @@ func mcpTools() []mcpTool {
 			"name": prop("string", "Nama tag"), "slug": prop("string", "Slug; kosong dari nama")}, "name")},
 		{"media_list", "Daftar media", "Daftar gambar media library (author hanya upload sendiri). Scope media:read.", "media:read", true, false, schema(map[string]any{
 			"limit": prop("integer", "Maks 100, default 50")})},
-		{"media_upload", "Upload gambar", "Upload gambar base64 jpg/png/webp/gif maks 5 MB; WebP+thumbnail dibuat otomatis. Scope media:write.", "media:write", false, false, schema(map[string]any{
+		{"media_upload", "Upload gambar", "Upload gambar base64 jpg/png/webp/gif maks 5 MB; WebP lossy/lossless cerdas + varian responsif 320/640/960/1280 + thumbnail dibuat otomatis. Scope media:write.", "media:write", false, false, schema(map[string]any{
 			"filename": prop("string", "Nama file, mis. foto.jpg"), "content_base64": prop("string", "Isi file base64"),
 			"alt_text": prop("string", "Alt text SEO/aksesibilitas")}, "filename", "content_base64")},
 		{"media_update_alt", "Edit alt media", "Ubah alt text media. Scope media:write.", "media:write", false, false, schema(map[string]any{
@@ -645,9 +645,17 @@ func (a *App) mcpTaxonomy(ctx context.Context, p mcpPrincipal, name string, args
 }
 
 func mediaJSON(a *App, m models.Media) map[string]any {
+	variants := make([]map[string]any, 0, len(m.Variants))
+	for _, v := range m.Variants {
+		variants = append(variants, map[string]any{
+			"width": v.Width, "height": v.Height, "url": a.absURL(v.Path),
+			"file_size": v.Size, "format": v.Format,
+		})
+	}
 	return map[string]any{
 		"id": m.ID, "file_name": m.FileName, "url": a.absURL(m.FilePath),
 		"webp_url": a.absURL(m.WebPPath), "thumb_url": a.absURL(m.ThumbPath),
+		"variants": variants, "srcset": m.Srcset(),
 		"mime_type": m.MimeType, "file_size": m.FileSize, "width": m.Width, "height": m.Height,
 		"alt_text": m.AltText, "uploaded_by": m.UploadedBy, "created_at": m.CreatedAt.Format(time.RFC3339),
 	}
@@ -716,7 +724,8 @@ func (a *App) mcpMedia(ctx context.Context, p mcpPrincipal, name string, args mc
 		if err := a.Store.DeleteMedia(ctx, media.ID); err != nil {
 			return toolErr("gagal menghapus media"), "media", media.ID, media.FileName
 		}
-		for _, path := range []string{media.FilePath, media.WebPPath, media.ThumbPath} {
+		for _, path := range append([]string{media.FilePath, media.WebPPath, media.ThumbPath},
+			variantPathsOf(media)...) {
 			a.removeUploadFile(path)
 		}
 		a.InvalidatePageCache()

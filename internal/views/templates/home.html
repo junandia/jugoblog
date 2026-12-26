@@ -3,7 +3,7 @@
 <section class="hero-grid" aria-label="{{.Labels.Highlights}}">
   <article class="hero">
     <a class="hero-thumb" href="{{.Hero.URLPath}}">
-      {{if .Hero.FeaturedImageURL}}{{if .Hero.FeaturedImageWebPURL}}<picture><source type="image/webp" srcset="{{.Hero.FeaturedImageWebPURL}}"><img src="{{.Hero.FeaturedImageURL}}" alt="{{.Hero.FeaturedImageAlt}}"></picture>{{else}}<img src="{{.Hero.FeaturedImageURL}}" alt="{{.Hero.FeaturedImageAlt}}">{{end}}
+      {{if .Hero.FeaturedImageURL}}{{if .Hero.FeaturedSrcset}}<picture><source type="image/webp" srcset="{{.Hero.FeaturedSrcset}}" sizes="(max-width: 980px) 100vw, 760px"><img src="{{.Hero.FeaturedPreloadURL}}" alt="{{.Hero.FeaturedImageAlt}}"{{if .Hero.FeaturedImageWidth}} width="{{.Hero.FeaturedImageWidth}}" height="{{.Hero.FeaturedImageHeight}}"{{end}} fetchpriority="high" loading="eager" decoding="async"></picture>{{else if .Hero.FeaturedImageWebPURL}}<picture><source type="image/webp" srcset="{{.Hero.FeaturedImageWebPURL}}"><img src="{{.Hero.FeaturedImageURL}}" alt="{{.Hero.FeaturedImageAlt}}"{{if .Hero.FeaturedImageWidth}} width="{{.Hero.FeaturedImageWidth}}" height="{{.Hero.FeaturedImageHeight}}"{{end}} fetchpriority="high" loading="eager" decoding="async"></picture>{{else}}<img src="{{.Hero.FeaturedImageURL}}" alt="{{.Hero.FeaturedImageAlt}}"{{if .Hero.FeaturedImageWidth}} width="{{.Hero.FeaturedImageWidth}}" height="{{.Hero.FeaturedImageHeight}}"{{end}} fetchpriority="high" loading="eager" decoding="async">{{end}}
       {{else}}<span class="thumb-placeholder hero-placeholder"><span class="thumb-initial">{{if .Hero.CategoryName}}{{inisial .Hero.CategoryName}}{{else}}{{inisial .Hero.Title}}{{end}}</span><span class="thumb-brand">{{$.SiteTitle}}</span></span>{{end}}
       <span class="hero-overlay">
         {{if .Hero.CategoryName}}<span class="chip chip-light">{{.Hero.CategoryName}}</span>{{end}}
@@ -19,7 +19,7 @@
     {{range .Highlights}}
     <article class="highlight-item">
       <a class="highlight-thumb" href="{{.URLPath}}" tabindex="-1" aria-hidden="true">
-        {{if .FeaturedImageURL}}{{if .FeaturedImageWebPURL}}<picture><source type="image/webp" srcset="{{.FeaturedImageWebPURL}}"><img src="{{.FeaturedImageURL}}" alt="{{.FeaturedImageAlt}}" loading="lazy"></picture>{{else}}<img src="{{.FeaturedImageURL}}" alt="{{.FeaturedImageAlt}}" loading="lazy">{{end}}
+        {{if .FeaturedImageURL}}{{if .FeaturedSrcset}}<picture><source type="image/webp" srcset="{{.FeaturedSrcset}}" sizes="104px"><img src="{{if .FeaturedImageThumbURL}}{{.FeaturedImageThumbURL}}{{else}}{{.FeaturedImageURL}}{{end}}" alt="{{.FeaturedImageAlt}}"{{if .FeaturedImageWidth}} width="{{.FeaturedImageWidth}}" height="{{.FeaturedImageHeight}}"{{end}} loading="lazy" decoding="async"></picture>{{else if .FeaturedImageWebPURL}}<picture><source type="image/webp" srcset="{{.FeaturedImageWebPURL}}"><img src="{{.FeaturedImageURL}}" alt="{{.FeaturedImageAlt}}"{{if .FeaturedImageWidth}} width="{{.FeaturedImageWidth}}" height="{{.FeaturedImageHeight}}"{{end}} loading="lazy" decoding="async"></picture>{{else}}<img src="{{.FeaturedImageURL}}" alt="{{.FeaturedImageAlt}}"{{if .FeaturedImageWidth}} width="{{.FeaturedImageWidth}}" height="{{.FeaturedImageHeight}}"{{end}} loading="lazy" decoding="async">{{end}}
         {{else}}<span class="thumb-placeholder"><span class="thumb-initial">{{if .CategoryName}}{{inisial .CategoryName}}{{else}}{{inisial .Title}}{{end}}</span></span>{{end}}
       </a>
       <div>

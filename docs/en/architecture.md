@@ -16,7 +16,8 @@ cmd/import-wordpress/  read-only importer from WordPress
 cmd/parity-check/      URL/content parity check
 internal/config/       env config + installer file, env wins
 internal/models/       Model: structs + database repositories
-internal/imaging/      upload image derivatives: WebP + thumbnail, no cgo
+internal/imaging/      upload image derivatives: smart lossy/lossless WebP +
+                       responsive 320/640/960/1280 variants + thumbnail, no cgo
 internal/views/        View: embedded HTML templates (frontend, admin, login, installer)
 internal/controllers/  Controller: public, admin, API, auth, installer, system
 internal/version/      application version (ldflags at release, VERSION file by default)
@@ -187,7 +188,9 @@ visible after the TTL.
 Core tables: `users` (including the 2FA columns `totp_secret`,
 `totp_enabled_at`, the pending secret + expiry, and
 `totp_last_counter` anti-replay), `categories`, `tags`, `media`
-(including the upload-derivative `webp_path`/`thumb_path`), `posts`
+(including the upload-derivative `webp_path`/`thumb_path`) plus
+`media_variants` (responsive 320/640/960/1280 variants, migration
+0019), `posts`
 (including `language` and `translation_group_id` for bilingual pairing,
 migration 0009), `post_tags`, `post_revisions` (a snapshot before
 every admin update, max 20 per article), `redirects`, `settings`,

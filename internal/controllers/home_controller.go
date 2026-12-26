@@ -137,6 +137,9 @@ type Page struct {
 	CustomHeader    template.HTML // HTML kustom setelah header (tersanitasi)
 	CustomFooter    template.HTML // HTML kustom sebelum footer (tersanitasi)
 	CustomBodyEnd   template.HTML // HTML kustom sebelum </body> (tersanitasi)
+	PreloadImage    string        // URL gambar LCP untuk <link rel=preload> (kartu #58)
+	PreloadSrcset   string        // imagesrcset preload yang sama
+	PreloadSizes    string        // imagesizes preload yang sama
 	FeedURL         string        // RSS khusus halaman ini (arsip kategori/tag/author)
 	FeedTitle       string
 }
@@ -275,6 +278,11 @@ func (a *App) IndexLang(lang string) http.HandlerFunc {
 			}
 			data.Grid = posts[5:end]
 		}
+		if data.Hero != nil && data.Hero.FeaturedImageURL != "" {
+			data.Page.PreloadImage = data.Hero.FeaturedPreloadURL()
+			data.Page.PreloadSrcset = data.Hero.FeaturedSrcset()
+			data.Page.PreloadSizes = "(max-width: 980px) 100vw, 760px"
+		}
 		data.Latest = posts
 		if len(data.Latest) > 6 {
 			data.Latest = data.Latest[:6]
@@ -376,12 +384,16 @@ func (a *App) ShowPostLang(lang string) http.HandlerFunc {
 				if test.ImageA != "" {
 					post.FeaturedImageURL = test.ImageA
 					post.FeaturedImageWebPURL = ""
+					post.FeaturedVariants = nil
+					post.FeaturedImageWidth, post.FeaturedImageHeight = 0, 0
 				}
 			} else {
 				post.Title = test.TitleB
 				if test.ImageB != "" {
 					post.FeaturedImageURL = test.ImageB
 					post.FeaturedImageWebPURL = ""
+					post.FeaturedVariants = nil
+					post.FeaturedImageWidth, post.FeaturedImageHeight = 0, 0
 				}
 			}
 		}
@@ -436,6 +448,12 @@ func (a *App) ShowPostLang(lang string) http.HandlerFunc {
 				toc = entries
 			}
 		}
+		if post.FeaturedImageURL != "" {
+			p.PreloadImage = post.FeaturedPreloadURL()
+			p.PreloadSrcset = post.FeaturedSrcset()
+			p.PreloadSizes = contentImageSizes
+		}
+		post.ContentHTML = a.enrichContentImages(r.Context(), post.ContentHTML)
 		related, _ := a.Store.RelatedPosts(r.Context(), post, 4)
 		comments, _ := a.Store.ApprovedComments(r.Context(), post.ID)
 		a.render(w, "post", postData{

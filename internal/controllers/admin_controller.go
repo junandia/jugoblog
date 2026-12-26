@@ -508,35 +508,19 @@ func (a *App) saveUploadAs(r *http.Request, user models.User, file io.Reader, na
 		return 0, "", err
 	}
 	url := "/uploads/" + filepath.ToSlash(filepath.Join(relDir, fileName))
-	// Turunan WebP (maks lebar 1600) + thumbnail (maks lebar 400).
-	// Gagal turunan (mis. GIF animasi, WebP lossy tak terdecode)
-	// bukan fatal: original tetap tersimpan, frontend fallback.
+	// Turunan WebP utama (maks 1600) + varian responsif
+	// 320/640/960/1280 + thumbnail (kartu #58). Gagal turunan
+	// (mis. GIF animasi) bukan fatal: original tetap tersimpan,
+	// frontend fallback ke original.
 	hasil := imaging.Proses(data, mime)
 	if hasil.Catatan != "" {
 		log.Printf("upload %s: turunan webp/thumb dilewati: %s", fileName, hasil.Catatan)
 	}
 	base := strings.TrimSuffix(fileName, ext)
-	webpURL, thumbURL := "", ""
-	if mime == "image/webp" {
-		webpURL = url // original sudah WebP
-	} else if len(hasil.WebP) > 0 {
-		webpName := base + ".webp"
-		if err := os.WriteFile(filepath.Join(absDir, webpName), hasil.WebP, 0o644); err == nil {
-			webpURL = "/uploads/" + filepath.ToSlash(filepath.Join(relDir, webpName))
-		} else {
-			log.Printf("upload %s: tulis webp gagal: %v", fileName, err)
-		}
-	}
-	if len(hasil.Thumb) > 0 {
-		thumbName := base + "-thumb.webp"
-		if err := os.WriteFile(filepath.Join(absDir, thumbName), hasil.Thumb, 0o644); err == nil {
-			thumbURL = "/uploads/" + filepath.ToSlash(filepath.Join(relDir, thumbName))
-		} else {
-			log.Printf("upload %s: tulis thumb gagal: %v", fileName, err)
-		}
-	}
+	deriv := a.writeDerivatives(absDir, relDir, base, mime, url, int64(len(data)), hasil)
 	mediaID, err := a.Store.CreateMedia(r.Context(), models.Media{
-		FileName: fileName, FilePath: url, WebPPath: webpURL, ThumbPath: thumbURL,
+		FileName: fileName, FilePath: url, WebPPath: deriv.WebPPath,
+		ThumbPath: deriv.ThumbPath, Variants: deriv.Variants,
 		MimeType: mime, FileSize: int64(len(data)),
 		Width: hasil.Width, Height: hasil.Height, AltText: alt,
 	}, user.ID)

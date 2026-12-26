@@ -175,6 +175,8 @@ func New(app *controllers.App) http.Handler {
 	mux.HandleFunc("POST /admin/media", admin(app.UploadMedia))
 	mux.HandleFunc("POST /admin/media/{id}/alt", admin(app.UpdateMediaAlt))
 	mux.HandleFunc("POST /admin/media/{id}/delete", admin(app.DeleteMedia))
+	mux.HandleFunc("POST /admin/media/regenerate", admin(app.RegenerateMedia))
+	mux.HandleFunc("POST /admin/media/{id}/regenerate", admin(app.RegenerateOneMedia))
 	mux.HandleFunc("GET /admin/taxonomy", contentManager(app.Taxonomy))
 	mux.HandleFunc("POST /admin/categories", contentManager(app.CreateCategory))
 	mux.HandleFunc("POST /admin/categories/{id}/delete", contentManager(app.DeleteCategory))
