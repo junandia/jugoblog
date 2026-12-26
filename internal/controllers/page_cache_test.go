@@ -180,7 +180,8 @@ func TestRedirectMiddlewareSebelumRouting(t *testing.T) {
 }
 
 func TestCacheablePublicPath(t *testing.T) {
-	for _, ok := range []string{"/", "/artikel/", "/kategori/umum/", "/tag/go/", "/author/admin/"} {
+	for _, ok := range []string{"/", "/artikel/", "/kategori/umum/", "/tag/go/", "/author/admin/",
+		"/en/", "/en/hello/", "/en/category/general/", "/en/tag/go/", "/en/author/admin/"} {
 		if !cacheablePublicPath(ok) {
 			t.Errorf("%s seharusnya cacheable", ok)
 		}
@@ -188,6 +189,7 @@ func TestCacheablePublicPath(t *testing.T) {
 	for _, no := range []string{
 		"/admin/", "/install/", "/api/posts", "/cari/", "/feed/",
 		"/sitemap.xml", "/artikel", "/a/b/", "/kategori/", "/static/app.css",
+		"/en/cari/", "/en/feed/", "/en/category/", "/en/a/b/", "/produk/", "/donasi/",
 	} {
 		if cacheablePublicPath(no) {
 			t.Errorf("%s seharusnya tidak cacheable", no)

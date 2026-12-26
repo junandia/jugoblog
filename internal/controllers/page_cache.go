@@ -196,9 +196,11 @@ func redirectExcludedPath(path string) bool {
 }
 
 // cacheablePublicPath hanya homepage, artikel/halaman /{slug}/, dan
-// arsip /kategori|tag|author/{slug}/.
+// arsip /kategori|tag|author/{slug}/, termasuk padanan Inggrisnya
+// /en/, /en/{slug}/, /en/category|tag|author/{slug}/ (audit
+// 26 Des 2026: halaman EN sebelumnya tidak pernah masuk cache).
 func cacheablePublicPath(path string) bool {
-	if path == "/" {
+	if path == "/" || path == "/en/" {
 		return true
 	}
 	if redirectExcludedPath(path) || !strings.HasSuffix(path, "/") {
@@ -209,8 +211,17 @@ func cacheablePublicPath(path string) bool {
 	case len(parts) == 1:
 		return parts[0] != "" && !reservedSlugs[parts[0]]
 	case len(parts) == 2:
+		if parts[0] == "en" {
+			// Artikel Inggris; slug sistem EN bukan artikel.
+			return parts[1] != "" && !reservedSlugs[parts[1]] &&
+				parts[1] != "category"
+		}
 		return (parts[0] == "kategori" || parts[0] == "tag" || parts[0] == "author") &&
 			parts[1] != ""
+	case len(parts) == 3:
+		return parts[0] == "en" &&
+			(parts[1] == "category" || parts[1] == "tag" || parts[1] == "author") &&
+			parts[2] != ""
 	}
 	return false
 }
