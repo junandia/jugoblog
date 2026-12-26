@@ -88,6 +88,15 @@ bisa dimigrasi dari WordPress lewat importer bawaan.
   kode terpisah) dan **audit log** (`/admin/audit`, khusus admin: filter
   aksi, pencarian, paginasi) yang mencatat login, artikel, media,
   kategori/tag, keamanan akun, dan sistem.
+- **Blok tutorial di editor** — tombol sisip satu klik untuk blok
+  kode (label bahasa, tombol Salin, syntax highlight self-host tanpa
+  CDN), callout info/peringatan/bahaya/tips, langkah bernomor, tabel
+  responsif, checklist siap pakai, tombol CTA (URL tervalidasi), dan
+  embed YouTube lite (thumbnail dulu, iframe `youtube-nocookie`
+  setelah klik, tanpa autoplay), plus pratinjau per tema
+  (berita/minimal/gelap/majalah) di editor. Markup `jb-*` lolos
+  sanitizer allowlist; script/event handler di dalam blok tetap
+  dibuang, artikel lama tanpa blok tidak berubah.
 - **SEO per artikel + SEO checker editor** — meta title, meta
   description, frasa kunci, OG image, canonical; ter-render di
   `<head>`. Panel SEO Checker di editor memberi skor 0-100 live

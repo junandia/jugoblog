@@ -94,6 +94,39 @@ Env overrides (win over settings): `TRANSLATE_PROVIDER`
 (`mymemory`/`libretranslate`/`deepl`/`google`), `LIBRETRANSLATE_URL`,
 `DEEPL_API_KEY`, `GOOGLE_TRANSLATE_API_KEY`, `MYMEMORY_EMAIL`.
 
+## Tutorial blocks in the editor
+
+Below the HTML toolbar is a **Tutorial Blocks** row: **Code**,
+**Info**, **Warning**, **Danger**, **Tips**, **Steps**, **Table**,
+**Checklist**, **CTA**, and **YouTube** buttons. Click one to insert
+an editable template at the cursor (selected text becomes the initial
+body where it fits), then edit the text right in the editor. The
+**Block Preview** button renders the article body, and the theme
+picker next to it switches the preview between the
+News/Minimal/Dark/Magazine themes. Every block is consistent across
+all four themes and responsive on mobile; older articles without
+blocks are unchanged.
+
+- **Code**: language label + **Copy** button + self-hosted syntax
+  highlighting (no CDN). Code content is always plain text — a
+  `<script>` inside a code block shows as text, never runs.
+- **Callouts** (Info/Warning/Danger/Tips) and numbered **Steps**.
+- Responsive **Table** (horizontal scroll on narrow screens) and a
+  **Checklist** readers can tick (the author's initial ticks come
+  from the `checked` attribute; ticks are not saved to the server).
+- **CTA**: call-to-action button; the URL must be `http`/`https` or
+  an internal path — other schemes (`javascript:`, `data:`,
+  `//other-host`) are stripped by the sanitizer.
+- **YouTube lite**: paste a video URL/ID (the ID must be 11
+  characters). Visitors see a thumbnail first; the
+  `youtube-nocookie` iframe is only created after the thumbnail is
+  clicked, with no autoplay. Old YouTube iframe embeds automatically
+  become this lite form; embeds other than YouTube/Vimeo are refused.
+
+Block markup uses `jb-*` classes that pass the allowlist sanitizer;
+other classes, arbitrary `data-*` attributes, scripts, and event
+handlers are still stripped on save and on render.
+
 ## Featured image & uploads
 
 In the article form, upload a featured image (type and size are

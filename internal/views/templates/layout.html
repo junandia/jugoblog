@@ -28,6 +28,7 @@
 <link rel="apple-touch-icon" href="/static/icon.svg">
 {{if .PreloadImage}}<link rel="preload" as="image" href="{{.PreloadImage}}"{{if .PreloadSrcset}} imagesrcset="{{.PreloadSrcset}}" imagesizes="{{.PreloadSizes}}"{{end}} fetchpriority="high">
 {{end}}<link rel="stylesheet" href="/static/css/app.css?v={{.Version}}">
+<link rel="stylesheet" href="/static/css/blocks.css?v={{.Version}}">
 {{if .CustomCSS}}<style id="jugoblog-custom-css">{{.CustomCSS}}</style>{{end}}
 </head>
 <body class="theme-{{if .Theme}}{{.Theme}}{{else}}berita{{end}}"{{if .Accent}} style="--teal:{{.Accent}}"{{end}}>

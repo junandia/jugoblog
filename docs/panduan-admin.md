@@ -71,6 +71,39 @@ di bagian Pengguna & Role).
 - Artikel terjadwal yang belum waktunya dan draft membalas 404 di publik,
   sama seperti slug yang tidak dikenal.
 
+## Blok tutorial di editor
+
+Di bawah toolbar HTML ada baris **Blok Tutorial**: tombol **Kode**,
+**Info**, **Peringatan**, **Bahaya**, **Tips**, **Langkah**, **Tabel**,
+**Checklist**, **CTA**, dan **YouTube**. Klik tombol untuk menyisipkan
+template siap edit di posisi kursor (teks yang sedang diblok dipakai
+sebagai isi awal bila cocok), lalu edit teksnya langsung di editor.
+Tombol **Pratinjau Blok** menampilkan hasil render isi artikel, dan
+pemilih tema di sebelahnya mengganti pratinjau antara tema
+Berita/Minimal/Gelap/Majalah. Semua blok konsisten di keempat tema
+dan responsif di mobile; artikel lama tanpa blok tidak berubah.
+
+- **Kode**: label bahasa + tombol **Salin** + syntax highlight
+  self-host (tanpa CDN). Isi kode selalu teks biasa — `<script>` di
+  dalam blok kode tampil sebagai teks, tidak pernah berjalan.
+- **Callout** Info/Peringatan/Bahaya/Tips dan **Langkah** bernomor
+  untuk urutan pengerjaan.
+- **Tabel** responsif (geser horizontal di layar sempit) dan
+  **Checklist** yang bisa dicentang pembaca (centang awal dari
+  penulis lewat atribut `checked`; tidak tersimpan ke server).
+- **CTA**: tombol ajakan; URL hanya boleh `http`/`https` atau path
+  internal — skema lain (`javascript:`, `data:`, `//host-lain`)
+  dibuang sanitizer.
+- **YouTube lite**: tempel URL/ID video (ID harus 11 karakter).
+  Pengunjung melihat thumbnail dulu; iframe `youtube-nocookie` baru
+  dibuat setelah thumbnail diklik, tanpa autoplay. Embed YouTube
+  lama berbentuk iframe otomatis menjadi bentuk lite ini; embed
+  selain YouTube/Vimeo ditolak.
+
+Markup blok memakai class `jb-*` yang lolos sanitizer allowlist;
+class lain, atribut `data-*` bebas, script, dan event handler tetap
+dibuang saat simpan maupun render.
+
 ## Featured image & upload
 
 Di form artikel, upload gambar featured (tipe dan ukuran divalidasi server)

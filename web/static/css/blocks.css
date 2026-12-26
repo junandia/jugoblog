@@ -1,0 +1,236 @@
+/* JuGoBlog blok tutorial (kartu #60) — dipakai frontend (layout.html)
+   dan pratinjau editor admin (admin_layout.html), tanpa CDN/framework.
+   Selector sengaja tidak terikat .post-content agar pratinjau editor
+   tampil sama; variabel tema memakai fallback supaya tetap benar di
+   admin yang tidak memuat app.css. Tema: berita (default), minimal,
+   gelap, majalah — override di bawah mengikuti body.theme-* frontend
+   maupun pembungkus .theme-* pada pratinjau editor. */
+
+.jb-code, .jb-callout, .jb-steps, .jb-table-wrap, .jb-youtube,
+.jb-checklist, .jb-cta-wrap { margin: 1.2rem 0; }
+.jb-code *, .jb-callout *, .jb-youtube * { box-sizing: border-box; }
+
+/* --- Blok kode: label bahasa + tombol Salin + highlight self-host --- */
+.jb-code {
+  background: #0b2239; color: #e2e8f0; border-radius: 10px;
+  overflow: hidden; border: 1px solid #123a5c;
+}
+.jb-code-head {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: .8rem; padding: .45rem .8rem; background: #123a5c;
+  font-size: .82rem; line-height: 1.3;
+}
+.jb-code-lang {
+  font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+  color: #a5f3fc;
+}
+.jb-copy {
+  font: inherit; font-size: .82rem; font-weight: 650; cursor: pointer;
+  color: #fff; background: #0f766e; border: 1px solid #14b8a6;
+  border-radius: 6px; padding: .32rem .8rem; min-height: 32px;
+}
+.jb-copy:hover { background: #115e59; }
+.jb-copy:focus-visible, .jb-cta:focus-visible, .jb-yt-play:focus-visible {
+  outline: 3px solid #14b8a6; outline-offset: 2px;
+}
+.jb-code pre {
+  margin: 0; padding: 1rem; overflow-x: auto; background: transparent;
+  color: inherit; border-radius: 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: .92rem; line-height: 1.6; tab-size: 4;
+}
+.jb-code pre code { background: none; color: inherit; padding: 0; font: inherit; }
+/* Token highlight (diisi app.js dari textContent, tanpa innerHTML kode) */
+.jb-tok-kw { color: #7dd3fc; font-weight: 650; }
+.jb-tok-str { color: #86efac; }
+.jb-tok-com { color: #94a3b8; font-style: italic; }
+.jb-tok-num { color: #fbbf24; }
+.jb-tok-fn { color: #c4b5fd; }
+.jb-tok-tag { color: #f9a8d4; }
+.jb-tok-attr { color: #fde68a; }
+
+/* --- Callout info/peringatan/bahaya/tips --- */
+.jb-callout {
+  border: 1px solid; border-left-width: 5px; border-radius: 8px;
+  padding: .85rem 1.05rem .85rem 2.9rem; position: relative;
+  line-height: 1.65;
+}
+.jb-callout::before {
+  position: absolute; left: .95rem; top: .8rem;
+  width: 1.45rem; height: 1.45rem; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 800; font-size: .95rem; color: #fff; line-height: 1;
+}
+.jb-callout p { margin: 0 0 .55rem; }
+.jb-callout p:last-child { margin-bottom: 0; }
+.jb-callout-title { font-weight: 800; }
+.jb-callout-info { background: #eff6ff; border-color: #93c5fd; color: #1e3a5f; }
+.jb-callout-info::before { content: "i"; background: #2563eb; font-style: italic; }
+.jb-callout-peringatan { background: #fffbeb; border-color: #fcd34d; color: #713f12; }
+.jb-callout-peringatan::before { content: "!"; background: #d97706; }
+.jb-callout-bahaya { background: #fef2f2; border-color: #fca5a5; color: #7f1d1d; }
+.jb-callout-bahaya::before { content: "×"; background: #dc2626; }
+.jb-callout-tips { background: #f0fdfa; border-color: #5eead4; color: #134e4a; }
+.jb-callout-tips::before { content: "✓"; background: #0f766e; }
+
+/* --- Langkah bernomor --- */
+.jb-steps { list-style: none; padding: 0; counter-reset: jb-step; }
+.jb-steps > li {
+  counter-increment: jb-step; position: relative;
+  padding: .15rem 0 .9rem 3rem; margin: 0; line-height: 1.65;
+}
+.jb-steps > li::before {
+  content: counter(jb-step);
+  position: absolute; left: 0; top: 0;
+  width: 2.1rem; height: 2.1rem; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--teal, #0f766e); color: #fff; font-weight: 800;
+}
+.jb-steps > li::after {
+  content: ""; position: absolute; left: calc(1.05rem - 1px);
+  top: 2.3rem; bottom: .1rem; width: 2px;
+  background: var(--line, #e2e8f0);
+}
+.jb-steps > li:last-child { padding-bottom: .15rem; }
+.jb-steps > li:last-child::after { display: none; }
+.jb-steps > li > p { margin: 0 0 .5rem; }
+
+/* --- Tabel responsif --- */
+.jb-table-wrap {
+  overflow-x: auto; -webkit-overflow-scrolling: touch;
+  border: 1px solid var(--line, #e2e8f0); border-radius: 10px;
+}
+.jb-table-wrap:focus-visible { outline: 3px solid #14b8a6; outline-offset: 2px; }
+.jb-table {
+  border-collapse: collapse; width: 100%; min-width: 540px;
+  font-size: .95rem; line-height: 1.5; margin: 0;
+}
+.jb-table caption {
+  caption-side: top; text-align: left; font-weight: 700;
+  padding: .7rem .9rem; color: var(--navy, #0b2239);
+}
+.jb-table th, .jb-table td {
+  border-top: 1px solid var(--line, #e2e8f0);
+  padding: .6rem .8rem; text-align: left; vertical-align: top;
+}
+.jb-table thead th {
+  background: var(--navy, #0b2239); color: #fff; border-top: 0;
+  white-space: nowrap;
+}
+.jb-table tbody tr:nth-child(even) { background: rgba(15, 118, 110, .05); }
+
+/* --- Tombol CTA --- */
+.jb-cta-wrap { text-align: left; }
+.jb-cta {
+  display: inline-flex; align-items: center; justify-content: center;
+  gap: .5rem; min-height: 48px; padding: .7rem 1.5rem;
+  background: var(--teal, #0f766e); color: #fff !important;
+  font-weight: 750; line-height: 1.3; text-align: center;
+  border: 2px solid var(--teal, #0f766e); border-radius: 10px;
+  text-decoration: none !important;
+}
+.jb-cta:hover { background: #115e59; border-color: #115e59; }
+.jb-cta-secondary {
+  background: transparent; color: var(--teal, #0f766e) !important;
+}
+.jb-cta-secondary:hover { background: rgba(15, 118, 110, .08); }
+
+/* --- Checklist siap pakai --- */
+.jb-checklist { list-style: none; padding: 0; line-height: 1.65; }
+.jb-checklist > li {
+  display: flex; align-items: flex-start; gap: .65rem;
+  padding: .45rem .7rem; margin: 0 0 .45rem;
+  border: 1px solid var(--line, #e2e8f0); border-radius: 8px;
+  background: rgba(15, 118, 110, .03);
+}
+.jb-checklist input[type="checkbox"] {
+  width: 1.25rem; height: 1.25rem; margin-top: .2rem; flex: none;
+  accent-color: var(--teal, #0f766e); cursor: pointer;
+}
+.jb-checklist input[type="checkbox"]:disabled { cursor: default; }
+.jb-checklist > li.jb-done { color: var(--muted, #64748b); }
+.jb-checklist > li.jb-done .jb-check-text { text-decoration: line-through; }
+
+/* --- YouTube lite: thumbnail dulu, iframe setelah klik (app.js) --- */
+.jb-youtube { max-width: 100%; }
+.jb-yt-play {
+  position: relative; display: block; width: 100%; padding: 0;
+  border: 0; border-radius: 12px; overflow: hidden; cursor: pointer;
+  background: #000; aspect-ratio: 16 / 9;
+}
+.jb-yt-thumb {
+  display: block; width: 100%; height: 100%; object-fit: cover;
+  border-radius: 0;
+}
+.jb-yt-icon {
+  position: absolute; left: 50%; top: 50%;
+  transform: translate(-50%, -50%);
+  width: 68px; height: 48px; border-radius: 12px;
+  background: rgba(220, 38, 38, .92);
+  transition: background .15s ease, transform .15s ease;
+}
+.jb-yt-icon::after {
+  content: ""; position: absolute; left: 50%; top: 50%;
+  transform: translate(-38%, -50%);
+  border-style: solid; border-width: 11px 0 11px 18px;
+  border-color: transparent transparent transparent #fff;
+}
+.jb-yt-play:hover .jb-yt-icon { background: #dc2626; transform: translate(-50%, -50%) scale(1.06); }
+.jb-youtube figcaption {
+  color: var(--muted, #64748b); font-size: .9rem;
+  text-align: center; padding: .55rem .5rem 0; line-height: 1.5;
+}
+.jb-yt-frame {
+  display: block; width: 100%; aspect-ratio: 16 / 9; height: auto;
+  border: 0; border-radius: 12px; background: #000;
+}
+
+/* --- Tema minimal: datar, serif, radius kecil --- */
+.theme-minimal .jb-code, .theme-minimal .jb-callout,
+.theme-minimal .jb-table-wrap, .theme-minimal .jb-cta,
+.theme-minimal .jb-checklist > li, .theme-minimal .jb-yt-play,
+.theme-minimal .jb-yt-frame { border-radius: 4px; }
+.theme-minimal .jb-code { background: #111827; border-color: #111827; }
+.theme-minimal .jb-code-head { background: #1f2937; }
+.theme-minimal .jb-table thead th { background: #111827; }
+.theme-minimal .jb-steps > li::before { background: #111827; }
+
+/* --- Tema gelap: permukaan & callout gelap, teks terang --- */
+.theme-gelap .jb-code { background: #020617; border-color: #334155; }
+.theme-gelap .jb-code-head { background: #1e293b; }
+.theme-gelap .jb-callout-info { background: #172554; border-color: #2563eb; color: #dbeafe; }
+.theme-gelap .jb-callout-peringatan { background: #451a03; border-color: #d97706; color: #fde68a; }
+.theme-gelap .jb-callout-bahaya { background: #450a0a; border-color: #dc2626; color: #fecaca; }
+.theme-gelap .jb-callout-tips { background: #042f2e; border-color: #0f766e; color: #99f6e4; }
+.theme-gelap .jb-table caption { color: #f8fafc; }
+.theme-gelap .jb-table thead th { background: #020617; }
+.theme-gelap .jb-table tbody tr:nth-child(even) { background: rgba(148, 163, 184, .08); }
+.theme-gelap .jb-checklist > li { background: rgba(148, 163, 184, .06); }
+.theme-gelap .jb-cta-secondary { color: #2dd4bf !important; border-color: #2dd4bf; }
+
+/* --- Tema majalah: serif, aksen cokelat, sudut tegas --- */
+.theme-majalah .jb-code, .theme-majalah .jb-callout,
+.theme-majalah .jb-table-wrap, .theme-majalah .jb-cta,
+.theme-majalah .jb-checklist > li, .theme-majalah .jb-yt-play,
+.theme-majalah .jb-yt-frame { border-radius: 2px; }
+.theme-majalah .jb-code { background: #292524; border-color: #44403c; }
+.theme-majalah .jb-code-head { background: #44403c; }
+.theme-majalah .jb-code-lang { color: #fed7aa; }
+.theme-majalah .jb-callout { font-family: Georgia, 'Times New Roman', serif; }
+.theme-majalah .jb-table thead th { background: #7c2d12; }
+.theme-majalah .jb-table caption { color: #7c2d12; font-family: Georgia, serif; }
+.theme-majalah .jb-steps > li::before { background: #9a3412; }
+
+/* --- Mobile --- */
+@media (max-width: 640px) {
+  .jb-callout { padding-left: 2.6rem; }
+  .jb-steps > li { padding-left: 2.6rem; }
+  .jb-steps > li::before { width: 1.85rem; height: 1.85rem; }
+  .jb-steps > li::after { left: calc(.925rem - 1px); top: 2.05rem; }
+  .jb-cta { width: 100%; }
+  .jb-code pre { font-size: .85rem; padding: .8rem; }
+  .jb-yt-icon { width: 56px; height: 40px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .jb-yt-icon { transition: none; }
+}

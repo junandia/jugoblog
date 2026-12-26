@@ -54,8 +54,33 @@
               </div>
               <span id="wordcount" class="badge badge-light ml-auto align-self-center">0 kata</span>
             </div>
+            <div class="btn-toolbar mb-2" role="toolbar" aria-label="Toolbar blok tutorial">
+              <span class="align-self-center mr-2 text-muted small font-weight-bold">Blok Tutorial:</span>
+              <div class="btn-group btn-group-sm flex-wrap">
+                <button type="button" class="btn btn-outline-primary" data-jb-block="code" title="Sisipkan blok kode dengan label bahasa + tombol Salin"><i class="fas fa-code mr-1"></i>Kode</button>
+                <button type="button" class="btn btn-outline-info" data-jb-block="info" title="Callout info">Info</button>
+                <button type="button" class="btn btn-outline-warning" data-jb-block="peringatan" title="Callout peringatan">Peringatan</button>
+                <button type="button" class="btn btn-outline-danger" data-jb-block="bahaya" title="Callout bahaya">Bahaya</button>
+                <button type="button" class="btn btn-outline-success" data-jb-block="tips" title="Callout tips">Tips</button>
+                <button type="button" class="btn btn-outline-secondary" data-jb-block="steps" title="Langkah bernomor"><i class="fas fa-list-ol mr-1"></i>Langkah</button>
+                <button type="button" class="btn btn-outline-secondary" data-jb-block="table" title="Tabel responsif"><i class="fas fa-table mr-1"></i>Tabel</button>
+                <button type="button" class="btn btn-outline-secondary" data-jb-block="checklist" title="Checklist siap pakai"><i class="fas fa-tasks mr-1"></i>Checklist</button>
+                <button type="button" class="btn btn-outline-secondary" data-jb-block="cta" title="Tombol CTA"><i class="fas fa-mouse-pointer mr-1"></i>CTA</button>
+                <button type="button" class="btn btn-outline-danger" data-jb-block="youtube" title="Embed YouTube lite (thumbnail dulu, iframe setelah klik)"><i class="fas fa-play-circle mr-1"></i>YouTube</button>
+              </div>
+              <div class="btn-group btn-group-sm ml-auto">
+                <select id="jb-preview-theme" class="form-control form-control-sm" aria-label="Tema pratinjau blok" title="Tema pratinjau">
+                  <option value="berita">Tema Berita</option>
+                  <option value="minimal">Tema Minimal</option>
+                  <option value="gelap">Tema Gelap</option>
+                  <option value="majalah">Tema Majalah</option>
+                </select>
+                <button type="button" class="btn btn-outline-dark" id="btn-jb-preview" aria-expanded="false"><i class="fas fa-eye mr-1"></i>Pratinjau Blok</button>
+              </div>
+            </div>
+            <div id="jb-preview" class="jb-preview theme-berita d-none" aria-label="Pratinjau isi artikel"></div>
             <textarea id="content" name="content" class="form-control editor" rows="24" spellcheck="false">{{.Post.ContentHTML}}</textarea>
-            <small class="form-text text-muted">HTML bersih: &lt;p&gt;, &lt;h2&gt;, &lt;ul&gt;, &lt;a&gt;, &lt;img&gt;. Blok teks lalu klik toolbar untuk membungkus tag.</small>
+            <small class="form-text text-muted">HTML bersih: &lt;p&gt;, &lt;h2&gt;, &lt;ul&gt;, &lt;a&gt;, &lt;img&gt;. Blok teks lalu klik toolbar untuk membungkus tag. Tombol <strong>Blok Tutorial</strong> menyisipkan template siap edit (kode, callout, langkah, tabel, checklist, CTA, YouTube lite); script/event handler/iframe non-video tetap dibuang sanitizer saat simpan.</small>
           </div>
         </div>
       </div>

@@ -54,7 +54,7 @@ func (a *App) renderCustomHTML(r *http.Request, p *Page, raw string) template.HT
 		"{{lang}}", html.EscapeString(p.Lang),
 		"{{home_url}}", html.EscapeString(p.LangPrefix+"/"),
 	)
-	return template.HTML(htmlsanitize.Clean(repl.Replace(raw)))
+	return template.HTML(htmlsanitize.CleanCustom(repl.Replace(raw)))
 }
 
 func (a *App) loadCustomization(r *http.Request, p *Page) {

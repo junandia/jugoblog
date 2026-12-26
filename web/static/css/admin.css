@@ -90,3 +90,17 @@
 .seo-suggestion-title { font-weight: 600; font-size: .9rem; line-height: 1.35; overflow-wrap: break-word; }
 .seo-suggestion-url { font-size: .78rem; color: #64748b; word-break: break-all; }
 .seo-suggestion .btn { margin-top: .4rem; }
+
+/* Pratinjau blok tutorial di editor (kartu #60): gaya bloknya sendiri
+   dari blocks.css (dimuat admin_layout), di sini hanya wadahnya. */
+.jb-preview {
+  border: 1px dashed #94a3b8; border-radius: 8px; padding: 1rem 1.2rem;
+  margin-bottom: .6rem; background: #fff; color: #26313f;
+  line-height: 1.7; overflow-wrap: break-word; max-height: 560px;
+  overflow-y: auto;
+}
+.jb-preview.theme-gelap { background: #1e293b; color: #e2e8f0; }
+.jb-preview.theme-minimal { font-family: Georgia, 'Times New Roman', serif; }
+.jb-preview.theme-majalah { background: #fdf6ec; font-family: Georgia, 'Times New Roman', serif; }
+.jb-preview img { max-width: 100%; height: auto; }
+.jb-preview table { border-collapse: collapse; }

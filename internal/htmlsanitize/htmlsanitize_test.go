@@ -79,10 +79,19 @@ func TestCleanPertahankanArtikelBiasa(t *testing.T) {
 }
 
 func TestCleanEmbedVideoSah(t *testing.T) {
-	out := Clean(`<iframe src="https://www.youtube-nocookie.com/embed/abc123" width="560" height="315" allowfullscreen></iframe>`)
-	if !strings.Contains(out, "youtube-nocookie.com/embed/abc123") ||
+	// Kartu #60: embed YouTube menjadi blok lite (thumbnail + tombol),
+	// iframe youtube-nocookie dibuat JS hanya setelah klik.
+	out := Clean(`<iframe src="https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ" width="560" height="315" allowfullscreen></iframe>`)
+	if !strings.Contains(out, `class="jb-youtube"`) ||
+		!strings.Contains(out, "i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg") ||
+		strings.Contains(out, "<iframe") {
+		t.Errorf("embed YouTube sah harus menjadi blok lite tanpa iframe: %s", out)
+	}
+	// Embed Vimeo tetap iframe tersandbox seperti sebelumnya.
+	out = Clean(`<iframe src="https://player.vimeo.com/video/123456" allowfullscreen></iframe>`)
+	if !strings.Contains(out, "player.vimeo.com/video/123456") ||
 		!strings.Contains(out, "sandbox=") {
-		t.Errorf("embed YouTube sah harus dipertahankan dengan sandbox: %s", out)
+		t.Errorf("embed Vimeo sah harus dipertahankan dengan sandbox: %s", out)
 	}
 }
 

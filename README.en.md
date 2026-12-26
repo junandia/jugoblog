@@ -123,6 +123,16 @@ content can be migrated from WordPress with the built-in importer.
   **audit log** (`/admin/audit`, admins only: action filter, search,
   pagination) recording logins, articles, media, categories/tags,
   account security, and system events.
+- **Tutorial blocks in the editor** — one-click insert buttons for
+  code blocks (language label, Copy button, self-hosted syntax
+  highlighting with no CDN), info/warning/danger/tips callouts,
+  numbered steps, responsive tables, ready-to-use checklists, CTA
+  buttons (validated URLs), and lite YouTube embeds (thumbnail
+  first, `youtube-nocookie` iframe after click, no autoplay), plus a
+  per-theme preview (news/minimal/dark/magazine) in the editor.
+  `jb-*` markup passes the allowlist sanitizer; scripts/event
+  handlers inside blocks are still stripped, and older articles
+  without blocks are unchanged.
 - **Per-article SEO + an editor SEO checker** — meta title, meta
   description, focus keyword, OG image, and canonical URL, rendered in
   the `<head>`. The SEO Checker panel in the editor gives a live

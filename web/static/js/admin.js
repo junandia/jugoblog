@@ -98,6 +98,167 @@
     ta.focus(); count();
   });
 
+  // Blok tutorial (kartu #60): tombol toolbar menyisipkan template
+  // markup jb-* siap edit di posisi kursor. Teks terblok dipakai
+  // sebagai isi awal bila cocok. Semua tetap melewati sanitizer
+  // server saat simpan — template ini bukan jalur pintas keamanan.
+  var escHtmlText = function (t) {
+    return t.replace(/&/g, "&amp;").replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  };
+  var insertBlock = function (html) {
+    var s = ta.selectionStart, e = ta.selectionEnd;
+    var before = ta.value.slice(0, s), after = ta.value.slice(e);
+    var prefix = before && !/\n\s*$/.test(before) ? "\n" : "";
+    var suffix = after && !/^\s*\n/.test(after) ? "\n" : "";
+    ta.setRangeText(prefix + html + suffix, s, e, "end");
+    ta.focus();
+    ta.dispatchEvent(new Event("input", { bubbles: true }));
+  };
+  var youtubeIDFrom = function (raw) {
+    var v = (raw || "").trim();
+    if (/^[A-Za-z0-9_-]{11}$/.test(v)) return v;
+    var m = v.match(/(?:youtube\.com\/(?:watch\?[^#]*v=|embed\/|shorts\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{11})(?:[?&#/]|$)/);
+    return m ? m[1] : "";
+  };
+  var calloutTemplate = function (kind, title, sel) {
+    var role = kind === "bahaya" ? "alert" : "note";
+    return '<aside class="jb-callout jb-callout-' + kind + '" role="' + role + '">\n' +
+      '<p class="jb-callout-title">' + title + "</p>\n" +
+      "<p>" + (sel || "Tulis isi " + title.toLowerCase() + " di sini.") + "</p>\n</aside>";
+  };
+  var blockTemplates = {
+    code: function (sel) {
+      var lang = (window.prompt("Bahasa kode (go, php, javascript, python, bash, html, css, sql, text):", "go") || "").trim().toLowerCase();
+      if (!lang) return "";
+      if (!/^[a-z0-9+#.-]{1,20}$/.test(lang)) {
+        window.alert("Nama bahasa tidak valid.");
+        return "";
+      }
+      var label = { go: "Go", php: "PHP", javascript: "JavaScript", js: "JavaScript",
+        python: "Python", bash: "Bash", html: "HTML", css: "CSS", sql: "SQL",
+        text: "Teks" }[lang] || lang;
+      var body = sel ? escHtmlText(sel) : "// tulis kode di sini";
+      return '<figure class="jb-code" data-lang="' + lang + '">\n' +
+        '<figcaption class="jb-code-head"><span class="jb-code-lang">' + label +
+        '</span><button type="button" class="jb-copy" data-jb-copy>Salin</button></figcaption>\n' +
+        '<pre><code class="language-' + lang + '">' + body + "</code></pre>\n</figure>";
+    },
+    info: function (sel) { return calloutTemplate("info", "Info", sel); },
+    peringatan: function (sel) { return calloutTemplate("peringatan", "Peringatan", sel); },
+    bahaya: function (sel) { return calloutTemplate("bahaya", "Bahaya", sel); },
+    tips: function (sel) { return calloutTemplate("tips", "Tips", sel); },
+    steps: function (sel) {
+      var first = sel || "Langkah pertama: jelaskan yang harus dilakukan.";
+      return '<ol class="jb-steps">\n<li><strong>' + first + "</strong></li>\n" +
+        "<li><strong>Langkah kedua.</strong> Tambahkan detailnya di sini.</li>\n" +
+        "<li><strong>Langkah ketiga.</strong> Selesai — verifikasi hasilnya.</li>\n</ol>";
+    },
+    table: function () {
+      return '<div class="jb-table-wrap" tabindex="0" role="region" aria-label="Tabel">\n' +
+        '<table class="jb-table">\n<caption>Judul tabel</caption>\n' +
+        "<thead><tr><th scope=\"col\">Kolom 1</th><th scope=\"col\">Kolom 2</th><th scope=\"col\">Kolom 3</th></tr></thead>\n" +
+        "<tbody>\n<tr><td>Isi</td><td>Isi</td><td>Isi</td></tr>\n" +
+        "<tr><td>Isi</td><td>Isi</td><td>Isi</td></tr>\n</tbody>\n</table>\n</div>";
+    },
+    checklist: function (sel) {
+      var first = sel || "Item pertama yang harus disiapkan";
+      return '<ul class="jb-checklist">\n' +
+        '<li><input type="checkbox" disabled> <span class="jb-check-text">' + first + "</span></li>\n" +
+        '<li><input type="checkbox" disabled> <span class="jb-check-text">Item kedua</span></li>\n' +
+        '<li><input type="checkbox" disabled checked> <span class="jb-check-text">Item yang sudah selesai (contoh)</span></li>\n</ul>';
+    },
+    cta: function (sel) {
+      var url = (window.prompt("URL tombol CTA (https://… atau /path-internal/):", "https://") || "").trim();
+      if (!url) return "";
+      if (!/^(https?:\/\/[^\s"'<>]+|\/(?!\/)[^\s"'<>]*|#[^\s"'<>]*)$/i.test(url)) {
+        window.alert("URL CTA harus http/https atau path internal yang diawali satu garis miring.");
+        return "";
+      }
+      var text = sel || window.prompt("Teks tombol:", "Mulai Sekarang") || "Mulai Sekarang";
+      return '<p class="jb-cta-wrap"><a class="jb-cta" href="' + escHtmlText(url) + '">' +
+        escHtmlText(text) + "</a></p>";
+    },
+    youtube: function () {
+      var raw = window.prompt("URL atau ID video YouTube:", "https://www.youtube.com/watch?v=");
+      if (!raw) return "";
+      var id = youtubeIDFrom(raw);
+      if (!id) {
+        window.alert("ID video YouTube tidak valid (harus 11 karakter dari URL watch/youtu.be/embed/shorts).");
+        return "";
+      }
+      var caption = window.prompt("Keterangan video (boleh kosong):", "") || "";
+      return '<figure class="jb-youtube" data-youtube-id="' + id + '">\n' +
+        '<button type="button" class="jb-yt-play" data-jb-youtube="' + id +
+        '" aria-label="Putar video YouTube">' +
+        '<img class="jb-yt-thumb" src="https://i.ytimg.com/vi/' + id +
+        '/hqdefault.jpg" alt="" loading="lazy" width="480" height="360">' +
+        '<span class="jb-yt-icon" aria-hidden="true"></span></button>' +
+        (caption ? "\n<figcaption>" + escHtmlText(caption) + "</figcaption>" : "") +
+        "\n</figure>";
+    }
+  };
+  document.querySelectorAll("[data-jb-block]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var make = blockTemplates[b.getAttribute("data-jb-block")];
+      if (!make) return;
+      var sel = ta.value.slice(ta.selectionStart, ta.selectionEnd).trim();
+      var html = make(sel);
+      if (html) insertBlock(html);
+    });
+  });
+
+  // Pratinjau blok: render isi editor dengan blocks.css per tema.
+  // HTML penulis dibersihkan dulu di klien (tag/atribut berbahaya
+  // dibuang) sebelum masuk DOM admin; sanitizer server tetap
+  // penentu akhir saat simpan.
+  var previewBtn = document.getElementById("btn-jb-preview");
+  var previewBox = document.getElementById("jb-preview");
+  var previewTheme = document.getElementById("jb-preview-theme");
+  if (previewBtn && previewBox) {
+    var renderPreview = function () {
+      var doc = new DOMParser().parseFromString(ta.value, "text/html");
+      doc.querySelectorAll("script, style, iframe, object, embed, form, link, meta, base, title, noscript, template, svg, math, video, audio, source, canvas, select, textarea")
+        .forEach(function (el) { el.remove(); });
+      doc.body.querySelectorAll("*").forEach(function (el) {
+        Array.prototype.slice.call(el.attributes).forEach(function (attr) {
+          var name = attr.name.toLowerCase();
+          var val = attr.value.trim().toLowerCase();
+          if (name.indexOf("on") === 0 || name === "style" || name === "srcdoc" ||
+              ((name === "href" || name === "src" || name === "xlink:href") &&
+               (val.indexOf("javascript:") === 0 || val.indexOf("vbscript:") === 0 ||
+                val.indexOf("data:text/html") === 0))) {
+            el.removeAttribute(attr.name);
+          }
+        });
+        if (el.tagName === "BUTTON") el.type = "button";
+        if (el.tagName === "INPUT" && el.type !== "checkbox") el.remove();
+      });
+      previewBox.textContent = "";
+      Array.prototype.slice.call(doc.body.childNodes).forEach(function (node) {
+        previewBox.appendChild(document.importNode(node, true));
+      });
+      if (!previewBox.textContent.trim()) {
+        previewBox.textContent = "Pratinjau kosong — sisipkan blok tutorial atau tulis isi artikel dulu.";
+      }
+    };
+    var previewTimer = null;
+    ta.addEventListener("input", function () {
+      if (previewBox.classList.contains("d-none")) return;
+      if (previewTimer) clearTimeout(previewTimer);
+      previewTimer = setTimeout(renderPreview, 350);
+    });
+    previewBtn.addEventListener("click", function () {
+      var show = previewBox.classList.toggle("d-none") === false;
+      previewBtn.setAttribute("aria-expanded", show ? "true" : "false");
+      if (show) renderPreview();
+    });
+    if (previewTheme) previewTheme.addEventListener("change", function () {
+      previewBox.className = "jb-preview theme-" + previewTheme.value +
+        (previewBox.classList.contains("d-none") ? " d-none" : "");
+    });
+  }
+
   // SEO checker live + saran internal link (kartu #43). Aturan dan
   // bobot identik dengan internal/seocheck (server menghitung ulang
   // lewat POST /admin/seo-check saat memuat saran). Skor hanya
