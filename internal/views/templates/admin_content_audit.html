@@ -9,7 +9,7 @@
 <div class="card">
   <div class="card-header"><h3 class="card-title">Ringkasan per Bahasa &amp; Jenis Masalah</h3></div>
   <div class="card-body">
-    <p class="text-muted">Internal link, duplikat, kemiripan, dan artikel yatim dihitung <strong>per bahasa</strong>: tautan dari artikel Indonesia ke artikel Inggris (atau sebaliknya) tidak dihitung. Skor hanya saran perbaikan, tidak memblokir terbit.</p>
+    <p class="text-muted">Internal link, duplikat (judul/meta/focus keyword), kemiripan, dan artikel yatim dihitung <strong>per bahasa</strong>: tautan dari artikel Indonesia ke artikel Inggris (atau sebaliknya) tidak dihitung. Skor hanya saran perbaikan, tidak memblokir terbit.</p>
     <div class="table-responsive mb-3">
       <table class="table table-sm">
         <thead><tr><th>Bahasa</th><th>Artikel</th><th>Skor rata-rata</th><th>Bermasalah</th><th>Sehat</th></tr></thead>
@@ -47,11 +47,25 @@
           <option value="en"{{if eq .Lang "en"}} selected{{end}}>Inggris</option>
         </select>
       </div>
-      <div class="form-group col-md-3">
+      <div class="form-group col-md-2">
         <label for="audit-issue">Jenis masalah</label>
         <select id="audit-issue" name="issue" class="form-control">
           <option value="">Semua masalah</option>
           {{range .Report.Summary.ByIssue}}<option value="{{.Type}}"{{if eq $.Issue .Type}} selected{{end}}>{{.Label}} ({{.Count}})</option>{{end}}
+        </select>
+      </div>
+      <div class="form-group col-md-2">
+        <label for="audit-category">Kategori</label>
+        <select id="audit-category" name="category" class="form-control">
+          <option value="">Semua kategori</option>
+          {{range .Categories}}<option value="{{.Slug}}"{{if eq $.Category .Slug}} selected{{end}}>{{.Name}} ({{.Count}})</option>{{end}}
+        </select>
+      </div>
+      <div class="form-group col-md-2">
+        <label for="audit-author">Author</label>
+        <select id="audit-author" name="author" class="form-control">
+          <option value="">Semua author</option>
+          {{range .Authors}}<option value="{{.Slug}}"{{if eq $.Author .Slug}} selected{{end}}>{{.Name}} ({{.Count}})</option>{{end}}
         </select>
       </div>
       <div class="form-group col-md-3">
@@ -66,6 +80,7 @@
           <option value="issues_desc"{{if eq .Sort "issues_desc"}} selected{{end}}>Masalah terbanyak</option>
           <option value="words_asc"{{if eq .Sort "words_asc"}} selected{{end}}>Kata tersedikit</option>
           <option value="title"{{if eq .Sort "title"}} selected{{end}}>Judul A-Z</option>
+          <option value="updated_asc"{{if eq .Sort "updated_asc"}} selected{{end}}>Paling lama diperbarui</option>
         </select>
       </div>
       <div class="form-group col-md-2 d-flex align-items-end">
@@ -89,12 +104,32 @@
           <td>
             <strong>{{.Article.Title}}</strong><br>
             <small class="text-muted">{{.Article.URLPath}} · {{if eq .Article.Language "en"}}EN{{else}}ID{{end}}{{if .Article.AuthorName}} · {{.Article.AuthorName}}{{end}}{{if .Article.CategoryName}} · {{.Article.CategoryName}}{{end}}</small>
+            {{if .UpdatedLabel}}<br><small{{if .Stale}} class="text-danger"{{else}} class="text-muted"{{end}}>Terakhir diperbarui: {{.UpdatedLabel}}{{if .Stale}} (basi &gt;6 bulan){{end}}</small>{{end}}
+            {{if .Article.FocusKeyword}}<br><small class="text-muted">Focus keyword: {{.Article.FocusKeyword}}</small>{{end}}
           </td>
           <td>{{.WordCount}}</td>
           <td>{{.InboundLinks}} / {{.OutboundLinks}}</td>
           <td>
             {{range .Issues}}<div class="mb-1">{{if eq .Severity "fail"}}<span class="badge badge-danger">{{.Label}}</span>{{else}}<span class="badge badge-warning">{{.Label}}</span>{{end}} <small>{{.Detail}}</small></div>
             {{else}}<span class="text-success"><i class="fas fa-check-circle mr-1"></i>Sehat</span>{{end}}
+            {{if .OutboundSuggestions}}<div class="mt-2"><small class="text-muted"><strong>Saran tautan relevan</strong> — sisip 1 klik ke paragraf &ldquo;Baca juga&rdquo; di akhir artikel ini (revisi tersimpan dulu):</small>
+            {{range .OutboundSuggestions}}<form method="post" action="/admin/content-audit/insert-link" class="d-inline-block mr-1 mb-1">
+              <input type="hidden" name="csrf" value="{{$.CSRF}}">
+              <input type="hidden" name="source_id" value="{{.SourceID}}">
+              <input type="hidden" name="target_id" value="{{.TargetID}}">
+              <input type="hidden" name="back" value="{{$.BackQuery}}">
+              <button type="submit" class="btn btn-xs btn-outline-primary" title="Sisip tautan ke {{.TargetURL}} ({{.Reason}})"><i class="fas fa-link mr-1"></i>Sisip: {{.TargetTitle}}</button>
+              <small class="text-muted">{{.Reason}}</small>
+            </form>{{end}}</div>{{end}}
+            {{if .InboundSuggestions}}<div class="mt-2"><small class="text-muted"><strong>Artikel yatim</strong> — sisip 1 klik tautan masuk dari artikel relevan ini (paragraf &ldquo;Baca juga&rdquo; di akhir artikel sumber, revisinya tersimpan dulu):</small>
+            {{range .InboundSuggestions}}<form method="post" action="/admin/content-audit/insert-link" class="d-inline-block mr-1 mb-1">
+              <input type="hidden" name="csrf" value="{{$.CSRF}}">
+              <input type="hidden" name="source_id" value="{{.SourceID}}">
+              <input type="hidden" name="target_id" value="{{.TargetID}}">
+              <input type="hidden" name="back" value="{{$.BackQuery}}">
+              <button type="submit" class="btn btn-xs btn-outline-info" title="Sisip tautan dari {{.SourceTitle}} ke artikel ini ({{.Reason}})"><i class="fas fa-link mr-1"></i>Sisip dari: {{.SourceTitle}}</button>
+              <small class="text-muted">{{.Reason}}</small>
+            </form>{{end}}</div>{{end}}
           </td>
           <td class="text-nowrap">
             <a class="btn btn-xs btn-primary" href="/admin/posts/{{.Article.ID}}/edit">Edit</a>

@@ -132,10 +132,14 @@ content can be migrated from WordPress with the built-in importer.
   **Content Audit** admin menu (`/admin/content-audit`, admin/editor)
   scans all published articles: thin content, missing featured
   image/meta description/FAQ/internal links, empty image alt,
-  duplicate titles/meta, orphan articles, similar titles/content;
-  a 0-100 score per article plus a site-wide summary per language
-  and issue type (internal links counted per language),
-  filter/sort, edit links, CSV/JSON export.
+  duplicate titles/meta/focus keywords, orphan articles, stale
+  articles (>6 months), similar titles/content; a 0-100 score
+  per article plus a site-wide summary per language and issue
+  type (internal links counted per language), language/issue/
+  category/author filters, sorting, last-updated markers,
+  relevant one-click link-insert suggestions (Related reading
+  paragraph, revision saved first), edit links, CSV/JSON export
+  following the filter.
 - **Sitemap, robots, ads, RSS** — `/sitemap.xml` from published
   articles, `/sitemap-news.xml` in Google News format (articles from
   the last 2 days, bilingual), `/robots.txt` announcing all three in

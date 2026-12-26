@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 	"testing"
+	"time"
 )
 
 // healthyContent isi >=800 kata unik per seed + FAQ + internal link.
@@ -175,5 +176,162 @@ func TestKosongDanSatuArtikelTidakYatim(t *testing.T) {
 	rep := Analyze([]Article{healthy(1, "sendiri", "Satu-satunya Artikel", "sendiri")}, "")
 	if r := rep.Results[0]; r.HasIssue(IssueOrphan) {
 		t.Errorf("situs 1 artikel tidak boleh yatim")
+	}
+}
+
+func TestFocusKeywordKembarPerBahasa(t *testing.T) {
+	a := healthy(1, "satu", "Artikel Satu Unik", "satu", "/dua/", "/tiga/")
+	a.FocusKeyword = "Cara Reset HP"
+	b := healthy(2, "dua", "Artikel Dua Berbeda", "dua", "/satu/", "/tiga/")
+	b.FocusKeyword = "cara reset  hp" // kembar sesudah normalisasi
+	c := healthy(3, "tiga", "Artikel Tiga Lainnya", "tiga", "/satu/", "/dua/")
+	c.FocusKeyword = "cara backup hp"
+	en := healthy(4, "english", "English Article Here", "four", "/en/english-two/", "/en/english-two/")
+	en.Language = "en"
+	en.URLPath = "/en/english/"
+	en.FocusKeyword = "cara reset hp" // sama, tapi bahasa lain: sah
+	en2 := healthy(5, "english-two", "Second English Article", "five", "/en/english/", "/en/english/")
+	en2.Language = "en"
+	en2.URLPath = "/en/english-two/"
+	rep := Analyze([]Article{a, b, c, en, en2}, "")
+	for _, slug := range []string{"satu", "dua"} {
+		if r := find(t, rep, slug); !r.HasIssue(IssueDuplicateFocus) {
+			t.Errorf("%s: focus keyword kembar tidak terdeteksi (%v)", slug, r.Issues)
+		}
+	}
+	for _, slug := range []string{"tiga", "english", "english-two"} {
+		if r := find(t, rep, slug); r.HasIssue(IssueDuplicateFocus) {
+			t.Errorf("%s: tidak boleh kena focus keyword kembar lintas bahasa/unik", slug)
+		}
+	}
+	// Focus keyword kosong tidak pernah dianggap kembar.
+	d := healthy(6, "empat", "Artikel Empat", "empat", "/satu/", "/dua/")
+	e := healthy(7, "lima", "Artikel Lima", "lima", "/satu/", "/dua/")
+	rep = Analyze([]Article{d, e}, "")
+	for _, r := range rep.Results {
+		if r.HasIssue(IssueDuplicateFocus) {
+			t.Errorf("%s: focus keyword kosong dianggap kembar", r.Article.Slug)
+		}
+	}
+}
+
+func TestArtikelBasiEnamBulan(t *testing.T) {
+	now := time.Date(2026, 12, 26, 12, 0, 0, 0, time.UTC)
+	mk := func(id int64, slug string, updated time.Time, links ...string) Article {
+		a := healthy(id, slug, "Artikel "+slug, slug, links...)
+		a.UpdatedAt = updated
+		return a
+	}
+	rep := AnalyzeAt([]Article{
+		mk(1, "basi", now.AddDate(0, -6, -1), "/segar/", "/pas/"), // >6 bulan: basi
+		mk(2, "segar", now.AddDate(0, -1, 0), "/basi/", "/pas/"),  // 1 bulan: segar
+		mk(3, "pas", now.AddDate(0, -6, 0), "/basi/", "/segar/"),  // tepat 6 bulan: belum basi
+		mk(4, "tanpa-tanggal", time.Time{}, "/basi/", "/segar/"),  // updated_at tak diketahui
+	}, "", now)
+	basi := find(t, rep, "basi")
+	if !basi.HasIssue(IssueStale) || !basi.Stale {
+		t.Errorf("artikel >6 bulan harus basi: %+v", basi.Issues)
+	}
+	if basi.UpdatedLabel != "25 Jun 2026" {
+		t.Errorf("UpdatedLabel=%q mau tanggal updated_at apa adanya", basi.UpdatedLabel)
+	}
+	for _, slug := range []string{"segar", "pas", "tanpa-tanggal"} {
+		if r := find(t, rep, slug); r.HasIssue(IssueStale) || r.Stale {
+			t.Errorf("%s tidak boleh basi", slug)
+		}
+	}
+	if r := find(t, rep, "tanpa-tanggal"); r.UpdatedLabel != "" {
+		t.Errorf("tanpa updated_at label harus kosong, dapat %q", r.UpdatedLabel)
+	}
+}
+
+func TestSaranTautanRelevan(t *testing.T) {
+	orphan := healthy(1, "yatim", "Cara Reset HP Android", "yatim")
+	orphan.CategorySlug = "tutorial"
+	orphan.Tags = []string{"hp", "android"}
+	sameCat := healthy(2, "reset-pabrik", "Reset Pabrik HP Android", "pabrik", "/sudah/", "/sudah/")
+	sameCat.CategorySlug = "tutorial"
+	sameCat.Tags = []string{"hp"}
+	already := healthy(3, "sudah", "Panduan Backup Data", "backup", "/reset-pabrik/", "/masak/")
+	already.CategorySlug = "tutorial"
+	unrelated := healthy(4, "masak", "Resep Rendang Sapi", "rendang", "/sudah/", "/reset-pabrik/")
+	unrelated.CategorySlug = "kuliner"
+	en := healthy(5, "english-reset", "How to Reset Android Phone", "english")
+	en.Language = "en"
+	en.URLPath = "/en/english-reset/"
+	en.CategorySlug = "tutorial"
+	en.Tags = []string{"hp", "android"}
+	rep := Analyze([]Article{orphan, sameCat, already, unrelated, en}, "")
+	r := find(t, rep, "yatim")
+	if !r.HasIssue(IssueOrphan) || !r.HasIssue(IssueNoInternalLinks) {
+		t.Fatalf("yatim harus yatim+tanpa link keluar: %v", r.Issues)
+	}
+	// Saran keluar: kategori/tag/judul relevan, bahasa sama saja,
+	// yang tak relevan (kuliner) dan EN tidak ditampilkan.
+	if len(r.OutboundSuggestions) == 0 || r.OutboundSuggestions[0].TargetID != 2 {
+		t.Fatalf("saran keluar teratas harus artikel kategori+tag sama: %+v", r.OutboundSuggestions)
+	}
+	for _, sg := range r.OutboundSuggestions {
+		if sg.SourceID != 1 || sg.TargetID == 4 || sg.TargetID == 5 {
+			t.Errorf("saran keluar tidak valid: %+v", sg)
+		}
+		if sg.Reason == "" || sg.TargetURL == "" {
+			t.Errorf("saran keluar tanpa alasan/url: %+v", sg)
+		}
+	}
+	// Saran masuk (yatim): sumber relevan menaut ke artikel ini.
+	if len(r.InboundSuggestions) == 0 || r.InboundSuggestions[0].SourceID != 2 ||
+		r.InboundSuggestions[0].TargetID != 1 {
+		t.Fatalf("saran masuk teratas harus dari artikel relevan ke yatim: %+v", r.InboundSuggestions)
+	}
+	// Artikel dengan >=2 tautan keluar & tidak yatim: tanpa saran.
+	if r2 := find(t, rep, "sudah"); len(r2.OutboundSuggestions) != 0 || len(r2.InboundSuggestions) != 0 {
+		t.Errorf("artikel sehat tidak perlu saran: %+v %+v", r2.OutboundSuggestions, r2.InboundSuggestions)
+	}
+	// Sudah tertaut tidak disarankan ulang: artikel 1 tautan keluar
+	// ke reset-pabrik hanya disarankan tujuan lain.
+	one := healthy(6, "satu-link", "Cara Reset HP Lanjutan", "satulink", "/reset-pabrik/")
+	one.CategorySlug = "tutorial"
+	rep = Analyze([]Article{one, sameCat, already}, "")
+	for _, sg := range find(t, rep, "satu-link").OutboundSuggestions {
+		if sg.TargetID == 2 {
+			t.Errorf("tujuan yang sudah tertaut disarankan ulang: %+v", sg)
+		}
+	}
+}
+
+func TestInsertInternalLink(t *testing.T) {
+	body := "<p>Isi artikel.</p>\n<p>Penutup.</p>"
+	out, inserted := InsertInternalLink(body, "/tujuan/", "Judul <Tujuan> & Lainnya", "id", "")
+	if !inserted {
+		t.Fatal("sisip pertama harus inserted")
+	}
+	want := body + "\n" + `<p class="jb-baca-juga"><strong>Baca juga:</strong> <a href="/tujuan/">Judul &lt;Tujuan&gt; &amp; Lainnya</a></p>`
+	if out != want {
+		t.Errorf("hasil sisip:\n%s\nmau:\n%s", out, want)
+	}
+	// Klik ulang / tautan sudah ada (varian garis miring & absolut
+	// host sendiri): tidak duplikat, isi utuh.
+	for _, existing := range []string{
+		out,
+		`<p>Lihat <a href="/tujuan">tujuan</a>.</p>`,
+		`<p>Lihat <a href="https://contoh.test/tujuan/">tujuan</a>.</p>`,
+	} {
+		again, inserted := InsertInternalLink(existing, "/tujuan/", "Judul Tujuan", "id", "contoh.test")
+		if inserted || again != existing {
+			t.Errorf("tautan sudah ada tapi disisip ulang: %s", again)
+		}
+	}
+	// Sisip kedua ke tujuan lain: masuk paragraf Baca juga yang
+	// sama, bukan paragraf baru.
+	out2, inserted := InsertInternalLink(out, "/kedua/", "Artikel Kedua", "id", "")
+	if !inserted || strings.Count(out2, "jb-baca-juga") != 1 ||
+		!strings.Contains(out2, `&middot; <a href="/kedua/">Artikel Kedua</a></p>`) {
+		t.Errorf("sisip kedua salah: %s", out2)
+	}
+	// EN label + isi kosong.
+	en, _ := InsertInternalLink("", "/en/target/", "Target", "en", "")
+	if en != `<p class="jb-baca-juga"><strong>Related reading:</strong> <a href="/en/target/">Target</a></p>` {
+		t.Errorf("EN kosong salah: %s", en)
 	}
 }

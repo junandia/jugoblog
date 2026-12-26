@@ -1,8 +1,11 @@
 // Package contentaudit memindai kualitas semua artikel terbit
 // se-situs (kartu #57): konten tipis, featured image/meta/FAQ/
-// internal link yang hilang, alt gambar kosong, judul/meta
-// duplikat, artikel yatim (tanpa tautan masuk), dan kemiripan
-// judul/isi antarartikel. Logika murni tanpa database supaya bisa
+// internal link yang hilang, alt gambar kosong, judul/meta/focus
+// keyword duplikat, artikel yatim (tanpa tautan masuk), artikel
+// basi (>6 bulan tidak diperbarui), dan kemiripan judul/isi
+// antarartikel. Untuk artikel yatim/kurang tautan keluar juga
+// dihitung saran tautan relevan 1-klik sisip. Logika murni tanpa
+// database supaya bisa
 // diuji unit; controller admin memasok artikel terbit dari Store.
 //
 // Aturan dwibahasa: artikel ID dan EN dinilai terpisah. Internal
@@ -19,6 +22,7 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+	"time"
 )
 
 // Jenis masalah. Nilai string stabil: dipakai filter URL, ekspor
@@ -36,6 +40,8 @@ const (
 	IssueOrphan            = "orphan"
 	IssueSimilarTitle      = "similar_title"
 	IssueSimilarContent    = "similar_content"
+	IssueDuplicateFocus    = "duplicate_focus_keyword"
+	IssueStale             = "stale_content"
 )
 
 // IssueLabels label Bahasa Indonesia per jenis masalah (UI admin).
@@ -52,6 +58,8 @@ var IssueLabels = map[string]string{
 	IssueOrphan:            "Artikel yatim (tanpa link masuk)",
 	IssueSimilarTitle:      "Judul mirip artikel lain",
 	IssueSimilarContent:    "Isi mirip artikel lain",
+	IssueDuplicateFocus:    "Focus keyword kembar",
+	IssueStale:             "Artikel basi (>6 bulan)",
 }
 
 // IssueOrder urutan tampil ringkasan per jenis.
@@ -59,7 +67,8 @@ var IssueOrder = []string{
 	IssueThinContent, IssueNoFeaturedImage, IssueNoMetaDescription,
 	IssueNoFAQ, IssueNoInternalLinks, IssueFewInternalLinks,
 	IssueMissingImageAlt, IssueDuplicateTitle, IssueDuplicateMeta,
-	IssueOrphan, IssueSimilarTitle, IssueSimilarContent,
+	IssueDuplicateFocus, IssueOrphan, IssueSimilarTitle,
+	IssueSimilarContent, IssueStale,
 }
 
 // Ambang penilaian. Standar artikel Junandia 800-1000 kata;
@@ -69,23 +78,34 @@ const (
 	ThinWords         = 300
 	SimilarTitleMin   = 0.70 // Jaccard token judul
 	SimilarContentMin = 0.50 // Jaccard shingle 5 kata isi
+	StaleMonths       = 6    // tidak diperbarui >6 bulan = basi
+	MaxSuggestions    = 3    // saran tautan per arah per artikel
 )
 
 // Article bahan satu artikel terbit yang dinilai.
 type Article struct {
-	ID              int64  `json:"id"`
-	Title           string `json:"title"`
-	Slug            string `json:"slug"`
-	Language        string `json:"language"` // id | en
-	AuthorName      string `json:"author_name"`
-	CategoryName    string `json:"category_name"`
-	MetaTitle       string `json:"-"`
-	MetaDescription string `json:"-"`
-	Excerpt         string `json:"-"`
-	ContentHTML     string `json:"-"`
-	FeaturedImage   bool   `json:"-"`
-	FeaturedAlt     string `json:"-"`
-	URLPath         string `json:"url_path"`
+	ID           int64    `json:"id"`
+	Title        string   `json:"title"`
+	Slug         string   `json:"slug"`
+	Language     string   `json:"language"` // id | en
+	AuthorID     int64    `json:"author_id"`
+	AuthorName   string   `json:"author_name"`
+	AuthorSlug   string   `json:"author_slug"`
+	CategoryID   int64    `json:"category_id"`
+	CategoryName string   `json:"category_name"`
+	CategorySlug string   `json:"category_slug"`
+	Tags         []string `json:"tags,omitempty"` // slug tag
+	FocusKeyword string   `json:"focus_keyword"`
+	// UpdatedAt updated_at apa adanya dari database (penanda
+	// terakhir diperbarui yang jujur); nol = tidak diketahui.
+	UpdatedAt       time.Time `json:"updated_at"`
+	MetaTitle       string    `json:"-"`
+	MetaDescription string    `json:"-"`
+	Excerpt         string    `json:"-"`
+	ContentHTML     string    `json:"-"`
+	FeaturedImage   bool      `json:"-"`
+	FeaturedAlt     string    `json:"-"`
+	URLPath         string    `json:"url_path"`
 }
 
 // Issue satu masalah pada satu artikel. Severity "fail" perlu
@@ -98,6 +118,21 @@ type Issue struct {
 	Penalty  int    `json:"penalty"`
 }
 
+// LinkSuggestion satu kandidat tautan internal relevan untuk
+// sisip 1 klik. SourceID artikel yang isinya ditambahi tautan,
+// TargetID artikel tujuan tautan: untuk saran tautan keluar
+// SourceID = artikel ini; untuk artikel yatim SourceID = artikel
+// sumber yang disarankan menaut ke artikel ini (TargetID).
+type LinkSuggestion struct {
+	SourceID    int64  `json:"source_id"`
+	SourceTitle string `json:"source_title"`
+	TargetID    int64  `json:"target_id"`
+	TargetTitle string `json:"target_title"`
+	TargetURL   string `json:"target_url"`
+	Reason      string `json:"reason"`
+	Score       int    `json:"score"`
+}
+
 // Result hasil audit satu artikel.
 type Result struct {
 	Article       Article `json:"article"`
@@ -106,6 +141,18 @@ type Result struct {
 	OutboundLinks int     `json:"outbound_internal_links"` // ke artikel terbit bahasa sama
 	InboundLinks  int     `json:"inbound_internal_links"`  // dari artikel terbit bahasa sama
 	Issues        []Issue `json:"issues"`
+	// Stale true bila updated_at lebih dari 6 bulan sebelum audit.
+	Stale bool `json:"stale"`
+	// UpdatedLabel "Terakhir diperbarui" siap tampil (tanggal
+	// updated_at apa adanya); kosong bila updated_at tidak ada.
+	UpdatedLabel string `json:"updated_label,omitempty"`
+	// OutboundSuggestions kandidat tujuan tautan keluar (hanya
+	// bila tautan keluar <2); InboundSuggestions kandidat sumber
+	// tautan masuk (hanya bila yatim). Keduanya bahasa sama,
+	// terbit, relevan (kategori/tag/kemiripan judul), dan belum
+	// tertaut.
+	OutboundSuggestions []LinkSuggestion `json:"outbound_link_suggestions,omitempty"`
+	InboundSuggestions  []LinkSuggestion `json:"inbound_link_suggestions,omitempty"`
 }
 
 // HasIssue true bila artikel punya masalah jenis tertentu.
@@ -296,8 +343,26 @@ func linkTarget(href, siteHost string) (lang, slug string, ok bool) {
 	return lang, parts[0], true
 }
 
-// Analyze menilai semua artikel terbit. siteHost boleh kosong.
+// Analyze menilai semua artikel terbit pada waktu sekarang.
+// siteHost boleh kosong.
 func Analyze(articles []Article, siteHost string) Report {
+	return AnalyzeAt(articles, siteHost, time.Now())
+}
+
+var monthNamesID = []string{"", "Jan", "Feb", "Mar", "Apr", "Mei", "Jun",
+	"Jul", "Agu", "Sep", "Okt", "Nov", "Des"}
+
+// UpdatedLabel tanggal updated_at apa adanya, mis. "15 Jan 2025".
+func UpdatedLabel(t time.Time) string {
+	if t.IsZero() {
+		return ""
+	}
+	return fmt.Sprintf("%d %s %d", t.Day(), monthNamesID[int(t.Month())], t.Year())
+}
+
+// AnalyzeAt seperti Analyze dengan waktu acuan eksplisit (artikel
+// basi dihitung dari now; test memakai waktu tetap).
+func AnalyzeAt(articles []Article, siteHost string, now time.Time) Report {
 	n := len(articles)
 	results := make([]Result, n)
 	// Indeks slug per bahasa untuk resolusi internal link.
@@ -365,6 +430,7 @@ func Analyze(articles []Article, siteHost string) Report {
 	dupTitle := dupGroups(func(a Article) string { return normalize(a.Title) })
 	dupMetaTitle := dupGroups(func(a Article) string { return normalize(a.MetaTitle) })
 	dupMetaDesc := dupGroups(func(a Article) string { return normalize(a.MetaDescription) })
+	dupFocus := dupGroups(func(a Article) string { return normalize(a.FocusKeyword) })
 
 	// --- Kemiripan judul & isi (per bahasa, kandidat via indeks) ---
 	titleSets := make([]map[string]bool, n)
@@ -525,6 +591,21 @@ func Analyze(articles []Article, siteHost string) Report {
 					sim.score*100, articles[sim.other].Title, articles[sim.other].Slug), penalty)
 		}
 
+		if idxs, ok := dupFocus[i]; ok {
+			add(i, IssueDuplicateFocus, "warn",
+				fmt.Sprintf("Focus keyword %q dipakai juga oleh %d artikel lain (bahasa sama); bedakan agar tidak saling berebut peringkat.",
+					strings.TrimSpace(a.FocusKeyword), len(idxs)-1), 8)
+		}
+		if !a.UpdatedAt.IsZero() {
+			results[i].UpdatedLabel = UpdatedLabel(a.UpdatedAt)
+			if a.UpdatedAt.Before(now.AddDate(0, -StaleMonths, 0)) {
+				results[i].Stale = true
+				add(i, IssueStale, "warn",
+					fmt.Sprintf("Terakhir diperbarui %s, lebih dari %d bulan lalu; tinjau dan segarkan isinya.",
+						results[i].UpdatedLabel, StaleMonths), 6)
+			}
+		}
+
 		score := 100
 		for _, is := range results[i].Issues {
 			score -= is.Penalty
@@ -541,6 +622,104 @@ func Analyze(articles []Article, siteHost string) Report {
 			}
 			return a.Penalty > b.Penalty
 		})
+	}
+
+	// --- Saran tautan relevan 1-klik sisip ---
+	// Relevansi: kategori sama, tag bersama, kemiripan token
+	// judul. Kandidat wajib bahasa sama dan belum tertaut ke
+	// arah yang disarankan; skor relevansi nol tidak ditampilkan
+	// (bukan kandidat relevan).
+	relevance := func(i, j int) (int, string) {
+		score := 0
+		var reasons []string
+		a, b := articles[i], articles[j]
+		if (a.CategoryID > 0 && a.CategoryID == b.CategoryID) ||
+			(a.CategorySlug != "" && a.CategorySlug == b.CategorySlug) {
+			score += 40
+			reasons = append(reasons, "kategori sama")
+		}
+		bTags := map[string]bool{}
+		for _, t := range b.Tags {
+			bTags[t] = true
+		}
+		shared := 0
+		for _, t := range a.Tags {
+			if bTags[t] {
+				shared++
+			}
+		}
+		if shared > 0 {
+			pts := shared * 15
+			if pts > 45 {
+				pts = 45
+			}
+			score += pts
+			reasons = append(reasons, fmt.Sprintf("%d tag sama", shared))
+		}
+		if sim := jaccard(titleSets[i], titleSets[j]); sim > 0 {
+			score += int(sim * 40)
+			if sim >= 0.2 {
+				reasons = append(reasons, fmt.Sprintf("judul mirip %.0f%%", sim*100))
+			}
+		}
+		if len(reasons) == 0 {
+			reasons = append(reasons, "judul terkait")
+		}
+		return score, strings.Join(reasons, ", ")
+	}
+	suggest := func(i int, wantInbound bool) []LinkSuggestion {
+		type cand struct {
+			j      int
+			score  int
+			reason string
+		}
+		var cands []cand
+		for j, b := range articles {
+			if j == i || b.Language != articles[i].Language {
+				continue
+			}
+			if wantInbound {
+				if inboundLinksHas(inbound, j, i) {
+					continue // sudah menaut ke artikel ini
+				}
+			} else if outbound[i][j] {
+				continue // sudah tertaut, jangan duplikat
+			}
+			if score, reason := relevance(i, j); score > 0 {
+				cands = append(cands, cand{j, score, reason})
+			}
+		}
+		sort.SliceStable(cands, func(x, y int) bool {
+			if cands[x].score != cands[y].score {
+				return cands[x].score > cands[y].score
+			}
+			return articles[cands[x].j].Title < articles[cands[y].j].Title
+		})
+		if len(cands) > MaxSuggestions {
+			cands = cands[:MaxSuggestions]
+		}
+		out := make([]LinkSuggestion, 0, len(cands))
+		for _, c := range cands {
+			src, dst := i, c.j
+			if wantInbound {
+				src, dst = c.j, i
+			}
+			out = append(out, LinkSuggestion{
+				SourceID: articles[src].ID, SourceTitle: articles[src].Title,
+				TargetID: articles[dst].ID, TargetTitle: articles[dst].Title,
+				TargetURL: articles[dst].URLPath,
+				Reason:    c.reason, Score: c.score,
+			})
+		}
+		return out
+	}
+	for i := range articles {
+		if len(outbound[i]) < 2 {
+			results[i].OutboundSuggestions = suggest(i, false)
+		}
+		if len(inbound[i]) == 0 && n > 1 {
+			results[i].InboundSuggestions = suggest(i, true)
+		}
 	}
 
 	// Urutan bawaan laporan: skor terburuk dulu.
@@ -601,4 +780,65 @@ func summarize(results []Result) Summary {
 		})
 	}
 	return sum
+}
+
+// inboundLinksHas true bila artikel j sudah menaut ke artikel i
+// (inbound[i] berisi indeks sumber tautan masuk artikel i).
+func inboundLinksHas(inbound []map[int]bool, j, i int) bool {
+	return inbound[i][j]
+}
+
+// bacaJugaRe paragraf "Baca juga" hasil sisip 1 klik sebelumnya.
+var bacaJugaRe = regexp.MustCompile(`(?is)<p\b[^>]*\bclass\s*=\s*(?:"[^"]*\bjb-baca-juga\b[^"]*"|'[^']*\bjb-baca-juga\b[^']*')[^>]*>(.*?)</p\s*>`)
+
+// HasInternalLink true bila isi sudah menaut ke path tujuan
+// (relatif, dengan/tanpa garis miring akhir, atau absolut host
+// sendiri). Dipakai mencegah tautan duplikat saat sisip 1 klik.
+func HasInternalLink(contentHTML, targetPath, siteHost string) bool {
+	lang, slug, ok := linkTarget(targetPath, siteHost)
+	if !ok {
+		return false
+	}
+	for _, m := range linkRe.FindAllStringSubmatch(contentHTML, -1) {
+		l2, s2, ok2 := linkTarget(m[1]+m[2], siteHost)
+		if ok2 && l2 == lang && s2 == slug {
+			return true
+		}
+	}
+	return false
+}
+
+// InsertInternalLink menambahkan satu tautan internal ke isi
+// artikel secara aman dan rapi: paragraf "Baca juga:" (EN:
+// "Related reading:") di akhir isi, atau ditambahkan ke paragraf
+// Baca juga hasil sisip sebelumnya bila sudah ada. Konten lain
+// tidak diubah sama sekali. Bila tautan ke tujuan yang sama sudah
+// ada di mana pun dalam isi, isi dikembalikan apa adanya dengan
+// inserted=false (klik ulang tidak menggandakan). Judul tujuan
+// di-escape; pemanggil tetap menyimpan lewat sanitizer.
+func InsertInternalLink(contentHTML, targetPath, targetTitle, lang, siteHost string) (string, bool) {
+	if HasInternalLink(contentHTML, targetPath, siteHost) {
+		return contentHTML, false
+	}
+	link := `<a href="` + html.EscapeString(targetPath) + `">` +
+		html.EscapeString(targetTitle) + `</a>`
+	if loc := bacaJugaRe.FindStringSubmatchIndex(contentHTML); loc != nil {
+		// Sisip sebelum </p> penutup paragraf Baca juga yang ada.
+		end := loc[1] // akhir seluruh match (termasuk </p>)
+		closeStart := strings.LastIndex(strings.ToLower(contentHTML[:end]), "</p")
+		if closeStart >= loc[0] {
+			return contentHTML[:closeStart] + " &middot; " + link +
+				contentHTML[closeStart:], true
+		}
+	}
+	label := "Baca juga:"
+	if lang == "en" {
+		label = "Related reading:"
+	}
+	para := `<p class="jb-baca-juga"><strong>` + label + `</strong> ` + link + `</p>`
+	trimmed := strings.TrimRight(contentHTML, " \t\r\n")
+	if trimmed == "" {
+		return para, true
+	}
+	return trimmed + "\n" + para, true
 }

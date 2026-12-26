@@ -97,11 +97,14 @@ bisa dimigrasi dari WordPress lewat importer bawaan.
 - **Audit kualitas konten & internal link se-situs** — menu admin
   **Audit Konten** (`/admin/content-audit`, admin/editor) memindai
   semua artikel terbit: konten tipis, tanpa featured image/meta
-  description/FAQ/internal link, alt gambar kosong, judul/meta
-  duplikat, artikel yatim, kemiripan judul/isi; skor 0-100 per
-  artikel + ringkasan se-situs per bahasa/jenis masalah (internal
-  link dihitung per bahasa), filter/sortir, tautan edit, ekspor
-  CSV/JSON.
+  description/FAQ/internal link, alt gambar kosong, judul/meta/
+  focus keyword duplikat, artikel yatim, artikel basi >6 bulan,
+  kemiripan judul/isi; skor 0-100 per artikel + ringkasan
+  se-situs per bahasa/jenis masalah (internal link dihitung per
+  bahasa), filter bahasa/jenis/kategori/author, sortir, penanda
+  terakhir diperbarui, saran tautan relevan 1-klik sisip
+  (paragraf Baca juga, revisi tersimpan dulu), tautan edit,
+  ekspor CSV/JSON mengikuti filter.
 - **Sitemap, robots, ads, RSS** — `/sitemap.xml` dari artikel published,
   `/sitemap-news.xml` format Google News (artikel 2 hari terakhir,
   dwibahasa), `/robots.txt` mengumumkan ketiganya di mode normal,
