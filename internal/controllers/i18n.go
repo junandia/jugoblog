@@ -14,7 +14,7 @@ type uiLabels struct {
 	EmptyArchive, SearchTitle, SearchResults, Found       string
 	PageOf, Prev, Next, NoResults, TypeKeyword            string
 	NotFoundTitle, NotFoundBody, BackHome                 string
-	AdSlot, MenuAria, TopLinksAria, CatNavAria            string
+	AdSlot, MenuAria, TopLinksAria, CatNavAria, Contact   string
 }
 
 func labelsFor(lang string) uiLabels {
@@ -35,7 +35,7 @@ func labelsFor(lang string) uiLabels {
 			NotFoundTitle: "Page not found",
 			NotFoundBody:  "The article or page you are looking for does not exist, or has moved. Try searching below, or head back home.",
 			BackHome:      "← Back to the homepage", AdSlot: "Ad Space",
-			MenuAria: "Open category menu", TopLinksAria: "Top links", CatNavAria: "Category menu",
+			MenuAria: "Open category menu", TopLinksAria: "Top links", CatNavAria: "Category menu", Contact: "Contact",
 		}
 	}
 	return uiLabels{
@@ -54,7 +54,7 @@ func labelsFor(lang string) uiLabels {
 		NotFoundTitle: "Halaman tidak ditemukan",
 		NotFoundBody:  "Artikel atau halaman yang kamu cari tidak ada, atau sudah dipindah. Coba cari di bawah ini, atau kembali ke halaman depan.",
 		BackHome:      "← Kembali ke halaman depan", AdSlot: "Ruang Iklan",
-		MenuAria: "Buka menu kategori", TopLinksAria: "Tautan atas", CatNavAria: "Menu kategori",
+		MenuAria: "Buka menu kategori", TopLinksAria: "Tautan atas", CatNavAria: "Menu kategori", Contact: "Kontak",
 	}
 }
 

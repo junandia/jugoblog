@@ -320,3 +320,19 @@ body.theme-gelap .ad-slot{background:#1e293b;color:#94a3b8;border-color:#334155}
   .menu-toggle{min-width:44px;min-height:44px;align-items:center;justify-content:center}
   .logo-text{font-size:1.35rem}
 }
+
+/* Form kontak + form builder (kartu #59) */
+.jb-form-page{max-width:720px}
+.jb-form{background:#fff;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:22px;margin:18px 0}
+.jb-form .field textarea,.jb-form .field select{width:100%;min-height:44px;padding:.6rem .8rem;border:1px solid #cbd5e1;border-radius:8px;font:inherit;background:#fff;color:var(--ink)}
+.jb-form .field textarea:focus,.jb-form .field select:focus{outline:2px solid var(--teal-2);outline-offset:1px}
+.jb-form fieldset.field{border:0;padding:0;margin:0 0 14px}
+.jb-form fieldset.field legend{font-weight:600;font-size:.92rem;margin-bottom:5px;padding:0}
+.jb-form .field-choice{display:block;margin:0 0 6px;font-weight:400}
+.jb-form .field-check label{font-weight:400}
+.jb-form .field input[type="checkbox"],.jb-form .field input[type="radio"]{width:auto;min-height:0;margin-right:.4rem}
+.field-help{display:block;color:var(--muted);font-size:.85rem;margin-top:4px}
+.jb-form-submit{border:0;cursor:pointer;font:inherit;min-height:44px}
+.jb-form .cf-turnstile{margin:0 0 14px}
+body.theme-gelap .jb-form{background:#1e293b}
+body.theme-gelap .jb-form .field textarea,body.theme-gelap .jb-form .field select{background:#0f172a;color:var(--ink);border-color:var(--line)}

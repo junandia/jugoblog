@@ -133,6 +133,19 @@ content can be migrated from WordPress with the built-in importer.
   `jb-*` markup passes the allowlist sanitizer; scripts/event
   handlers inside blocks are still stripped, and older articles
   without blocks are unchanged.
+- **Contact form + lightweight form builder** — a built-in
+  contact form at `/kontak/` (English `/en/contact/`, linked in
+  header/footer) and admin-built forms at `/form/{slug}/`
+  (**Formulir / Kontak** menu, admin only): text/email/phone/
+  URL/number/date/textarea/select/radio/consent-checkbox fields
+  with per-type server validation, submissions stored as an
+  admin inbox copy (mark read, delete, automatic retention,
+  180 days by default) and forwarded to the admin email via the
+  existing SMTP with the sender as Reply-To (email status is
+  recorded honestly when SMTP is not configured), a thank-you
+  page, honeypot + IP-hash rate-limit anti-spam, and optional
+  Cloudflare Turnstile captcha that only activates with the
+  admin's own keys.
 - **Per-article SEO + an editor SEO checker** — meta title, meta
   description, focus keyword, OG image, and canonical URL, rendered in
   the `<head>`. The SEO Checker panel in the editor gives a live

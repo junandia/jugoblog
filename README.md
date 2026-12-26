@@ -97,6 +97,18 @@ bisa dimigrasi dari WordPress lewat importer bawaan.
   (berita/minimal/gelap/majalah) di editor. Markup `jb-*` lolos
   sanitizer allowlist; script/event handler di dalam blok tetap
   dibuang, artikel lama tanpa blok tidak berubah.
+- **Form kontak + form builder ringan** — form kontak bawaan di
+  `/kontak/` (Inggris `/en/contact/`, tautan di header/footer)
+  dan form buatan admin di `/form/{slug}/` (menu **Formulir /
+  Kontak**, khusus admin): field teks/email/telepon/URL/angka/
+  tanggal/textarea/select/radio/checkbox persetujuan dengan
+  validasi server per tipe, kiriman tersimpan sebagai salinan
+  inbox admin (tandai dibaca, hapus, retensi otomatis default
+  180 hari) dan diteruskan ke email admin via SMTP existing
+  dengan Reply-To pengirim (status email dicatat jujur bila
+  SMTP belum diatur), halaman terima kasih, anti-spam honeypot
+  + rate-limit hash IP, captcha Cloudflare Turnstile opsional
+  yang hanya aktif dengan kunci milik admin sendiri.
 - **SEO per artikel + SEO checker editor** — meta title, meta
   description, frasa kunci, OG image, canonical; ter-render di
   `<head>`. Panel SEO Checker di editor memberi skor 0-100 live

@@ -1,0 +1,41 @@
+{{define "content"}}
+<section class="jb-form-page">
+{{if .Sent}}
+<h1>{{.ThanksTitle}}</h1>
+{{if .Form.SuccessMessage}}<p class="flash" role="status">{{.Form.SuccessMessage}}</p>{{end}}
+<p><a href="{{.LangPrefix}}/">{{.Labels.BackHome}}</a></p>
+{{else}}
+<h1>{{if and (eq .Lang "en") .Form.IsSystem}}Contact Us{{else}}{{.Form.Title}}{{end}}</h1>
+{{if .Form.Description}}<p>{{.Form.Description}}</p>{{end}}
+{{if .Errors}}<div class="error" role="alert"><p>{{if eq .Lang "en"}}Please fix the following:{{else}}Perbaiki dulu yang berikut ini:{{end}}</p>
+<ul>{{range .Errors}}<li>{{.}}</li>{{end}}</ul></div>{{end}}
+<form class="jb-form" method="post" action="{{.Action}}">
+<input type="hidden" name="csrf" value="{{.CSRF}}">
+<p class="hp" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></p>
+{{range .Form.Fields}}
+{{$f := .}}
+{{if eq .FieldType "checkbox"}}
+<p class="field field-check"><label><input type="checkbox" name="field_{{.Name}}" value="1"{{if eq .Value "Ya"}} checked{{end}}{{if .Required}} required{{end}}> {{.Label}}{{if .Required}} <span aria-hidden="true">*</span>{{end}}</label>
+{{if .HelpText}}<small class="field-help">{{.HelpText}}</small>{{end}}</p>
+{{else if eq .FieldType "radio"}}
+<fieldset class="field"><legend>{{.Label}}{{if .Required}} <span aria-hidden="true">*</span>{{end}}</legend>
+{{range .OptionList}}<label class="field-choice"><input type="radio" name="field_{{$f.Name}}" value="{{.}}"{{if eq $f.Value .}} checked{{end}}{{if $f.Required}} required{{end}}> {{.}}</label>
+{{end}}{{if .HelpText}}<small class="field-help">{{.HelpText}}</small>{{end}}</fieldset>
+{{else}}
+<p class="field"><label for="field-{{.Name}}">{{.Label}}{{if .Required}} <span aria-hidden="true">*</span>{{end}}</label>
+{{if eq .FieldType "textarea"}}<textarea id="field-{{.Name}}" name="field_{{.Name}}" rows="6"{{if .Placeholder}} placeholder="{{.Placeholder}}"{{end}}{{if .Required}} required{{end}} maxlength="5000">{{.Value}}</textarea>
+{{else if eq .FieldType "select"}}<select id="field-{{.Name}}" name="field_{{.Name}}"{{if .Required}} required{{end}}>
+<option value="">{{if eq $.Lang "en"}}— choose —{{else}}— pilih —{{end}}</option>
+{{range .OptionList}}<option value="{{.}}"{{if eq $f.Value .}} selected{{end}}>{{.}}</option>
+{{end}}</select>
+{{else}}<input id="field-{{.Name}}" name="field_{{.Name}}" type="{{.FieldType}}" value="{{.Value}}"{{if .Placeholder}} placeholder="{{.Placeholder}}"{{end}}{{if .Required}} required{{end}} maxlength="500"{{if eq .FieldType "email"}} autocomplete="email"{{else if eq .Name "nama"}} autocomplete="name"{{else if eq .Name "name"}} autocomplete="name"{{else if eq .FieldType "tel"}} autocomplete="tel"{{end}}>
+{{end}}{{if .HelpText}}<small class="field-help">{{.HelpText}}</small>{{end}}</p>
+{{end}}
+{{end}}
+{{if .CaptchaKey}}<div class="cf-turnstile" data-sitekey="{{.CaptchaKey}}"></div>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>{{end}}
+<button class="btn-primary jb-form-submit" type="submit">{{.SubmitLabel}}</button>
+</form>
+{{end}}
+</section>
+{{end}}

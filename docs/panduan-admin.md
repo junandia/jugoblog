@@ -414,3 +414,11 @@ Menu **Import / Export** mengunduh JSON portabel (artikel, halaman, kategori, ta
 ## Produk digital dan donasi
 
 Menu **Produk / Donasi**: tambah produk dengan tautan beli milikmu sendiri (mis. Lynk.id), katalog tampil di `/produk`, klik tombol beli tercatat sebelum redirect. Halaman `/donasi` memakai tautan donasi resmi dan/atau gambar QRIS yang kamu atur. JuGoBlog tidak membuat akun Lynk/produk/QRIS atas namamu.
+
+## Form kontak dan form builder
+
+Menu **Formulir / Kontak** (khusus admin, karena kiriman berisi data pribadi pengirim). Form kontak bawaan tampil di `/kontak/` (Inggris `/en/contact/`, tautan Kontak/Contact ada di header dan footer) dengan field nama, email, subjek, pesan; judul, deskripsi, field, dan pesan terima kasihnya bisa diubah, formnya bisa dinonaktifkan tetapi tidak bisa dihapus. Form buatan sendiri tampil di `/form/{slug}/`: buat form, lalu atur field-nya di halaman edit (tipe teks, email, telepon, URL, angka, tanggal, textarea, pilihan select/radio dengan opsi satu per baris, dan checkbox persetujuan; wajib/tidak, placeholder, teks bantuan, urutan). Semua nilai divalidasi ulang di server sesuai tipe field.
+
+Setiap kiriman tersimpan sebagai salinan di **Kiriman Formulir** (saring per form/status, tandai dibaca, hapus per kiriman, balas via email) dan diteruskan ke email admin lewat SMTP yang sama dengan newsletter, dengan Reply-To email pengirim. Email tujuan per form bisa diatur sendiri; kosong berarti memakai email tujuan umum di pengaturan formulir, lalu email from SMTP. Bila SMTP belum diatur, kiriman tetap tersimpan dan status emailnya dicatat jujur di inbox — tidak diklaim terkirim. Setelah terkirim pengunjung melihat halaman terima kasih dengan pesan yang kamu atur.
+
+Anti-spam bawaan selalu aktif: honeypot tersembunyi dan batas 5 kiriman per 10 menit per jaringan (IP hanya disimpan sebagai hash). Captcha Cloudflare Turnstile bersifat opsional: hanya aktif bila kamu mengaktifkannya dan mengisi site key + secret key milikmu sendiri di pengaturan formulir; tanpa itu tidak ada layanan eksternal yang dimuat. Retensi kiriman (default 180 hari) menghapus kiriman lama otomatis berkala dan bisa dijalankan manual dari inbox.

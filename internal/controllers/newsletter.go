@@ -33,6 +33,18 @@ func (a *App) settingOrEnv(ctx context.Context, key, env string) string {
 // sendMailSMTP mengirim email teks lewat SMTP yang diatur admin/env.
 // Tanpa SMTP terkonfigurasi mengembalikan error jujur (tidak pura-pura terkirim).
 func (a *App) sendMailSMTP(ctx context.Context, to, subject, body string) error {
+	return a.sendMailSMTPReplyTo(ctx, to, "", subject, body)
+}
+
+// sendMailSMTPReplyTo sama seperti sendMailSMTP plus header Reply-To
+// (notifikasi form kontak: admin membalas langsung ke pengirim).
+// Semua nilai header dibersihkan dari CR/LF agar kiriman publik
+// tidak bisa menyuntikkan header email tambahan.
+func (a *App) sendMailSMTPReplyTo(ctx context.Context, to, replyTo, subject, body string) error {
+	cleanHeader := func(s string) string {
+		return strings.TrimSpace(strings.NewReplacer("\r", " ", "\n", " ").Replace(s))
+	}
+	to, replyTo, subject = cleanHeader(to), cleanHeader(replyTo), cleanHeader(subject)
 	host := a.settingOrEnv(ctx, "smtp_host", "SMTP_HOST")
 	port := a.settingOrEnv(ctx, "smtp_port", "SMTP_PORT")
 	user := a.settingOrEnv(ctx, "smtp_user", "SMTP_USER")
@@ -44,8 +56,13 @@ func (a *App) sendMailSMTP(ctx context.Context, to, subject, body string) error 
 	if port == "" {
 		port = "587"
 	}
-	msg := "From: " + from + "\r\nTo: " + to + "\r\nSubject: " + subject +
-		"\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=utf-8\r\n\r\n" + body
+	msg := "From: " + from + "\r\nTo: " + to + "\r\nSubject: " + subject + "\r\n"
+	if replyTo != "" {
+		if _, err := mail.ParseAddress(replyTo); err == nil {
+			msg += "Reply-To: " + replyTo + "\r\n"
+		}
+	}
+	msg += "MIME-Version: 1.0\r\nContent-Type: text/plain; charset=utf-8\r\n\r\n" + body
 	var auth smtp.Auth
 	if user != "" {
 		auth = smtp.PlainAuth("", user, pass, host)
@@ -305,6 +322,7 @@ func (a *App) StartFeatureJobs(ctx context.Context) {
 			case <-t.C:
 				if a.Installed() {
 					a.ProcessDueJobs(ctx)
+					a.purgeOldFormSubmissions(ctx)
 					a.ProcessDueWebhooks(ctx)
 					a.maybeScheduledBackup(ctx)
 				}

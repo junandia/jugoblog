@@ -36,7 +36,7 @@
   <div class="container topbar-inner">
     <span class="topbar-date">{{.Today}}</span>
     <nav class="topbar-links" aria-label="{{.Labels.TopLinksAria}}">
-      {{range .Pages}}<a href="{{.URLPath}}">{{.Title}}</a>{{end}}<a href="{{.LangPrefix}}/feed/">RSS</a><a href="/admin/">Admin</a><span class="lang-switch" aria-label="Language / Bahasa"><a href="{{.SwitchID}}"{{if eq .Lang "id"}} aria-current="true" class="lang-active"{{end}}>ID</a> | <a href="{{.SwitchEN}}"{{if eq .Lang "en"}} aria-current="true" class="lang-active"{{end}}>EN</a></span>
+      {{range .Pages}}<a href="{{.URLPath}}">{{.Title}}</a>{{end}}<a href="{{if eq .Lang "en"}}/en/contact/{{else}}/kontak/{{end}}">{{.Labels.Contact}}</a><a href="{{.LangPrefix}}/feed/">RSS</a><a href="/admin/">Admin</a><span class="lang-switch" aria-label="Language / Bahasa"><a href="{{.SwitchID}}"{{if eq .Lang "id"}} aria-current="true" class="lang-active"{{end}}>ID</a> | <a href="{{.SwitchEN}}"{{if eq .Lang "en"}} aria-current="true" class="lang-active"{{end}}>EN</a></span>
     </nav>
   </div>
 </div>
@@ -93,6 +93,7 @@
       <h3>{{.Labels.Pages}}</h3>
       <ul>
         {{range .Pages}}<li><a href="{{.URLPath}}">{{.Title}}</a></li>{{end}}
+        <li><a href="{{if eq .Lang "en"}}/en/contact/{{else}}/kontak/{{end}}">{{.Labels.Contact}}</a></li>
         <li><a href="/membership">Membership</a></li>
         <li><a href="/produk">{{if eq .Lang "en"}}Products{{else}}Produk{{end}}</a></li>
         <li><a href="/donasi">{{if eq .Lang "en"}}Donate{{else}}Donasi{{end}}</a></li>

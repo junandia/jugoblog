@@ -1,0 +1,54 @@
+{{define "content"}}
+<p><a href="/admin/forms">&larr; Semua formulir</a> · <a href="/admin/forms/submissions?form={{.Form.ID}}">Kiriman form ini</a> · Publik: <a href="{{.PublicURL}}" target="_blank" rel="noopener">{{.PublicURL}}</a></p>
+
+<div class="card"><div class="card-header"><h3 class="card-title">Pengaturan Form{{if .Form.IsSystem}} (kontak bawaan){{end}}</h3></div><div class="card-body">
+<form method="post" action="/admin/forms/{{.Form.ID}}"><input type="hidden" name="csrf" value="{{.CSRF}}">
+<div class="form-row">
+<div class="form-group col-md-4"><label>Judul</label><input name="title" required value="{{.Form.Title}}" class="form-control"></div>
+<div class="form-group col-md-3"><label>Slug</label><input name="slug" value="{{.Form.Slug}}" class="form-control"{{if .Form.IsSystem}} readonly{{end}}>{{if .Form.IsSystem}}<small class="form-text text-muted">Slug form bawaan terkunci ke /kontak/.</small>{{end}}</div>
+<div class="form-group col-md-3"><label>Email tujuan (kosong = pengaturan umum)</label><input name="notify_email" type="email" value="{{.Form.NotifyEmail}}" class="form-control"></div>
+<div class="form-group col-md-2"><label><input type="checkbox" name="is_active" value="1"{{if .Form.IsActive}} checked{{end}}> Aktif</label></div>
+</div>
+<div class="form-group"><label>Deskripsi (tampil di atas form)</label><textarea name="description" rows="2" class="form-control">{{.Form.Description}}</textarea></div>
+<div class="form-group"><label>Pesan terima kasih</label><input name="success_message" value="{{.Form.SuccessMessage}}" class="form-control"></div>
+<button class="btn btn-primary">Simpan pengaturan form</button></form>
+</div></div>
+
+<div class="card"><div class="card-header"><h3 class="card-title">Field Form (builder)</h3></div><div class="card-body">
+<p>Urutan tampil mengikuti kolom Urutan (kecil dulu). Tipe pilihan (select/radio) wajib punya opsi, satu per baris. Checkbox adalah persetujuan satu centang; tandai wajib bila pengirim harus menyetujuinya. Semua nilai divalidasi ulang di server.</p>
+{{range .Form.Fields}}
+<form method="post" action="/admin/forms/{{$.Form.ID}}/fields" class="border rounded p-3 mb-3"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="field_id" value="{{.ID}}">
+<div class="form-row">
+<div class="form-group col-md-3"><label>Label</label><input name="label" required value="{{.Label}}" class="form-control"></div>
+<div class="form-group col-md-2"><label>Nama field</label><input name="name" value="{{.Name}}" class="form-control"></div>
+<div class="form-group col-md-2"><label>Tipe</label><select name="field_type" class="form-control">{{$t := .FieldType}}{{range $.FieldTypes}}<option value="{{.}}"{{if eq . $t}} selected{{end}}>{{.}}</option>{{end}}</select></div>
+<div class="form-group col-md-2"><label>Placeholder</label><input name="placeholder" value="{{.Placeholder}}" class="form-control"></div>
+<div class="form-group col-md-1"><label>Urutan</label><input name="sort_order" type="number" value="{{.SortOrder}}" class="form-control"></div>
+<div class="form-group col-md-2"><label><input type="checkbox" name="required" value="1"{{if .Required}} checked{{end}}> Wajib diisi</label></div>
+</div>
+<div class="form-row">
+<div class="form-group col-md-6"><label>Opsi pilihan (select/radio, satu per baris)</label><textarea name="options" rows="3" class="form-control">{{.Options}}</textarea></div>
+<div class="form-group col-md-6"><label>Teks bantuan</label><input name="help_text" value="{{.HelpText}}" class="form-control"></div>
+</div>
+<button class="btn btn-sm btn-primary">Simpan field</button>
+<button class="btn btn-sm btn-danger" formaction="/admin/forms/{{$.Form.ID}}/fields/{{.ID}}/delete" formmethod="post" data-confirm="Hapus field ini? Kiriman lama tetap tersimpan apa adanya.">Hapus field</button>
+</form>
+{{else}}<p>Belum ada field. Tambahkan field pertama di bawah ini.</p>{{end}}
+
+<h4 class="mt-4">Tambah Field</h4>
+<form method="post" action="/admin/forms/{{.Form.ID}}/fields" class="border rounded p-3"><input type="hidden" name="csrf" value="{{.CSRF}}">
+<div class="form-row">
+<div class="form-group col-md-3"><label>Label</label><input name="label" required class="form-control" placeholder="mis. Nomor WhatsApp"></div>
+<div class="form-group col-md-2"><label>Nama field (kosong = dari label)</label><input name="name" class="form-control" placeholder="nomor_whatsapp"></div>
+<div class="form-group col-md-2"><label>Tipe</label><select name="field_type" class="form-control">{{range .FieldTypes}}<option value="{{.}}">{{.}}</option>{{end}}</select></div>
+<div class="form-group col-md-2"><label>Placeholder</label><input name="placeholder" class="form-control"></div>
+<div class="form-group col-md-1"><label>Urutan</label><input name="sort_order" type="number" value="10" class="form-control"></div>
+<div class="form-group col-md-2"><label><input type="checkbox" name="required" value="1"> Wajib diisi</label></div>
+</div>
+<div class="form-row">
+<div class="form-group col-md-6"><label>Opsi pilihan (select/radio, satu per baris)</label><textarea name="options" rows="3" class="form-control"></textarea></div>
+<div class="form-group col-md-6"><label>Teks bantuan</label><input name="help_text" class="form-control"></div>
+</div>
+<button class="btn btn-primary">Tambah field</button></form>
+</div></div>
+{{end}}

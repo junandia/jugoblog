@@ -1,0 +1,45 @@
+{{define "content"}}
+<div class="card"><div class="card-header"><h3 class="card-title">Formulir</h3></div><div class="card-body">
+<p>Form kontak bawaan tampil di <a href="/kontak/" target="_blank" rel="noopener">/kontak/</a> (Inggris: <a href="/en/contact/" target="_blank" rel="noopener">/en/contact/</a>). Form buatan sendiri tampil di <code>/form/{slug}/</code> dan bisa ditautkan dari menu/halaman mana pun. Setiap kiriman tersimpan sebagai salinan di <a href="/admin/forms/submissions">Kiriman Formulir</a> dan diteruskan ke email admin lewat SMTP (pengaturan SMTP di menu Newsletter).</p>
+{{if not .HasSMTP}}<div class="alert alert-warning">SMTP belum diatur: kiriman tetap tersimpan di admin, tetapi email notifikasi belum bisa terkirim sampai SMTP diisi di menu Newsletter atau env SMTP_HOST/SMTP_FROM.</div>{{end}}
+<div class="table-responsive"><table class="table table-sm"><thead><tr><th>Judul</th><th>Slug / URL</th><th>Field</th><th>Kiriman baru</th><th>Total kiriman</th><th>Status</th><th></th></tr></thead><tbody>
+{{range .Forms}}<tr>
+<td>{{.Title}}{{if .IsSystem}} <span class="badge badge-info">bawaan</span>{{end}}</td>
+<td>{{if .IsSystem}}<a href="/kontak/" target="_blank" rel="noopener">/kontak/</a>{{else}}<a href="/form/{{.Slug}}/" target="_blank" rel="noopener">/form/{{.Slug}}/</a>{{end}}</td>
+<td>{{.FieldCount}}</td>
+<td>{{if .SubmissionNew}}<a href="/admin/forms/submissions?form={{.ID}}&amp;status=new"><strong>{{.SubmissionNew}}</strong></a>{{else}}0{{end}}</td>
+<td>{{.SubmissionAll}}</td>
+<td>{{if .IsActive}}<span class="badge badge-success">aktif</span>{{else}}<span class="badge badge-secondary">nonaktif</span>{{end}}</td>
+<td class="text-nowrap"><a class="btn btn-sm btn-primary" href="/admin/forms/{{.ID}}/edit">Edit &amp; field</a>
+<a class="btn btn-sm btn-secondary" href="/admin/forms/submissions?form={{.ID}}">Kiriman</a>
+{{if not .IsSystem}}<form method="post" action="/admin/forms/{{.ID}}/delete" class="d-inline"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="btn btn-sm btn-danger" data-confirm="Hapus form ini beserta semua field dan kirimannya?">Hapus</button></form>{{end}}</td>
+</tr>{{else}}<tr><td colspan="7">Belum ada form.</td></tr>{{end}}
+</tbody></table></div>
+</div></div>
+
+<div class="card"><div class="card-header"><h3 class="card-title">Buat Form Baru</h3></div><div class="card-body">
+<form method="post" action="/admin/forms"><input type="hidden" name="csrf" value="{{.CSRF}}">
+<div class="form-row">
+<div class="form-group col-md-4"><label>Judul</label><input name="title" required class="form-control" placeholder="mis. Pendaftaran Kelas"></div>
+<div class="form-group col-md-3"><label>Slug (kosong = dari judul)</label><input name="slug" class="form-control" placeholder="pendaftaran-kelas"></div>
+<div class="form-group col-md-3"><label>Email tujuan (kosong = pengaturan umum)</label><input name="notify_email" type="email" class="form-control" placeholder="admin@example.com"></div>
+<div class="form-group col-md-2"><label><input type="checkbox" name="is_active" value="1" checked> Aktif</label></div>
+</div>
+<div class="form-group"><label>Deskripsi (tampil di atas form)</label><textarea name="description" rows="2" class="form-control"></textarea></div>
+<div class="form-group"><label>Pesan terima kasih (halaman setelah terkirim)</label><input name="success_message" class="form-control" placeholder="Terima kasih, kirimanmu sudah kami terima."></div>
+<button class="btn btn-primary">Buat form, lalu atur field-nya</button></form>
+</div></div>
+
+<div class="card"><div class="card-header"><h3 class="card-title">Pengaturan Umum &amp; Anti-Spam</h3></div><div class="card-body">
+<p>Anti-spam bawaan selalu aktif: honeypot tersembunyi + batas 5 kiriman per 10 menit per jaringan. Captcha Cloudflare Turnstile bersifat opsional dan hanya aktif bila kamu mengaktifkan serta mengisi site key + secret key milikmu sendiri (gratis dari dashboard Cloudflare); tanpa itu tidak ada layanan eksternal yang dimuat di halaman form.</p>
+<form method="post" action="/admin/forms/settings"><input type="hidden" name="csrf" value="{{.CSRF}}">
+<div class="form-row">
+<div class="form-group col-md-4"><label>Email tujuan notifikasi umum</label><input name="notify_email" type="email" value="{{.NotifyEmail}}" class="form-control" placeholder="kosong = email from SMTP"></div>
+<div class="form-group col-md-2"><label>Retensi kiriman (hari)</label><input name="retention_days" type="number" min="1" max="3650" value="{{.RetentionDays}}" class="form-control"><small class="form-text text-muted">Kiriman lebih tua dihapus otomatis berkala.</small></div>
+<div class="form-group col-md-3"><label>Turnstile site key</label><input name="turnstile_site_key" value="{{.CaptchaKey}}" class="form-control" placeholder="0x4AAAAAAA..."></div>
+<div class="form-group col-md-3"><label>Turnstile secret key</label><input name="turnstile_secret_key" type="password" class="form-control" placeholder="{{if .HasCaptchaKey}}sudah tersimpan; kosong = tidak diubah{{else}}belum diisi{{end}}"></div>
+<div class="form-group col-md-12"><label><input type="checkbox" name="captcha_enabled" value="1"{{if .CaptchaOn}} checked{{end}}> Aktifkan captcha Turnstile di semua form publik (butuh kedua kunci di atas)</label></div>
+</div>
+<button class="btn btn-primary">Simpan pengaturan</button></form>
+</div></div>
+{{end}}
