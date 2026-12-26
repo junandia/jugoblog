@@ -1,0 +1,109 @@
+{{define "content"}}
+<div class="row">
+  <div class="col-md-3"><div class="small-box bg-info"><div class="inner"><h3>{{.Report.Summary.TotalArticles}}</h3><p>Artikel terbit diaudit</p></div></div></div>
+  <div class="col-md-3"><div class="small-box bg-primary"><div class="inner"><h3>{{.Report.Summary.AverageScore}}</h3><p>Skor kualitas rata-rata (0-100)</p></div></div></div>
+  <div class="col-md-3"><div class="small-box bg-warning"><div class="inner"><h3>{{.Report.Summary.WithIssues}}</h3><p>Artikel bermasalah</p></div></div></div>
+  <div class="col-md-3"><div class="small-box bg-success"><div class="inner"><h3>{{.Report.Summary.Healthy}}</h3><p>Artikel sehat (tanpa masalah)</p></div></div></div>
+</div>
+
+<div class="card">
+  <div class="card-header"><h3 class="card-title">Ringkasan per Bahasa &amp; Jenis Masalah</h3></div>
+  <div class="card-body">
+    <p class="text-muted">Internal link, duplikat, kemiripan, dan artikel yatim dihitung <strong>per bahasa</strong>: tautan dari artikel Indonesia ke artikel Inggris (atau sebaliknya) tidak dihitung. Skor hanya saran perbaikan, tidak memblokir terbit.</p>
+    <div class="table-responsive mb-3">
+      <table class="table table-sm">
+        <thead><tr><th>Bahasa</th><th>Artikel</th><th>Skor rata-rata</th><th>Bermasalah</th><th>Sehat</th></tr></thead>
+        <tbody>
+        {{range .Report.Summary.ByLanguage}}<tr>
+          <td>{{if eq .Language "en"}}Inggris (EN){{else}}Indonesia (ID){{end}}</td>
+          <td>{{.Articles}}</td><td>{{.AverageScore}}</td><td>{{.WithIssues}}</td><td>{{.Healthy}}</td>
+        </tr>{{else}}<tr><td colspan="5">Belum ada artikel terbit.</td></tr>{{end}}
+        </tbody>
+      </table>
+    </div>
+    <div class="table-responsive">
+      <table class="table table-sm">
+        <thead><tr><th>Jenis masalah</th><th>Artikel terdampak</th><th></th></tr></thead>
+        <tbody>
+        {{range .Report.Summary.ByIssue}}<tr>
+          <td>{{.Label}}</td><td>{{.Count}}</td>
+          <td>{{if .Count}}<a href="/admin/content-audit?issue={{.Type}}{{if ne $.Lang "all"}}&amp;lang={{$.Lang}}{{end}}">Lihat daftar</a>{{end}}</td>
+        </tr>{{end}}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header"><h3 class="card-title">Daftar Artikel ({{len .Results}} tampil)</h3></div>
+  <div class="card-body">
+    <form method="get" action="/admin/content-audit" class="form-row mb-3">
+      <div class="form-group col-md-2">
+        <label for="audit-lang">Bahasa</label>
+        <select id="audit-lang" name="lang" class="form-control">
+          <option value="all"{{if eq .Lang "all"}} selected{{end}}>Semua</option>
+          <option value="id"{{if eq .Lang "id"}} selected{{end}}>Indonesia</option>
+          <option value="en"{{if eq .Lang "en"}} selected{{end}}>Inggris</option>
+        </select>
+      </div>
+      <div class="form-group col-md-3">
+        <label for="audit-issue">Jenis masalah</label>
+        <select id="audit-issue" name="issue" class="form-control">
+          <option value="">Semua masalah</option>
+          {{range .Report.Summary.ByIssue}}<option value="{{.Type}}"{{if eq $.Issue .Type}} selected{{end}}>{{.Label}} ({{.Count}})</option>{{end}}
+        </select>
+      </div>
+      <div class="form-group col-md-3">
+        <label for="audit-q">Cari judul/slug</label>
+        <input id="audit-q" name="q" class="form-control" value="{{.Query}}" placeholder="mis. cara reset">
+      </div>
+      <div class="form-group col-md-2">
+        <label for="audit-sort">Sortir</label>
+        <select id="audit-sort" name="sort" class="form-control">
+          <option value="score_asc"{{if eq .Sort "score_asc"}} selected{{end}}>Skor terburuk dulu</option>
+          <option value="score_desc"{{if eq .Sort "score_desc"}} selected{{end}}>Skor terbaik dulu</option>
+          <option value="issues_desc"{{if eq .Sort "issues_desc"}} selected{{end}}>Masalah terbanyak</option>
+          <option value="words_asc"{{if eq .Sort "words_asc"}} selected{{end}}>Kata tersedikit</option>
+          <option value="title"{{if eq .Sort "title"}} selected{{end}}>Judul A-Z</option>
+        </select>
+      </div>
+      <div class="form-group col-md-2 d-flex align-items-end">
+        <button type="submit" class="btn btn-primary mr-2">Filter</button>
+        <a href="/admin/content-audit" class="btn btn-outline-secondary">Reset</a>
+      </div>
+    </form>
+    <p>
+      <a class="btn btn-sm btn-outline-success" href="/admin/content-audit/export?format=csv{{if .ExportQuery}}&amp;{{.ExportQuery}}{{end}}"><i class="fas fa-file-csv mr-1"></i>Ekspor CSV</a>
+      <a class="btn btn-sm btn-outline-info" href="/admin/content-audit/export?format=json{{if .ExportQuery}}&amp;{{.ExportQuery}}{{end}}"><i class="fas fa-file-code mr-1"></i>Ekspor JSON</a>
+      <span class="text-muted ml-2">Ekspor mengikuti filter yang sedang aktif.</span>
+    </p>
+    <div class="table-responsive">
+      <table class="table table-sm table-striped">
+        <thead><tr>
+          <th>Skor</th><th>Artikel</th><th>Kata</th><th>Link masuk/keluar</th><th>Masalah</th><th>Aksi</th>
+        </tr></thead>
+        <tbody>
+        {{range .Results}}<tr>
+          <td>{{if ge .Score 80}}<span class="badge badge-success">{{.Score}}</span>{{else if ge .Score 50}}<span class="badge badge-warning">{{.Score}}</span>{{else}}<span class="badge badge-danger">{{.Score}}</span>{{end}}</td>
+          <td>
+            <strong>{{.Article.Title}}</strong><br>
+            <small class="text-muted">{{.Article.URLPath}} · {{if eq .Article.Language "en"}}EN{{else}}ID{{end}}{{if .Article.AuthorName}} · {{.Article.AuthorName}}{{end}}{{if .Article.CategoryName}} · {{.Article.CategoryName}}{{end}}</small>
+          </td>
+          <td>{{.WordCount}}</td>
+          <td>{{.InboundLinks}} / {{.OutboundLinks}}</td>
+          <td>
+            {{range .Issues}}<div class="mb-1">{{if eq .Severity "fail"}}<span class="badge badge-danger">{{.Label}}</span>{{else}}<span class="badge badge-warning">{{.Label}}</span>{{end}} <small>{{.Detail}}</small></div>
+            {{else}}<span class="text-success"><i class="fas fa-check-circle mr-1"></i>Sehat</span>{{end}}
+          </td>
+          <td class="text-nowrap">
+            <a class="btn btn-xs btn-primary" href="/admin/posts/{{.Article.ID}}/edit">Edit</a>
+            <a class="btn btn-xs btn-outline-secondary" href="{{.Article.URLPath}}" target="_blank" rel="noopener">Lihat</a>
+          </td>
+        </tr>{{else}}<tr><td colspan="6">Tidak ada artikel yang cocok dengan filter.</td></tr>{{end}}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{{end}}

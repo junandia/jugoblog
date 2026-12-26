@@ -282,6 +282,18 @@ func (s *Store) NewsSitemapEntries(ctx context.Context, since time.Time) ([]Post
 		" ORDER BY p.published_at DESC, p.id DESC LIMIT 1000", since, now, now)
 }
 
+// PublishedPostsForAudit semua artikel (type post) yang tampil
+// publik, kedua bahasa, tanpa LIMIT — bahan audit kualitas konten
+// se-situs (kartu #57). Halaman (type page) tidak diaudit.
+func (s *Store) PublishedPostsForAudit(ctx context.Context) ([]Post, error) {
+	if s.DB == nil {
+		return append(PublishedPostsLang("id"), PublishedPostsLang("en")...), nil
+	}
+	now := s.now()
+	return s.queryPosts(ctx, "p.type='post' AND "+visibleWhere+
+		" ORDER BY p.language ASC, p.published_at DESC, p.id DESC", now, now)
+}
+
 // --- Admin / tulis (butuh DB) ---
 
 func (s *Store) requireDB() error {

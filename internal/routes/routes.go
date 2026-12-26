@@ -131,6 +131,10 @@ func New(app *controllers.App) http.Handler {
 	mux.HandleFunc("POST /admin/comments/settings", contentManager(app.AdminCommentSettings))
 	mux.HandleFunc("POST /admin/comments/{id}/action", contentManager(app.AdminCommentAction))
 	mux.HandleFunc("GET /admin/analytics", contentManager(app.AdminAnalytics))
+	// Audit konten se-situs: admin/editor (data semua penulis),
+	// author 403 — pola sama dengan Komentar/Analytics.
+	mux.HandleFunc("GET /admin/content-audit", contentManager(app.AdminContentAudit))
+	mux.HandleFunc("GET /admin/content-audit/export", contentManager(app.AdminContentAuditExport))
 	mux.HandleFunc("POST /admin/analytics/ab", contentManager(app.AdminCreateABTest))
 	mux.HandleFunc("POST /admin/analytics/ab/{id}/finish", contentManager(app.AdminFinishABTest))
 	mux.HandleFunc("GET /admin/newsletter", adminOnly(app.AdminNewsletter))

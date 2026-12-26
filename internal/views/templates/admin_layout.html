@@ -53,6 +53,7 @@
           <li class="nav-item"><a href="/admin/posts/new" class="nav-link"><i class="nav-icon fas fa-pen"></i><p>Artikel Baru</p></a></li>
           <li class="nav-item"><a href="/admin/comments" class="nav-link{{if eq .Active "comments"}} active{{end}}"><i class="nav-icon fas fa-comments"></i><p>Komentar</p></a></li>
           <li class="nav-item"><a href="/admin/analytics" class="nav-link{{if eq .Active "analytics"}} active{{end}}"><i class="nav-icon fas fa-chart-line"></i><p>Analytics / A-B</p></a></li>
+          {{if and .User (or (eq .User.Role "admin") (eq .User.Role "editor"))}}<li class="nav-item"><a href="/admin/content-audit" class="nav-link{{if eq .Active "content-audit"}} active{{end}}"><i class="nav-icon fas fa-clipboard-check"></i><p>Audit Konten</p></a></li>{{end}}
           <li class="nav-item"><a href="/admin/newsletter" class="nav-link{{if eq .Active "newsletter"}} active{{end}}"><i class="nav-icon fas fa-envelope"></i><p>Newsletter / Share</p></a></li>
           <li class="nav-item"><a href="/admin/sites" class="nav-link{{if eq .Active "sites"}} active{{end}}"><i class="nav-icon fas fa-palette"></i><p>Tema / Multi-site</p></a></li>
           <li class="nav-item"><a href="/admin/customize" class="nav-link{{if eq .Active "customize"}} active{{end}}"><i class="nav-icon fas fa-code"></i><p>Editor CSS &amp; HTML</p></a></li>

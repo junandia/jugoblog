@@ -128,6 +128,14 @@ content can be migrated from WordPress with the built-in importer.
   (category/tag/full-text, published articles only) with insert/copy
   buttons. The score is recomputed server-side through the admin
   endpoint `POST /admin/seo-check` (login + CSRF required).
+- **Site-wide content quality & internal link audit** — the
+  **Content Audit** admin menu (`/admin/content-audit`, admin/editor)
+  scans all published articles: thin content, missing featured
+  image/meta description/FAQ/internal links, empty image alt,
+  duplicate titles/meta, orphan articles, similar titles/content;
+  a 0-100 score per article plus a site-wide summary per language
+  and issue type (internal links counted per language),
+  filter/sort, edit links, CSV/JSON export.
 - **Sitemap, robots, ads, RSS** — `/sitemap.xml` from published
   articles, `/sitemap-news.xml` in Google News format (articles from
   the last 2 days, bilingual), `/robots.txt` announcing all three in
