@@ -392,7 +392,11 @@
       else add("headings", "Heading H2/H3 rapi", "fail", "Belum ada H2; tambahkan subjudul H2/H3 agar isi mudah dipindai.", 0, 8);
       if (faq) add("faq", "Bagian FAQ", "pass", "Ada heading FAQ/pertanyaan umum.", 4, 4);
       else add("faq", "Bagian FAQ", "warn", 'Bila cocok, tambah bagian FAQ (heading "FAQ" + tanya-jawab singkat).', 0, 4);
-      var imgs = inp.content.match(/<img\b[^>]*>/gi) || [];
+      // Thumbnail YouTube lite dekoratif (alt kosong disengaja di
+      // tombol ber-aria-label) tidak dihitung, sama dengan server.
+      var imgs = (inp.content.match(/<img\b[^>]*>/gi) || []).filter(function (img) {
+        return img.indexOf("jb-yt-thumb") < 0;
+      });
       var noAlt = 0;
       imgs.forEach(function (img) {
         var am = img.match(/\balt\s*=\s*(?:"([^"]*)"|'([^']*)')/i);

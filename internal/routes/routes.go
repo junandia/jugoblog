@@ -136,6 +136,13 @@ func New(app *controllers.App) http.Handler {
 	mux.HandleFunc("GET /admin/posts/{id}/revisions/{revID}", admin(app.ViewRevision))
 	mux.HandleFunc("POST /admin/posts/{id}/revisions/{revID}/restore", admin(app.RestoreRevision))
 	mux.HandleFunc("POST /admin/seo-check", admin(app.SEOCheck))
+	// Workflow editorial (kartu #61): kalender semua role (author
+	// hanya artikel sendiri di handler), aksi workflow/komentar
+	// internal/reviewer per artikel dengan CSRF + cek akses handler.
+	mux.HandleFunc("GET /admin/calendar", admin(app.EditorialCalendar))
+	mux.HandleFunc("POST /admin/posts/{id}/workflow", admin(app.PostWorkflowAction))
+	mux.HandleFunc("POST /admin/posts/{id}/reviewer", admin(app.AssignReviewer))
+	mux.HandleFunc("POST /admin/posts/{id}/editorial-comments", admin(app.AddEditorialComment))
 	mux.HandleFunc("GET /admin/comments", contentManager(app.AdminComments))
 	mux.HandleFunc("POST /admin/comments/settings", contentManager(app.AdminCommentSettings))
 	mux.HandleFunc("POST /admin/comments/{id}/action", contentManager(app.AdminCommentAction))

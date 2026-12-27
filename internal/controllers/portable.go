@@ -176,6 +176,7 @@ func (a *App) AdminImport(w http.ResponseWriter, r *http.Request) {
 		existing, err := a.Store.PostBySlugLang(r.Context(), slug, lang)
 		if err == nil && existing.ID > 0 {
 			post.ID = existing.ID
+			post.ReviewerID = existing.ReviewerID // penugasan review tidak ikut ekspor/impor
 			if post.AuthorID == 0 {
 				post.AuthorID = existing.AuthorID
 			}

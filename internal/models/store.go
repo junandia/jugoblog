@@ -46,6 +46,7 @@ func (s *Store) now() time.Time {
 }
 
 const postColumns = `p.id, p.author_id, u.display_name, u.slug,
+	COALESCE(p.reviewer_id,0), COALESCE(ru.display_name,''),
 	COALESCE(p.category_id,0), COALESCE(c.slug,''), COALESCE(c.name,''),
 	p.type, COALESCE(p.language,'id'), COALESCE(p.translation_group_id,0), p.title, p.slug, COALESCE(p.excerpt,''), p.content, p.status,
 	p.published_at, COALESCE(p.featured_image_id,0),
@@ -62,6 +63,7 @@ const postColumns = `p.id, p.author_id, u.display_name, u.slug,
 
 const postJoins = `FROM posts p
 	JOIN users u ON u.id = p.author_id
+	LEFT JOIN users ru ON ru.id = p.reviewer_id
 	LEFT JOIN categories c ON c.id = p.category_id
 	LEFT JOIN media fm ON fm.id = p.featured_image_id
 	LEFT JOIN media om ON om.id = p.og_image_id`
@@ -78,6 +80,7 @@ func scanPost(rows interface{ Scan(...any) error }, extra ...any) (Post, error) 
 	var published sql.NullTime
 	var variantsRaw string
 	dests := []any{&p.ID, &p.AuthorID, &p.AuthorName, &p.AuthorSlug,
+		&p.ReviewerID, &p.ReviewerName,
 		&p.CategoryID, &p.CategorySlug, &p.CategoryName,
 		&p.Type, &p.Language, &p.TranslationGroupID, &p.Title, &p.Slug, &p.Excerpt, &p.ContentHTML, &p.Status,
 		&published, &p.FeaturedImageID, &p.FeaturedImageURL,
@@ -435,7 +438,10 @@ func (s *Store) SavePost(ctx context.Context, p Post) (int64, error) {
 	} else if p.Status == "published" {
 		published = s.now()
 	}
-	var catID, featID, ogID any
+	var catID, featID, ogID, reviewerID any
+	if p.ReviewerID > 0 {
+		reviewerID = p.ReviewerID
+	}
 	if p.CategoryID > 0 {
 		catID = p.CategoryID
 	}
@@ -456,11 +462,11 @@ func (s *Store) SavePost(ctx context.Context, p Post) (int64, error) {
 			groupID = p.TranslationGroupID
 		}
 		res, err := tx.ExecContext(ctx, `INSERT INTO posts
-			(author_id, category_id, type, language, translation_group_id, title, slug, excerpt, content, status,
+			(author_id, reviewer_id, category_id, type, language, translation_group_id, title, slug, excerpt, content, status,
 			 published_at, featured_image_id, meta_title, meta_description,
 			 focus_keyword, canonical_url, og_image_id)
-			VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-			p.AuthorID, catID, p.Type, p.Language, groupID, p.Title, p.Slug, p.Excerpt, p.ContentHTML,
+			VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+			p.AuthorID, reviewerID, catID, p.Type, p.Language, groupID, p.Title, p.Slug, p.Excerpt, p.ContentHTML,
 			p.Status, published, featID, p.MetaTitle, p.MetaDescription,
 			p.FocusKeyword, p.CanonicalURL, ogID)
 		if err != nil {
@@ -480,11 +486,11 @@ func (s *Store) SavePost(ctx context.Context, p Post) (int64, error) {
 		if p.TranslationGroupID > 0 {
 			groupID = p.TranslationGroupID
 		}
-		_, err := tx.ExecContext(ctx, `UPDATE posts SET author_id=?, category_id=?,
+		_, err := tx.ExecContext(ctx, `UPDATE posts SET author_id=?, reviewer_id=?, category_id=?,
 			type=?, language=?, translation_group_id=?, title=?, slug=?, excerpt=?, content=?, status=?, published_at=?,
 			featured_image_id=?, meta_title=?, meta_description=?, focus_keyword=?,
 			canonical_url=?, og_image_id=? WHERE id=?`,
-			p.AuthorID, catID, p.Type, p.Language, groupID, p.Title, p.Slug, p.Excerpt, p.ContentHTML,
+			p.AuthorID, reviewerID, catID, p.Type, p.Language, groupID, p.Title, p.Slug, p.Excerpt, p.ContentHTML,
 			p.Status, published, featID, p.MetaTitle, p.MetaDescription,
 			p.FocusKeyword, p.CanonicalURL, ogID, p.ID)
 		if err != nil {

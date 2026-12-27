@@ -49,6 +49,8 @@ func TestMCPHTTPIntegration(t *testing.T) {
 		id, _ := res.LastInsertId()
 		return id
 	}
+	exec(`DELETE FROM posts WHERE slug LIKE 'artikel-mcp-uji%' OR slug IN ('draft-author-mcp','pending-author-mcp')`)
+	exec(`DELETE FROM media WHERE file_name LIKE 'mcp-%'`)
 	exec(`DELETE FROM users WHERE username LIKE 'mcp%'`)
 	hash, _ := bcrypt.GenerateFromPassword([]byte("password-uji-123"), bcrypt.MinCost)
 	adminID := exec(`INSERT INTO users (username,email,password_hash,display_name,slug,role,is_active) VALUES ('mcpadmin','mcpadmin@test.local',?,'MCP Admin','mcpadmin','admin',1)`, string(hash))
@@ -120,11 +122,19 @@ func TestMCPHTTPIntegration(t *testing.T) {
 	if result := tool(readonlyToken, "posts_create", map[string]any{"title": "X", "content": "<p>x</p>"}); result["isError"] != true {
 		t.Fatal("token read-only bisa posts_create")
 	}
-	// Draft via MCP (XSS harus tersanitasi), lalu publish.
+	// Draft via MCP (XSS harus tersanitasi), lalu publish. Sejak
+	// gerbang pra-terbit #61 artikelnya harus lolos SEO checker
+	// (frasa kunci, meta, ±800 kata, featured image, internal link).
+	mediaID := exec(`INSERT INTO media (file_name,file_path,mime_type,file_size,alt_text,uploaded_by)
+		VALUES ('mcp-featured.jpg','/uploads/mcp-featured.jpg','image/jpeg',10,'Thumbnail artikel MCP uji',?)`, adminID)
 	created := structured(tool(adminToken, "posts_create", map[string]any{
-		"title": "Artikel MCP Uji", "status": "draft", "category_slug": "umum",
-		"content": `<p>Halo MCP.</p><script>alert(1)</script><p onclick="x()">Aman.</p>`,
-		"tags":    []string{"mcp-uji"}, "meta_description": "Artikel uji MCP JuGoBlog untuk integrasi agent AI.",
+		"title": "Artikel MCP Uji yang Aman untuk Agent AI", "status": "draft", "category_slug": "umum",
+		"content": ed61SEOContent("Artikel MCP uji ini dibuat lewat protokol agent AI.") +
+			`<script>alert(1)</script><p onclick="x()">Aman.</p>`,
+		"tags":              []string{"mcp-uji"},
+		"meta_description":  "Artikel MCP uji JuGoBlog untuk integrasi agent AI dengan checklist SEO lengkap, featured image, dan internal link yang rapi.",
+		"focus_keyword":     "artikel MCP uji",
+		"featured_image_id": mediaID,
 	}))["data"].(map[string]any)
 	postID := int64(created["id"].(float64))
 	if created["status"] != "draft" || strings.Contains(created["content"].(string), "script") ||
@@ -144,6 +154,24 @@ func TestMCPHTTPIntegration(t *testing.T) {
 	}
 	if result := tool(authorToken, "posts_publish", map[string]any{"id": authorPost["id"]}); result["isError"] != true {
 		t.Fatal("author bisa posts_publish")
+	}
+	// Author boleh mengirim artikelnya untuk review (pending, #61),
+	// tetapi tetap tidak bisa menyetujui/menerbitkannya sendiri.
+	pendingPost := structured(tool(authorToken, "posts_create", map[string]any{
+		"title": "Pending Author MCP", "content": "<p>pending author</p>", "status": "pending",
+	}))["data"].(map[string]any)
+	if pendingPost["status"] != "pending" {
+		t.Fatalf("author tidak bisa pending lewat MCP: %v", pendingPost)
+	}
+	if result := tool(authorToken, "posts_update", map[string]any{
+		"id": pendingPost["id"], "status": "approved",
+	}); result["isError"] == true {
+		t.Fatalf("author update approved harus dipaksa draft, bukan error: %v", result["content"])
+	}
+	if got := structured(tool(authorToken, "posts_get", map[string]any{
+		"id": pendingPost["id"],
+	}))["data"].(map[string]any); got["status"] != "draft" {
+		t.Fatalf("author bisa approve lewat MCP: %v", got)
 	}
 	if result := tool(authorToken, "posts_get", map[string]any{"id": postID}); result["isError"] != true {
 		t.Fatal("author bisa membaca artikel admin lewat MCP")

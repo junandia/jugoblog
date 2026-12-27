@@ -23,7 +23,7 @@ type apiPostRequest struct {
 	Excerpt         string   `json:"excerpt"`
 	Content         string   `json:"content"`
 	Type            string   `json:"type"`
-	Status          string   `json:"status"`       // draft, scheduled, published
+	Status          string   `json:"status"`       // draft, pending, approved, scheduled, published
 	PublishedAt     string   `json:"published_at"` // RFC3339 atau "2006-01-02 15:04" WIB
 	AuthorSlug      string   `json:"author_slug"`
 	CategorySlug    string   `json:"category_slug"`
@@ -32,6 +32,7 @@ type apiPostRequest struct {
 	MetaDescription string   `json:"meta_description"`
 	FocusKeyword    string   `json:"focus_keyword"`
 	CanonicalURL    string   `json:"canonical_url"`
+	FeaturedImageID int64    `json:"featured_image_id"` // media featured image (wajib lolos SEO untuk approve/jadwal/terbit)
 	Language        string   `json:"language"`          // id (default) atau en
 	TranslationOfID int64    `json:"translation_of_id"` // id artikel pasangan bahasa lain
 }
@@ -42,7 +43,10 @@ type apiPostRequest struct {
 // seperti web UI/MCP (temuan pentest H1 19 Des 2026): token author
 // hanya membuat draft miliknya sendiri, atribusi dari pemilik token;
 // hanya admin/editor (atau token legacy tanpa pemilik) yang bisa
-// publish dan menentukan author_slug.
+// publish dan menentukan author_slug. Workflow editorial (#61):
+// author boleh draft/pending saja; approved/scheduled/published
+// dari editor/admin wajib lolos checklist pra-terbit SEO (tanpa
+// cek "fail"), sama seperti form admin.
 func (a *App) APICreatePost(w http.ResponseWriter, r *http.Request) {
 	principal, ok := a.requirePrincipal(w, r, "posts:write")
 	if !ok {
@@ -78,10 +82,8 @@ func (a *App) APICreatePost(w http.ResponseWriter, r *http.Request) {
 	if post.Status == "" {
 		post.Status = "draft"
 	}
-	switch post.Status {
-	case "draft", "scheduled", "published":
-	default:
-		writeJSON(w, http.StatusUnprocessableEntity, map[string]string{"error": "status hanya draft/scheduled/published"})
+	if !validPostStatus(post.Status) {
+		writeJSON(w, http.StatusUnprocessableEntity, map[string]string{"error": "status hanya draft/pending/approved/scheduled/published"})
 		return
 	}
 	if req.PublishedAt != "" {
@@ -92,16 +94,21 @@ func (a *App) APICreatePost(w http.ResponseWriter, r *http.Request) {
 		}
 		post.PublishedAt = t
 	}
-	// RBAC pemilik token (H1): author selalu draft miliknya sendiri,
-	// author_slug/published/scheduled/page dari request diabaikan.
+	// RBAC pemilik token (H1): author hanya draft/pending miliknya
+	// sendiri; approved/scheduled/published/page/author_slug dari
+	// request author dipaksa draft/post/dirinya.
 	// Admin/editor boleh menentukan author_slug; tanpa itu atribusi
 	// ke pemilik token, dan token legacy tanpa pemilik ke admin
 	// pertama (kompatibilitas token installer lama).
 	if !canManageContent(principal.User) {
 		post.AuthorID = principal.User.ID
-		post.Status = "draft"
+		post.Status = authorStatus(post.Status)
 		post.Type = "post"
-		post.PublishedAt = time.Time{}
+		if post.Status == "draft" {
+			// Tanggal rencana hanya disimpan untuk pending
+			// (kalender editorial); draft author tanpa tanggal.
+			post.PublishedAt = time.Time{}
+		}
 		// Pasangan terjemahan hanya boleh artikel yang bisa diakses.
 		if post.TranslationOfID > 0 {
 			target, err := a.Store.GetPostAdmin(r.Context(), post.TranslationOfID)
@@ -132,6 +139,21 @@ func (a *App) APICreatePost(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusUnprocessableEntity, map[string]string{"error": "scheduled wajib published_at"})
 		return
 	}
+	if req.FeaturedImageID > 0 {
+		media, err := a.Store.GetMedia(r.Context(), req.FeaturedImageID)
+		if err != nil || !canAccessMedia(principal.User, media) {
+			writeJSON(w, http.StatusUnprocessableEntity, map[string]string{"error": "featured_image_id tidak dikenal atau bukan media Anda"})
+			return
+		}
+		post.FeaturedImageID = media.ID
+		post.FeaturedImageURL = media.FilePath
+		post.FeaturedImageAlt = media.AltText
+	}
+	// Checklist pra-terbit SEO untuk approved/scheduled/published.
+	if err := a.checkPrePublishSEO("", post); err != nil {
+		writeJSON(w, http.StatusUnprocessableEntity, map[string]string{"error": err.Error()})
+		return
+	}
 	if req.CategorySlug != "" {
 		cats, _ := a.Store.Categories(r.Context())
 		for _, c := range cats {
@@ -158,12 +180,12 @@ func (a *App) APICreatePost(w http.ResponseWriter, r *http.Request) {
 	a.audit(r, principal.User, "api", "post.create", "post", id, post.Title,
 		"via API token, status: "+post.Status+", slug: "+post.Slug)
 	post.ID = id
+	a.auditWorkflowRequest(r, principal.User, post, "")
 	if saved, err := a.Store.GetPostAdmin(r.Context(), id); err == nil {
 		post = saved
 	}
 	a.EmitWebhook(r.Context(), "post.updated", post)
 	if post.Status == "published" {
-		a.audit(r, principal.User, "api", "post.publish", "post", id, post.Title, "via API token")
 		a.EmitWebhook(r.Context(), "post.published", post)
 	}
 	writeJSON(w, http.StatusCreated, map[string]any{

@@ -4,6 +4,7 @@ import (
 	"errors"
 	"log"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -199,6 +200,38 @@ func (a *App) RestoreRevision(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	post, _ := a.Store.GetPostAdmin(r.Context(), postID)
+	// Gerbang pra-terbit juga berlaku untuk restore: memulihkan
+	// revisi berstatus approved/scheduled/published dari artikel
+	// yang belum terbit wajib lolos SEO checker (editor/admin saja
+	// yang boleh restore, dicek di atas).
+	rev, revErr := a.Store.GetRevision(r.Context(), postID, revID)
+	if revErr != nil {
+		if errors.Is(revErr, models.ErrPostNotFound) {
+			a.NotFound(w, r)
+			return
+		}
+		a.serverError(w, "restore revisi", revErr)
+		return
+	}
+	candidate := post
+	candidate.Title, candidate.Excerpt, candidate.ContentHTML = rev.Title, rev.Excerpt, rev.ContentHTML
+	candidate.Status = rev.Status
+	candidate.MetaTitle, candidate.MetaDescription = rev.MetaTitle, rev.MetaDescription
+	candidate.FocusKeyword, candidate.CanonicalURL = rev.FocusKeyword, rev.CanonicalURL
+	candidate.FeaturedImageID = rev.FeaturedImageID
+	if rev.FeaturedImageID != post.FeaturedImageID {
+		candidate.FeaturedImageURL, candidate.FeaturedImageAlt = "", ""
+		if rev.FeaturedImageID > 0 {
+			if media, err := a.Store.GetMedia(r.Context(), rev.FeaturedImageID); err == nil {
+				candidate.FeaturedImageURL, candidate.FeaturedImageAlt = media.FilePath, media.AltText
+			}
+		}
+	}
+	if err := a.checkPrePublishSEO(post.Status, candidate); err != nil {
+		http.Redirect(w, r, "/admin/posts/"+strconv.FormatInt(postID, 10)+
+			"/edit?error="+url.QueryEscape(err.Error()), http.StatusSeeOther)
+		return
+	}
 	if err := a.Store.RestoreRevision(r.Context(), postID, revID, user.ID); err != nil {
 		if errors.Is(err, models.ErrPostNotFound) {
 			a.NotFound(w, r)
@@ -210,6 +243,8 @@ func (a *App) RestoreRevision(w http.ResponseWriter, r *http.Request) {
 	a.InvalidatePageCache()
 	a.auditCurrent(r, "post.revision_restore", "post", postID, post.Title,
 		"revisi #"+strconv.FormatInt(revID, 10))
+	candidate.ID = postID
+	a.auditWorkflowRequest(r, user, candidate, post.Status)
 	http.Redirect(w, r,
 		"/admin/posts/"+strconv.FormatInt(postID, 10)+"/edit?flash=Revisi+dipulihkan",
 		http.StatusSeeOther)

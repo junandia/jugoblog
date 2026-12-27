@@ -98,6 +98,7 @@ func New() (*Views, error) {
 		"admin_comments":         "admin_layout",
 		"admin_analytics":        "admin_layout",
 		"admin_content_audit":    "admin_layout",
+		"admin_calendar":         "admin_layout",
 		"admin_newsletter":       "admin_layout",
 		"admin_sites":            "admin_layout",
 		"admin_customize":        "admin_layout",
@@ -151,6 +152,10 @@ func New() (*Views, error) {
 				return "Terbit"
 			case "scheduled":
 				return "Terjadwal"
+			case "approved":
+				return "Disetujui"
+			case "pending":
+				return "Menunggu Review"
 			case "draft":
 				return "Draft"
 			default:
@@ -163,6 +168,10 @@ func New() (*Views, error) {
 				return "badge-success"
 			case "scheduled":
 				return "badge-warning"
+			case "approved":
+				return "badge-primary"
+			case "pending":
+				return "badge-info"
 			default:
 				return "badge-secondary"
 			}

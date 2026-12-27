@@ -92,6 +92,7 @@ func (a *App) Logout(w http.ResponseWriter, r *http.Request) {
 type dashboardData struct {
 	Page
 	TotalPosts, PublishedCount, DraftCount, ScheduledCount int
+	PendingCount, ApprovedCount                            int
 	CategoryCount, TagCount, UserCount                     int
 	RecentPosts                                            []models.Post
 }
@@ -118,7 +119,7 @@ func (a *App) Dashboard(w http.ResponseWriter, r *http.Request) {
 	if !canManageContent(user) {
 		users = []models.User{user}
 	}
-	published, draft, scheduled := 0, 0, 0
+	published, draft, scheduled, pending, approved := 0, 0, 0, 0, 0
 	now := time.Now().In(models.Jakarta)
 	for _, p := range posts {
 		if p.VisibleAt(now) {
@@ -127,6 +128,10 @@ func (a *App) Dashboard(w http.ResponseWriter, r *http.Request) {
 		switch p.Status {
 		case "draft":
 			draft++
+		case "pending":
+			pending++
+		case "approved":
+			approved++
 		case "scheduled":
 			if !p.VisibleAt(now) {
 				scheduled++
@@ -143,6 +148,7 @@ func (a *App) Dashboard(w http.ResponseWriter, r *http.Request) {
 		Page:       page,
 		TotalPosts: len(posts), PublishedCount: published,
 		DraftCount: draft, ScheduledCount: scheduled,
+		PendingCount: pending, ApprovedCount: approved,
 		CategoryCount: len(cats), TagCount: len(tags), UserCount: len(users),
 		RecentPosts: recent,
 	}, http.StatusOK)
@@ -196,11 +202,17 @@ type postFormData struct {
 	SiteHost           string                // host situs sendiri untuk checker JS
 	TranslationOptions []models.Post         // kandidat pasangan terjemahan
 	TranslationOfID    int64                 // pasangan saat ini, -1 = belum ada
+	// Workflow editorial (kartu #61): komentar internal + pilihan
+	// reviewer hanya untuk artikel tersimpan.
+	EditorialComments []models.EditorialComment
+	Reviewers         []models.User
+	CanManage         bool
 }
 
 func (a *App) renderPostForm(w http.ResponseWriter, r *http.Request, post models.Post, errMsg string, status int) {
 	current, _ := a.currentUser(r)
 	users, _ := a.Store.Users(r.Context())
+	reviewerOptions := reviewers(users)
 	if !canManageContent(current) {
 		users = []models.User{current}
 	}
@@ -217,8 +229,10 @@ func (a *App) renderPostForm(w http.ResponseWriter, r *http.Request, post models
 		media = own
 	}
 	var revisions []models.PostRevision
+	var editorialComments []models.EditorialComment
 	if post.ID > 0 {
 		revisions, _ = a.Store.ListRevisions(r.Context(), post.ID)
+		editorialComments, _ = a.Store.ListEditorialComments(r.Context(), post.ID)
 	}
 	// Kandidat pasangan: semua artikel lain; server memvalidasi
 	// bahasa harus berbeda saat simpan.
@@ -255,6 +269,8 @@ func (a *App) renderPostForm(w http.ResponseWriter, r *http.Request, post models
 		Media: media, Revisions: revisions,
 		SEO: seocheck.Analyze(a.seoInputFromPost(post)), SiteHost: a.siteHost(),
 		TranslationOptions: translationOptions, TranslationOfID: translationOfID,
+		EditorialComments: editorialComments, Reviewers: reviewerOptions,
+		CanManage: canManageContent(current),
 	}, status)
 }
 
@@ -334,15 +350,24 @@ func (a *App) SavePost(w http.ResponseWriter, r *http.Request) {
 	post.Type = r.FormValue("type")
 	post.Language = models.NormalizeLanguage(r.FormValue("language"))
 	post.TranslationOfID, _ = strconv.ParseInt(r.FormValue("translation_of"), 10, 64)
-	post.Status = r.FormValue("status")
 	post.AuthorID, _ = strconv.ParseInt(r.FormValue("author_id"), 10, 64)
+	// Workflow editorial: author hanya draft/pending (permintaan
+	// approved/scheduled/published dipaksa draft, tidak bisa
+	// melewati review); editor/admin semua status valid.
+	status, statusOK := normalizeStatusForRole(current, r.FormValue("status"), prevStatus)
+	if !statusOK {
+		post.Status = statusDraft
+		a.renderPostForm(w, r, post, "Status tidak dikenal; pilih Draft, Menunggu Review, Disetujui, Terjadwal, atau Terbit.", http.StatusUnprocessableEntity)
+		return
+	}
+	post.Status = status
 	if !canManageContent(current) {
-		// Author: artikel selalu milik sendiri, tipe post, selalu
-		// draft (tidak bisa publish/schedule), pasangan terjemahan
-		// hanya artikel sendiri.
+		// Author: artikel selalu milik sendiri, tipe post, pasangan
+		// terjemahan hanya artikel sendiri. Tanggal terbit yang diisi
+		// author adalah tanggal rencana untuk kalender editorial;
+		// status draft/pending tidak pernah tampil publik.
 		post.AuthorID = current.ID
 		post.Type = "post"
-		post.Status = "draft"
 		post.PublishedAt = time.Time{}
 		if post.TranslationOfID > 0 {
 			if src, err := a.Store.GetPostAdmin(r.Context(), post.TranslationOfID); err != nil || !canAccessPost(current, src) {
@@ -434,6 +459,15 @@ func (a *App) SavePost(w http.ResponseWriter, r *http.Request) {
 			post.FeaturedImageAlt = alt
 		}
 	}
+	// Checklist pra-terbit wajib (kartu #61): approved/scheduled/
+	// published dari status belum terbit harus lolos SEO checker
+	// tanpa cek "fail". Ditolak = artikel tidak berubah di database
+	// (upload featured/tag baru yang terlanjur dibuat tetap ada di
+	// media library/daftar tag dan bisa dipakai ulang).
+	if err := a.checkPrePublishSEO(prevStatus, post); err != nil {
+		a.renderPostForm(w, r, post, err.Error(), http.StatusUnprocessableEntity)
+		return
+	}
 	// Revisi: update lewat admin menyimpan snapshot sebelum perubahan.
 	if user, ok := a.currentUser(r); ok {
 		post.RevisionAuthorID = user.ID
@@ -455,10 +489,12 @@ func (a *App) SavePost(w http.ResponseWriter, r *http.Request) {
 			"status: "+prevStatus+" -> "+post.Status+", slug: "+post.Slug)
 	}
 	post.ID = savedID
+	// Audit transisi workflow (submit review/approve/minta revisi/
+	// jadwal/terbit) di samping post.create/post.update di atas.
+	a.auditWorkflowRequest(r, current, post, prevStatus)
 	a.EmitWebhook(r.Context(), "post.updated", post)
 	if post.Status == "published" && prevStatus != "published" {
 		a.EmitWebhook(r.Context(), "post.published", post)
-		a.auditCurrent(r, "post.publish", "post", savedID, post.Title, "slug: "+post.Slug)
 	}
 	http.Redirect(w, r, "/admin/posts?flash=Artikel+tersimpan", http.StatusSeeOther)
 }

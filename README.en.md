@@ -105,7 +105,8 @@ content can be migrated from WordPress with the built-in importer.
   list with status badges, the article form (editor, SEO, featured
   image + alt, category/tag/author, schedule), category/tag CRUD, and
   a responsive sidebar + topbar. Bcrypt login with sessions; article
-  CRUD (draft / published / scheduled, unique slugs, delete
+  CRUD (draft / pending review / approved / scheduled / published,
+  unique slugs, delete
   confirmation); an HTML editor with toolbar and word count; featured
   image uploads validated by type and size, with alt text; a choice of
   author per article; a media library (`/admin/media`: upload, edit
@@ -202,8 +203,15 @@ content can be migrated from WordPress with the built-in importer.
   request with a login session or a query string — are never cached.
 - **Scheduling** — articles appear on their own when `published_at` is
   reached (Asia/Jakarta timezone), with no separate cron.
+- **Editorial workflow + content calendar** — authors submit posts for
+  review, editors/admins approve or request revisions, then schedule or
+  publish; internal comments and reviewer assignment per post, a monthly
+  editorial calendar by category/author (`/admin/calendar`), and a
+  mandatory pre-publish SEO checklist (no failing checks) for
+  approved/scheduled/published. Every transition is audit-logged.
 - **Token-authenticated publishing API** — `POST /api/posts` creates
-  draft, scheduled, or published articles from an automated pipeline,
+  draft, pending, approved, scheduled, or published articles from an
+  automated pipeline (authors: draft/pending only),
   including bilingual pairs via the `language` and `translation_of_id`
   fields; a wrong token is rejected. A scoped REST API v1
   (`/api/v1/posts`, categories, tags) plus HMAC-signed webhooks are
@@ -239,7 +247,7 @@ content can be migrated from WordPress with the built-in importer.
   magazine themes + accent color, per-host multi-site, and a sanitized
   custom CSS/HTML editor like the WordPress Customizer.
 - **Users & Roles (RBAC)** — admin/editor/author enforced server-side;
-  authors only touch their own posts/media and always save drafts.
+  authors only touch their own posts/media and only save drafts/pending review.
 - **Portable import/export + PWA** — secret-free JSON export (all
   posts), slug+language upsert import, manifest + service worker +
   offline page.

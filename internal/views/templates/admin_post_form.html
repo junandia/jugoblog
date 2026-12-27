@@ -118,14 +118,19 @@
             <label for="status">Status</label>
             <select id="status" name="status" class="form-control">
               <option value="draft" {{if eq .Post.Status "draft"}}selected{{end}}>Draft</option>
+              <option value="pending" {{if eq .Post.Status "pending"}}selected{{end}}>Menunggu Review</option>
+              {{if .CanManage}}
+              <option value="approved" {{if eq .Post.Status "approved"}}selected{{end}}>Disetujui</option>
               <option value="scheduled" {{if eq .Post.Status "scheduled"}}selected{{end}}>Terjadwal</option>
               <option value="published" {{if eq .Post.Status "published"}}selected{{end}}>Terbit</option>
+              {{end}}
             </select>
+            {{if .CanManage}}<small class="form-text text-muted">Disetujui/Terjadwal/Terbit wajib lolos checklist pra-terbit SEO (tanpa item gagal) untuk artikel yang belum terbit.</small>{{else}}<small class="form-text text-muted">Author hanya bisa Draft atau Menunggu Review; persetujuan dan penerbitan oleh editor/admin.</small>{{end}}
           </div>
           <div class="form-group">
             <label for="published_at">Tanggal/jam Terbit (WIB)</label>
             <input id="published_at" name="published_at" type="datetime-local" class="form-control" value="{{.PublishedAtInput}}">
-            <small class="form-text text-muted">Wajib untuk status Terjadwal. Artikel tampil sendiri saat waktunya tiba.</small>
+            <small class="form-text text-muted">Wajib untuk status Terjadwal. Untuk Draft/Menunggu Review/Disetujui ini tanggal rencana di Kalender Editorial dan belum tampil publik.</small>
           </div>
           <div class="form-group">
             <label for="type">Tipe</label>
@@ -176,7 +181,7 @@
             <div class="seo-score" id="seo-score">{{.SEO.Score}}</div>
             <div class="flex-grow-1 ml-3">
               <div class="progress seo-progress"><div class="progress-bar" id="seo-score-bar" role="progressbar" style="width: {{.SEO.Score}}%" aria-valuenow="{{.SEO.Score}}" aria-valuemin="0" aria-valuemax="100"></div></div>
-              <small class="text-muted">Skor standar Junandia (800&ndash;1000 kata, meta, heading, internal link). Saran saja, tidak memblokir simpan.</small>
+              <small class="text-muted">Skor standar Junandia (800&ndash;1000 kata, meta, heading, internal link). Item <strong>gagal</strong> (merah) memblokir Disetujui/Terjadwal/Terbit untuk artikel belum terbit; item saran (kuning) tidak memblokir.</small>
             </div>
           </div>
           <ul class="seo-checks" id="seo-checks">
@@ -251,6 +256,72 @@
     </div>
   </div>
 </form>
+
+<div class="card card-outline card-junandia mt-3" id="workflow-editorial">
+  <div class="card-header"><h3 class="card-title"><i class="fas fa-user-check mr-1"></i>Workflow Editorial</h3></div>
+  <div class="card-body">
+    <p class="mb-2">Status tersimpan: <span class="badge {{statusClass .Post.Status}}">{{statusLabel .Post.Status}}</span>
+    {{if .Post.ReviewerName}}<span class="ml-2">Reviewer: <strong>{{.Post.ReviewerName}}</strong></span>{{else}}<span class="ml-2 text-muted">Reviewer belum ditugaskan.</span>{{end}}</p>
+    {{if .Post.ID}}
+    <p class="text-muted small">Tombol aksi di bawah bekerja atas artikel yang <strong>sudah tersimpan</strong>. Simpan dulu perubahan editor di atas sebelum mengirim/menyetujui/meminta revisi. Dari Disetujui, jadwalkan/terbitkan lewat pilihan status Publikasi lalu Simpan.</p>
+    <div class="mb-3">
+      {{if eq .Post.Status "draft"}}
+      <form method="post" action="/admin/posts/{{.Post.ID}}/workflow" class="d-inline">
+        <input type="hidden" name="csrf" value="{{.CSRF}}">
+        <input type="hidden" name="action" value="submit_review">
+        <button type="submit" class="btn btn-info"><i class="fas fa-paper-plane mr-1"></i>Kirim untuk Review</button>
+      </form>
+      {{end}}
+      {{if and .CanManage (eq .Post.Status "pending")}}
+      <form method="post" action="/admin/posts/{{.Post.ID}}/workflow" class="d-inline">
+        <input type="hidden" name="csrf" value="{{.CSRF}}">
+        <input type="hidden" name="action" value="approve">
+        <button type="submit" class="btn btn-primary"><i class="fas fa-check mr-1"></i>Setujui</button>
+      </form>
+      {{end}}
+      {{if and .CanManage (or (eq .Post.Status "pending") (eq .Post.Status "approved"))}}
+      <form method="post" action="/admin/posts/{{.Post.ID}}/workflow" class="d-inline">
+        <input type="hidden" name="csrf" value="{{.CSRF}}">
+        <input type="hidden" name="action" value="request_revision">
+        <button type="submit" class="btn btn-outline-warning"><i class="fas fa-undo mr-1"></i>Minta Revisi</button>
+      </form>
+      {{end}}
+    </div>
+    {{if .CanManage}}
+    <form method="post" action="/admin/posts/{{.Post.ID}}/reviewer" class="form-row align-items-end mb-3">
+      <div class="form-group col-md-5 mb-md-0">
+        <label for="reviewer_id">Tugaskan Reviewer (editor/admin)</label>
+        <select id="reviewer_id" name="reviewer_id" class="form-control">
+          <option value="0">&mdash; belum ditugaskan &mdash;</option>
+          {{range .Reviewers}}<option value="{{.ID}}" {{if eq .ID $.Post.ReviewerID}}selected{{end}}>{{.DisplayName}} ({{.RoleLabel}})</option>{{end}}
+        </select>
+      </div>
+      <div class="form-group col-md-3 mb-md-0">
+        <button type="submit" class="btn btn-outline-primary"><i class="fas fa-user-check mr-1"></i>Tugaskan Reviewer</button>
+      </div>
+    </form>
+    {{end}}
+    <h4 class="h6 mt-3"><i class="fas fa-comments mr-1"></i>Komentar Internal</h4>
+    <p class="text-muted small">Hanya terlihat author pemilik artikel dan editor/admin di panel ini; tidak tampil di situs publik.</p>
+    {{range .EditorialComments}}
+    <div class="border rounded p-2 mb-2">
+      <div class="small text-muted"><strong>{{if .UserName}}{{.UserName}}{{else}}Pengguna terhapus{{end}}</strong>{{if .UserRole}} ({{.UserRole}}){{end}} &mdash; {{tanggalWaktu .CreatedAt}}</div>
+      <div style="white-space: pre-wrap;">{{.Body}}</div>
+    </div>
+    {{else}}<p class="text-muted">Belum ada komentar internal.</p>{{end}}
+    <form method="post" action="/admin/posts/{{.Post.ID}}/editorial-comments">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <div class="form-group">
+        <label for="editorial_body">Tambah Komentar Internal</label>
+        <textarea id="editorial_body" name="body" class="form-control" rows="3" maxlength="5000" required placeholder="Catatan review untuk author/reviewer (internal, tidak tampil publik)"></textarea>
+      </div>
+      <button type="submit" class="btn btn-outline-primary"><i class="fas fa-comment mr-1"></i>Kirim Komentar Internal</button>
+    </form>
+    {{else}}
+    <p class="text-muted mb-0">Simpan artikel dulu (Draft atau Menunggu Review) untuk menugaskan reviewer dan berdiskusi lewat komentar internal.</p>
+    {{end}}
+  </div>
+</div>
 
 {{if .Revisions}}
 <div class="card card-outline card-junandia mt-3">

@@ -1,0 +1,67 @@
+{{define "content"}}
+<div class="content-header px-0 pt-0">
+  <div class="row align-items-center">
+    <div class="col-sm-8"><h1 class="m-0"><i class="fas fa-calendar-alt mr-2"></i>Kalender Editorial</h1></div>
+    <div class="col-sm-4 text-sm-right mt-2 mt-sm-0">
+      <a href="{{.PrevURL}}" class="btn btn-outline-secondary"><i class="fas fa-chevron-left mr-1"></i>Bulan Lalu</a>
+      <a href="{{.NextURL}}" class="btn btn-outline-secondary">Bulan Depan<i class="fas fa-chevron-right ml-1"></i></a>
+    </div>
+  </div>
+  <p class="text-muted mt-2 mb-0">{{.MonthLabel}} &mdash; {{.Total}} artikel Menunggu Review/Disetujui/Terjadwal/Terbit yang punya tanggal{{if not .CanManage}} (artikel kamu sendiri){{end}}. Draft tidak tampil di kalender; tanggal Menunggu Review/Disetujui adalah tanggal rencana terbit.</p>
+</div>
+
+<div class="card card-outline card-junandia">
+  <div class="card-body pb-2">
+    <form method="get" action="/admin/calendar" class="form-row align-items-end">
+      <div class="form-group col-md-3">
+        <label for="month">Bulan</label>
+        <input id="month" name="month" type="month" class="form-control" value="{{.MonthValue}}">
+      </div>
+      <div class="form-group col-md-3">
+        <label for="category">Kategori</label>
+        <select id="category" name="category" class="form-control">
+          <option value="0">Semua kategori</option>
+          {{range .Categories}}<option value="{{.ID}}" {{if eq .ID $.CategoryID}}selected{{end}}>{{.Name}}</option>{{end}}
+        </select>
+      </div>
+      {{if .CanManage}}
+      <div class="form-group col-md-3">
+        <label for="author">Author</label>
+        <select id="author" name="author" class="form-control">
+          <option value="0">Semua author</option>
+          {{range .Authors}}<option value="{{.ID}}" {{if eq .ID $.AuthorID}}selected{{end}}>{{.DisplayName}} ({{.RoleLabel}})</option>{{end}}
+        </select>
+      </div>
+      {{end}}
+      <div class="form-group col-md-3">
+        <button type="submit" class="btn btn-junandia"><i class="fas fa-filter mr-1"></i>Filter</button>
+        <a href="/admin/calendar" class="btn btn-outline-secondary">Bulan Ini</a>
+      </div>
+    </form>
+  </div>
+  <div class="card-body table-responsive p-0">
+    <table class="table table-hover mb-0">
+      <thead><tr><th style="width:220px">Tanggal</th><th>Artikel</th></tr></thead>
+      <tbody>
+      {{range .Days}}
+        <tr{{if .IsToday}} class="table-active"{{end}}>
+          <td class="text-nowrap">{{.DateLabel}}{{if .IsToday}} <span class="badge badge-info">Hari ini</span>{{end}}</td>
+          <td>
+            {{range .Posts}}
+            <div class="mb-1">
+              <span class="text-muted">{{.PublishedAt.Format "15:04"}} WIB</span>
+              <a href="/admin/posts/{{.ID}}/edit">{{.Title}}</a>
+              <span class="badge {{statusClass .Status}}">{{statusLabel .Status}}</span>
+              {{if .CategoryName}}<span class="badge badge-light">{{.CategoryName}}</span>{{end}}
+              <span class="badge badge-light">{{.AuthorName}}</span>
+              {{if .ReviewerName}}<small class="text-muted">reviewer: {{.ReviewerName}}</small>{{end}}
+            </div>
+            {{else}}<span class="text-muted">&mdash;</span>{{end}}
+          </td>
+        </tr>
+      {{end}}
+      </tbody>
+    </table>
+  </div>
+</div>
+{{end}}

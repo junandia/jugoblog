@@ -54,10 +54,16 @@ func TestTutorialBlocks60Integration(t *testing.T) {
 		return id
 	}
 	exec(`DELETE FROM posts WHERE slug LIKE 'b60-%'`)
+	exec(`DELETE FROM media WHERE file_name LIKE 'b60-%'`)
 	exec(`DELETE FROM users WHERE username LIKE 'b60%'`)
 	hash, _ := bcrypt.GenerateFromPassword([]byte("password-uji-123"), bcrypt.MinCost)
 	adminID := exec(`INSERT INTO users (username,email,password_hash,display_name,slug,role,is_active)
 		VALUES ('b60admin','b60admin@test.local',?,'Admin B60','b60admin','admin',1)`, string(hash))
+	// Featured image untuk gerbang pra-terbit SEO (#61): artikel
+	// blok diterbitkan lewat editor nyata, jadi harus lolos
+	// checklist SEO seperti artikel sungguhan.
+	mediaID := exec(`INSERT INTO media (file_name,file_path,mime_type,file_size,alt_text,uploaded_by)
+		VALUES ('b60-featured.jpg','/uploads/b60-featured.jpg','image/jpeg',10,'Thumbnail blok tutorial',?)`, adminID)
 	store := models.NewStore(db)
 	sid := strings.Repeat("e", 64)
 	exec(`DELETE FROM sessions WHERE id=?`, sid)
@@ -97,13 +103,33 @@ func TestTutorialBlocks60Integration(t *testing.T) {
 		b, _ := io.ReadAll(resp.Body)
 		return resp.StatusCode, string(b)
 	}
+	// savePost menerbitkan lewat editor nyata; sejak gerbang
+	// pra-terbit #61 konten blok dibungkus isi SEO sehat (±800
+	// kata, frasa kunci, meta, featured image, internal link)
+	// agar lolos checklist seperti artikel sungguhan.
 	savePost := func(slug, title, content string) {
+		seo := map[string][3]string{ // slug -> frasa kunci, meta title, meta description
+			"b60-blok-tutorial": {"blok tutorial",
+				"Blok Tutorial JuGoBlog Lengkap untuk Pemula",
+				"Blok tutorial JuGoBlog membantu penulis menyisipkan kode, callout, langkah, tabel, dan checklist dengan rapi tanpa plugin tambahan."},
+			"b60-artikel-lama": {"artikel lama",
+				"Artikel Lama JuGoBlog Tetap Tampil Seperti Biasa",
+				"Artikel lama JuGoBlog tetap tampil seperti biasa tanpa markup blok baru, sehingga konten lama aman dibaca pengunjung setiap hari."},
+		}[slug]
+		intro := seo[0] + " ini dibahas tuntas untuk pembaca JuGoBlog."
+		intro = strings.ToUpper(intro[:1]) + intro[1:]
 		form := url.Values{
 			"csrf": {"token-uji"}, "title": {title}, "slug": {slug},
-			"excerpt": {"Ringkasan " + title}, "content": {content},
-			"type": {"post"}, "language": {"id"}, "status": {"published"},
+			"excerpt": {"Ringkasan " + title},
+			"content": {ed61SEOContent(intro) + content},
+			"type":    {"post"}, "language": {"id"}, "status": {"published"},
 			"author_id":   {strconv.FormatInt(adminID, 10)},
 			"category_id": {"0"}, "translation_of": {"-1"},
+			"meta_title":        {seo[1]},
+			"meta_description":  {seo[2]},
+			"focus_keyword":     {seo[0]},
+			"featured_media_id": {strconv.FormatInt(mediaID, 10)},
+			"featured_alt":      {"Thumbnail blok tutorial"},
 		}
 		if code, body := do("POST", "/admin/posts/new", form, true); code != http.StatusSeeOther {
 			t.Fatalf("simpan %s = %d: %.400s", slug, code, body)

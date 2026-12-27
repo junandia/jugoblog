@@ -42,9 +42,10 @@ func TestRenderSemuaTemplateAdmin(t *testing.T) {
 		"admin_dashboard": struct {
 			base
 			TotalPosts, PublishedCount, DraftCount, ScheduledCount int
+			PendingCount, ApprovedCount                            int
 			CategoryCount, TagCount, UserCount                     int
 			RecentPosts                                            []models.Post
-		}{b, 3, 2, 1, 0, 1, 1, 1, []models.Post{post}},
+		}{b, 3, 2, 1, 0, 1, 1, 1, 1, 1, []models.Post{post}},
 		"admin_posts": struct {
 			base
 			Posts []models.Post
@@ -64,6 +65,9 @@ func TestRenderSemuaTemplateAdmin(t *testing.T) {
 			SiteHost           string
 			TranslationOptions []models.Post
 			TranslationOfID    int64
+			EditorialComments  []models.EditorialComment
+			Reviewers          []models.User
+			CanManage          bool
 		}{b, post, []models.User{*user}, b.Categories,
 			[]models.Tag{{ID: 2, Slug: "go", Name: "Go"}},
 			map[int64]bool{2: true}, "2026-12-17T20:00",
@@ -73,7 +77,11 @@ func TestRenderSemuaTemplateAdmin(t *testing.T) {
 			[]models.PostRevision{{ID: 5, PostID: 7, Title: "Judul Lama",
 				Status: "published", AuthorName: "Admin Junandia",
 				CreatedAt: time.Date(2026, 12, 17, 19, 0, 0, 0, time.UTC)}},
-			seocheck.Analyze(seocheck.Input{Title: post.Title}), "junandia.my.id", nil, -1},
+			seocheck.Analyze(seocheck.Input{Title: post.Title}), "junandia.my.id", nil, -1,
+			[]models.EditorialComment{{ID: 1, PostID: 7, UserName: "Editor Tes",
+				UserRole: "editor", Body: "Catatan internal tes",
+				CreatedAt: time.Date(2026, 12, 17, 19, 0, 0, 0, time.UTC)}},
+			[]models.User{*user}, true},
 		"admin_media": struct {
 			base
 			Media  []models.Media
@@ -162,6 +170,31 @@ func TestRenderSemuaTemplateAdmin(t *testing.T) {
 		}{b, []models.Redirect{{ID: 1, OldPath: "/lama/", NewPath: "/baru/",
 			StatusCode: 301, HitCount: 3}},
 			models.Redirect{StatusCode: 301}, false},
+		"admin_calendar": struct {
+			base
+			MonthLabel, MonthValue, PrevURL, NextURL string
+			Days                                     []struct {
+				DateLabel string
+				Day       int
+				IsToday   bool
+				Posts     []models.Post
+			}
+			Total      int
+			Categories []models.Category
+			Authors    []models.User
+			CategoryID int64
+			AuthorID   int64
+			CanManage  bool
+		}{b, "Desember 2026", "2026-12", "/admin/calendar?month=2026-11",
+			"/admin/calendar?month=2027-01",
+			[]struct {
+				DateLabel string
+				Day       int
+				IsToday   bool
+				Posts     []models.Post
+			}{{DateLabel: "Kamis, 17 Desember 2026", Day: 17, IsToday: true,
+				Posts: []models.Post{post}}},
+			1, b.Categories, []models.User{*user}, 0, 0, true},
 	}
 	for page, data := range cases {
 		rec := httptest.NewRecorder()
@@ -178,6 +211,14 @@ func TestRenderSemuaTemplateAdmin(t *testing.T) {
 		}
 		if page == "admin_post_form" && !strings.Contains(body, `id="seo-panel"`) {
 			t.Errorf("editor tidak memuat panel SEO checker")
+		}
+		if page == "admin_post_form" && (!strings.Contains(body, "Workflow Editorial") ||
+			!strings.Contains(body, "Catatan internal tes") ||
+			!strings.Contains(body, "Menunggu Review")) {
+			t.Errorf("editor tidak memuat panel workflow editorial")
+		}
+		if page == "admin_calendar" && !strings.Contains(body, "Kalender Editorial") {
+			t.Errorf("kalender editorial tidak ter-render")
 		}
 	}
 }

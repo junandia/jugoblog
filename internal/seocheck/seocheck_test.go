@@ -220,3 +220,17 @@ func TestSlugPanjang(t *testing.T) {
 		t.Errorf("slug panjang tidak boleh pass: %s", c.Detail)
 	}
 }
+
+// Thumbnail YouTube lite dekoratif (alt kosong disengaja di tombol
+// ber-aria-label) tidak boleh membuat cek alt gagal; kalau gagal,
+// artikel berblok YouTube tidak akan lolos gerbang pra-terbit #61.
+func TestThumbnailYouTubeLiteTidakGagalAlt(t *testing.T) {
+	in := perfectInput()
+	in.ContentHTML += `<figure class="jb-youtube" data-youtube-id="dQw4w9WgXcQ">` +
+		`<button type="button" class="jb-yt-play" aria-label="Putar video YouTube">` +
+		`<img class="jb-yt-thumb" src="https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg" alt="" loading="lazy" width="480" height="360">` +
+		`</button></figure>`
+	if c := checkByID(t, seocheck.Analyze(in), "image_alt"); c.Status != "pass" {
+		t.Errorf("alt dengan thumbnail YouTube lite: %s (%s), mau pass", c.Status, c.Detail)
+	}
+}

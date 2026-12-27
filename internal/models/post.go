@@ -30,7 +30,7 @@ type Tag struct {
 // Role pengguna JuGoBlog (migration 0010):
 //   - admin: penuh, termasuk Sistem, Pengguna & Role, Audit, Monitoring.
 //   - editor: artikel/media/kategori/tag semua user, tanpa Sistem/user.
-//   - author: hanya artikel sendiri dan selalu draft.
+//   - author: hanya artikel sendiri, status draft/menunggu review.
 const (
 	RoleAdmin  = "admin"
 	RoleEditor = "editor"
@@ -173,6 +173,8 @@ type Post struct {
 	AuthorID              int64
 	AuthorName            string
 	AuthorSlug            string
+	ReviewerID            int64  // editor/admin penugasan review (kartu #61); 0 = belum ditugaskan
+	ReviewerName          string // nama tampil reviewer, kosong bila belum ditugaskan
 	CategoryID            int64
 	CategorySlug          string
 	CategoryName          string
@@ -185,7 +187,7 @@ type Post struct {
 	Excerpt               string
 	Content               []string // paragraf dummy (mode tanpa database)
 	ContentHTML           string   // isi HTML bersih dari database/editor
-	Status                string   // draft, scheduled, published
+	Status                string   // draft, pending, approved, scheduled, published
 	PublishedAt           time.Time
 	FeaturedImageID       int64
 	FeaturedImageURL      string

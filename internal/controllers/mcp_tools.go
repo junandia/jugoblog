@@ -3,7 +3,7 @@ package controllers
 // Definisi + eksekusi tools/resources/prompts MCP JuGoBlog.
 // Setiap tool memetakan satu scope token; RBAC user pemilik token
 // ditegakkan lagi di handler (author hanya konten sendiri dan
-// selalu draft, komentar/analytics admin-editor, redirect/newsletter
+// hanya draft/pending, komentar/analytics admin-editor, redirect/newsletter
 // admin). Isi HTML artikel disanitasi Store.SavePost (allowlist
 // yang sama dengan editor). Semua tools/call diaudit tanpa argumen.
 
@@ -50,7 +50,7 @@ var postInputProps = map[string]any{
 	"title": prop("string", "Judul artikel"), "slug": prop("string", "Slug URL; kosong dibuat dari judul"),
 	"excerpt": prop("string", "Ringkasan"), "content": prop("string", "Isi HTML bersih (disanitasi server)"),
 	"type":              propEnum("post atau page", "post", "page"),
-	"status":            propEnum("draft, scheduled, published (author selalu draft)", "draft", "scheduled", "published"),
+	"status":            propEnum("draft, pending, approved, scheduled, published (author hanya draft/pending; approved/scheduled/published wajib lolos checklist SEO tanpa cek fail)", "draft", "pending", "approved", "scheduled", "published"),
 	"published_at":      prop("string", "RFC3339 atau YYYY-MM-DD HH:MM WIB; wajib untuk scheduled"),
 	"author_slug":       prop("string", "Slug author (admin/editor saja; author diabaikan, selalu dirinya)"),
 	"category_slug":     prop("string", "Slug kategori yang sudah ada"),
@@ -67,13 +67,13 @@ func mcpTools() []mcpTool {
 	return []mcpTool{
 		{"site_info", "Info situs", "Judul, URL, bahasa, tema, jumlah konten, versi, role+scope token (tanpa secret). Scope site:read.", "site:read", true, false, schema(map[string]any{})},
 		{"posts_list", "Daftar artikel", "Daftar artikel terbaru (semua status; author hanya miliknya). Scope posts:read.", "posts:read", true, false, schema(map[string]any{
-			"status": propEnum("Filter status", "draft", "scheduled", "published"), "language": propEnum("Filter bahasa", "id", "en"),
+			"status": propEnum("Filter status", "draft", "pending", "approved", "scheduled", "published"), "language": propEnum("Filter bahasa", "id", "en"),
 			"limit": prop("integer", "Maks 100, default 20")})},
 		{"posts_search", "Cari artikel", "Pencarian full-text artikel terbit. Scope posts:read.", "posts:read", true, false, schema(map[string]any{
 			"query": prop("string", "Kata kunci"), "language": propEnum("Bahasa", "id", "en"), "limit": prop("integer", "Maks 50")}, "query")},
 		{"posts_get", "Baca artikel", "Baca satu artikel lengkap by id atau slug+language. Scope posts:read.", "posts:read", true, false, schema(map[string]any{
 			"id": prop("integer", "ID artikel"), "slug": prop("string", "Slug artikel"), "language": propEnum("Bahasa slug", "id", "en")})},
-		{"posts_create", "Buat artikel", "Buat artikel/halaman. Default draft; author selalu draft miliknya. Scope posts:write.", "posts:write", false, false, schema(postInputProps, "title", "content")},
+		{"posts_create", "Buat artikel", "Buat artikel/halaman. Default draft; author hanya draft/pending miliknya. Scope posts:write.", "posts:write", false, false, schema(postInputProps, "title", "content")},
 		{"posts_update", "Edit artikel", "Edit sebagian field artikel by id (field kosong tidak diubah; tags mengganti semua). Scope posts:write.", "posts:write", false, false, schema(mergeProps(idProp, postInputProps), "id")},
 		{"posts_publish", "Terbitkan artikel", "Publish artikel sekarang (admin/editor). Scope posts:write.", "posts:write", false, false, schema(idProp, "id")},
 		{"posts_schedule", "Jadwalkan artikel", "Jadwalkan artikel pada published_at (admin/editor). Scope posts:write.", "posts:write", false, false, schema(map[string]any{
@@ -313,6 +313,7 @@ func (a *App) mcpSiteInfo(ctx context.Context, p mcpPrincipal) map[string]any {
 func (a *App) mcpPostJSON(p models.Post) map[string]any {
 	out := postJSON(a, p)
 	out["author_id"] = p.AuthorID
+	out["reviewer_id"] = p.ReviewerID
 	out["featured_image_id"] = p.FeaturedImageID
 	out["featured_image_url"] = p.FeaturedImageURL
 	out["focus_keyword"] = p.FocusKeyword
@@ -347,12 +348,10 @@ func (a *App) applyPostArgs(ctx context.Context, p mcpPrincipal, post *models.Po
 		}
 	}
 	if args.has("status") && args.str("status") != "" {
-		switch args.str("status") {
-		case "draft", "scheduled", "published":
-			post.Status = args.str("status")
-		default:
-			return fmt.Errorf("status hanya draft/scheduled/published")
+		if !validPostStatus(args.str("status")) {
+			return fmt.Errorf("status hanya draft/pending/approved/scheduled/published")
 		}
+		post.Status = args.str("status")
 	}
 	if args.has("published_at") && args.str("published_at") != "" {
 		t, err := parseAPITime(args.str("published_at"))
@@ -383,6 +382,14 @@ func (a *App) applyPostArgs(ctx context.Context, p mcpPrincipal, post *models.Po
 			}
 		}
 		post.FeaturedImageID = fid
+		if fid > 0 {
+			if media, err := a.Store.GetMedia(ctx, fid); err == nil {
+				post.FeaturedImageURL = media.FilePath
+				post.FeaturedImageAlt = media.AltText
+			}
+		} else {
+			post.FeaturedImageURL, post.FeaturedImageAlt = "", ""
+		}
 	}
 	if args.has("category_slug") && args.str("category_slug") != "" {
 		found := false
@@ -409,10 +416,16 @@ func (a *App) applyPostArgs(ctx context.Context, p mcpPrincipal, post *models.Po
 			post.Tags = append(post.Tags, t)
 		}
 	}
-	// Author: selalu dirinya + draft (RBAC yang sama dengan admin).
+	// Author: selalu dirinya + hanya draft/pending (RBAC yang sama
+	// dengan admin). post.Status di sini sudah memuat status
+	// permintaan (atau status lama bila tidak diminta), jadi
+	// normalizeStatusForRole cukup dipanggil dengan requested yang
+	// sama: pending dipertahankan, approved/scheduled/published
+	// dipaksa draft.
 	if !canManageContent(p.User) {
 		post.AuthorID = p.User.ID
-		post.Status = "draft"
+		status, _ := normalizeStatusForRole(p.User, post.Status, post.Status)
+		post.Status = status
 		if post.Type == "page" {
 			post.Type = "post"
 		}
@@ -430,12 +443,28 @@ func (a *App) applyPostArgs(ctx context.Context, p mcpPrincipal, post *models.Po
 }
 
 func (a *App) saveMCPPost(ctx context.Context, p mcpPrincipal, post models.Post, prevStatus string) (int64, error) {
+	// Checklist pra-terbit SEO (kartu #61) untuk approved/
+	// scheduled/published dari status belum terbit, sama seperti
+	// form admin/API. Featured image lama yang belum termuat
+	// URL/alt-nya dilengkapi dulu agar cek alt akurat.
+	if post.FeaturedImageID > 0 && post.FeaturedImageURL == "" {
+		if media, err := a.Store.GetMedia(ctx, post.FeaturedImageID); err == nil {
+			post.FeaturedImageURL = media.FilePath
+			if post.FeaturedImageAlt == "" {
+				post.FeaturedImageAlt = media.AltText
+			}
+		}
+	}
+	if err := a.checkPrePublishSEO(prevStatus, post); err != nil {
+		return 0, err
+	}
 	post.RevisionAuthorID = p.User.ID
 	id, err := a.Store.SavePost(ctx, post)
 	if err != nil {
 		return 0, err
 	}
 	post.ID = id
+	a.auditWorkflow(ctx, p.User, p.IP, post, prevStatus)
 	a.InvalidatePageCache()
 	a.EmitWebhook(ctx, "post.updated", post)
 	if post.Status == "published" && prevStatus != "published" {

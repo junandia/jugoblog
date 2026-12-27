@@ -27,8 +27,9 @@ menyimpan hash SHA-256 token.
 | `slug` | tidak | Kosong = dibuat dari judul |
 | `excerpt` | tidak | Ringkasan |
 | `type` | tidak | `post` (default) atau `page` |
-| `status` | tidak | `draft` (default), `scheduled`, `published` |
+| `status` | tidak | `draft` (default), `pending`, `approved`, `scheduled`, `published` |
 | `published_at` | untuk scheduled | RFC3339 atau `YYYY-MM-DD HH:MM` WIB |
+| `featured_image_id` | tidak | ID media featured image (milik sendiri untuk author; wajib ada agar lolos checklist pra-terbit) |
 | `author_slug` | tidak | Slug author (hanya token admin/editor); kosong = pemilik token |
 | `category_slug` | tidak | Slug kategori yang sudah ada |
 | `tags` | tidak | Array nama tag; dibuat bila belum ada |
@@ -69,17 +70,17 @@ Error selalu JSON `{"error": "..."}`:
 |---|---|
 | 401 | Token kosong/salah |
 | 400 | Body bukan JSON valid |
-| 422 | Field wajib kosong, `published_at` tidak valid, author/kategori tidak dikenal, atau slug bentrok |
+| 422 | Field wajib kosong, `published_at` tidak valid, author/kategori tidak dikenal, slug bentrok, atau checklist pra-terbit SEO belum lolos |
 
 Batas ukuran body 2 MB. Artikel `scheduled` belum tampil publik sebelum
-`published_at` tercapai; `draft` tidak tampil sampai diterbitkan dari admin
-atau API.
+`published_at` tercapai; `draft`/`pending`/`approved` tidak tampil publik
+sampai dijadwalkan/diterbitkan editor/admin.
 
 ## REST API v1 dan webhook
 
 Token dibuat di admin **API / Webhook** dengan scope `posts:read`, `posts:write`, `posts:delete` (token tampil sekali, bisa dicabut seketika). Endpoint: `GET /api/v1/posts`, `GET /api/v1/posts/{slug}`, `POST /api/v1/posts`, `PUT /api/v1/posts/{id}`, `DELETE /api/v1/posts/{id}`, `GET /api/v1/categories`, `GET /api/v1/tags` dengan `Authorization: Bearer TOKEN`. Webhook `post.published`/`post.updated`/`post.deleted` dikirim JSON dengan header `X-JuGoBlog-Signature: sha256=HMAC` dan retry maks 5x; webhook yang dimatikan berhenti seketika termasuk antreannya. Plugin eksternal hanya lewat API/webhook berizin terbatas ini.
 
-RBAC token sama dengan web UI/MCP: token terikat user pemiliknya. Token author hanya bisa membuat/mengubah/menghapus artikel miliknya sendiri dan artikelnya selalu tersimpan sebagai `draft` (permintaan `published`/`scheduled`/`page`/`author_slug` diabaikan); mengubah atau menghapus artikel user lain ditolak `403`. Token editor/admin mengelola konten semua user dan boleh publish serta menentukan `author_slug`. `canonical_url` hanya boleh `http`/`https` atau path relatif.
+RBAC token sama dengan web UI/MCP: token terikat user pemiliknya. Token author hanya bisa membuat/mengubah/menghapus artikel miliknya sendiri dan artikelnya hanya boleh `draft`/`pending` (menunggu review; permintaan `approved`/`published`/`scheduled`/`page`/`author_slug` dipaksa draft/post/dirinya); mengubah atau menghapus artikel user lain ditolak `403`. Token editor/admin mengelola konten semua user dan boleh approve/publish serta menentukan `author_slug`. Transisi ke `approved`/`scheduled`/`published` untuk artikel yang belum terbit wajib lolos checklist pra-terbit SEO (tanpa cek berstatus gagal di SEO checker; halaman dikecualikan, artikel yang sudah terbit tidak diblokir retroaktif) — gagal dibalas `422` menyebut item yang harus diperbaiki. `canonical_url` hanya boleh `http`/`https` atau path relatif.
 
 ## MCP untuk agent AI
 

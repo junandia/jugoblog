@@ -3,8 +3,10 @@
 //
 // Aturan mencerminkan standar artikel Junandia: 800-1000 kata, SEO
 // title/meta/slug pendek, FAQ bila cocok, internal link, featured
-// image, alt text, heading rapi. Skor hanya saran — tidak pernah
-// memblokir simpan/publish.
+// image, alt text, heading rapi. Panel editor menampilkan skor
+// sebagai saran; gerbang pra-terbit workflow editorial (kartu #61)
+// memakai cek berstatus "fail" dari hasil ini untuk menolak
+// transisi ke approved/scheduled/published (lihat controllers).
 //
 // Logika ini murni (tanpa database) supaya bisa diuji unit dan
 // dihitung ulang server-side lewat endpoint /admin/seo-check.
@@ -274,7 +276,16 @@ func Analyze(in Input) Result {
 	}
 
 	// --- Gambar: alt text + featured image ---
-	imgs := imgRe.FindAllString(in.ContentHTML, -1)
+	// Thumbnail YouTube lite (jb-yt-thumb) dekoratif di dalam tombol
+	// ber-aria-label; alt kosongnya disengaja dan tidak dihitung
+	// gambar isi tanpa alt (kalau dihitung, artikel berblok YouTube
+	// tidak akan pernah lolos gerbang pra-terbit).
+	var imgs []string
+	for _, img := range imgRe.FindAllString(in.ContentHTML, -1) {
+		if !strings.Contains(img, "jb-yt-thumb") {
+			imgs = append(imgs, img)
+		}
+	}
 	imgsNoAlt := 0
 	for _, img := range imgs {
 		m := altRe.FindStringSubmatch(img)

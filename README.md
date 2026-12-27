@@ -72,7 +72,8 @@ bisa dimigrasi dari WordPress lewat importer bawaan.
   statistik + artikel terbaru, daftar artikel badge status, form artikel
   (editor, SEO, featured image + alt, kategori/tag/author, jadwal),
   CRUD kategori/tag, sidebar + topbar responsif. Login bcrypt + session,
-  CRUD artikel (draft / published / scheduled, slug unik, konfirmasi
+  CRUD artikel (draft / menunggu review / disetujui / terjadwal / terbit,
+  slug unik, konfirmasi
   hapus), editor HTML dengan toolbar dan hitung kata, upload featured
   image tervalidasi tipe/ukuran + alt text, pilihan author per artikel,
   media library (`/admin/media`: upload, edit alt, hapus, picker
@@ -162,8 +163,15 @@ bisa dimigrasi dari WordPress lewat importer bawaan.
   atau ber-query tidak pernah di-cache.
 - **Penjadwalan** — artikel tampil sendiri saat `published_at` tercapai
   (zona waktu Asia/Jakarta), tanpa cron terpisah.
+- **Workflow editorial + kalender konten** — author mengirim artikel ke
+  menunggu review, editor/admin menyetujui/meminta revisi lalu
+  menjadwalkan/menerbitkan; komentar internal + penugasan reviewer per
+  artikel, kalender editorial bulanan per kategori/author
+  (`/admin/calendar`), dan checklist pra-terbit SEO wajib (tanpa cek
+  gagal) untuk disetujui/terjadwal/terbit. Semua transisi masuk audit log.
 - **API publikasi ber-token** — `POST /api/posts` untuk membuat artikel
-  draft/scheduled/published dari pipeline otomatis; token salah ditolak.
+  draft/pending/approved/scheduled/published dari pipeline otomatis
+  (author hanya draft/pending); token salah ditolak.
 - **MCP untuk agent AI** — server Model Context Protocol resmi
   (Streamable HTTP `POST /mcp` + stdio `jugoblog mcp`) dengan 27 tools:
   artikel (buat/edit/publish/jadwal/hapus), kategori/tag, media,
@@ -216,7 +224,7 @@ bisa dimigrasi dari WordPress lewat importer bawaan.
   gelap/majalah + aksen, multi-site per host, dan editor CSS/HTML
   kustom tersanitasi seperti WordPress Customizer.
 - **Pengguna & Role (RBAC)** — admin/editor/author ditegakkan
-  server-side; author hanya artikel/media sendiri dan selalu draft.
+  server-side; author hanya artikel/media sendiri dan hanya draft/menunggu review.
 - **Import/export portabel + PWA** — export JSON tanpa secret
   (semua artikel), import upsert slug+bahasa, manifest + service
   worker + halaman offline.

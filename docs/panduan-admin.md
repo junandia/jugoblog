@@ -17,7 +17,8 @@ kode benar; kode salah maksimal 5 kali lalu harus login ulang dari awal.
 
 ## Dashboard
 
-Dashboard menampilkan statistik artikel (total, terbit, draft, terjadwal),
+Dashboard menampilkan statistik artikel (total, terbit, draft, terjadwal,
+menunggu review, disetujui),
 jumlah kategori/tag/user, dan artikel terbaru. Dari sidebar: Dashboard,
 Artikel, Media Library, Kategori & Tag, Pengguna & Role, Redirect Manager,
 Monitoring / Alert, Audit Log, Sistem / Update, Profil & Keamanan, dan
@@ -65,11 +66,56 @@ di bagian Pengguna & Role).
   Env override (menang atas settings): `TRANSLATE_PROVIDER`
   (`mymemory`/`libretranslate`/`deepl`/`google`), `LIBRETRANSLATE_URL`,
   `DEEPL_API_KEY`, `GOOGLE_TRANSLATE_API_KEY`, `MYMEMORY_EMAIL`.
-- **Status**: `draft` (tidak tampil), `published` (tampil), `scheduled`
-  (tampil sendiri saat waktu terbit tercapai, zona Asia/Jakarta).
+- **Status**: `draft` (Draft), `pending` (Menunggu Review), `approved`
+  (Disetujui), `scheduled` (Terjadwal, tampil sendiri saat waktu terbit
+  tercapai, zona Asia/Jakarta), `published` (Terbit). Lihat bagian
+  **Workflow editorial** di bawah.
 - **Hapus** selalu meminta konfirmasi.
-- Artikel terjadwal yang belum waktunya dan draft membalas 404 di publik,
-  sama seperti slug yang tidak dikenal.
+- Artikel draft/menunggu review/disetujui dan terjadwal yang belum
+  waktunya membalas 404 di publik, sama seperti slug yang tidak dikenal;
+  ketiganya juga tidak masuk sitemap, RSS, pencarian, maupun cache halaman.
+
+## Workflow editorial & kalender konten
+
+Alur multi-author: author menulis **Draft** lalu **Kirim untuk Review**
+(status **Menunggu Review**); editor/admin **Setujui** (status
+**Disetujui**) atau **Minta Revisi** (kembali Draft); dari Disetujui
+editor/admin menjadwalkan (**Terjadwal**) atau menerbitkan (**Terbit**)
+lewat pilihan status Publikasi. Author hanya bisa Draft/Menunggu Review
+di semua jalur (form admin, API, MCP) — permintaan
+Disetujui/Terjadwal/Terbit dari author dipaksa Draft, jadi author tidak
+bisa melewati review. Editor/admin boleh semua status, termasuk
+menerbitkan langsung artikelnya sendiri. Tombol aksi ada di panel
+**Workflow Editorial** di bawah editor artikel dan bekerja atas artikel
+yang sudah tersimpan (simpan dulu perubahanmu).
+
+Panel yang sama memuat **penugasan reviewer** (editor/admin menugaskan
+user aktif editor/admin sebagai reviewer) dan **komentar internal** per
+artikel untuk diskusi author pemilik artikel dengan editor/admin.
+Komentar internal tidak pernah tampil di situs/API publik. Semua transisi
+(kirim review, setujui, minta revisi, jadwalkan, terbitkan), penugasan
+reviewer, dan komentar internal tercatat di Audit Log.
+
+**Checklist pra-terbit wajib**: transisi ke Disetujui/Terjadwal/Terbit
+untuk artikel yang belum terbit menjalankan SEO Checker; satu saja cek
+berstatus **gagal** (merah, mis. frasa kunci kosong, meta di luar
+120-160, di bawah 300 kata, tanpa H2, tanpa featured image, tanpa
+internal link, alt gambar isi kosong) menolak transisi dengan pesan
+menyebut item yang gagal dan status artikel tidak berubah. Cek **saran**
+(kuning: FAQ, tautan keluar, 300-799 kata, dll.) tidak memblokir.
+Artikel yang sudah Terbit dan tetap Terbit tidak diblokir retroaktif;
+halaman statis (type page) dikecualikan dari standar SEO artikel.
+Gerbang yang sama berlaku di form admin, API, MCP, dan restore revisi;
+impor portabel/WordPress oleh admin (migrasi konten lama) tidak
+melewatinya.
+
+**Kalender Editorial** (`/admin/calendar`, menu sidebar): tampilan
+bulanan artikel Menunggu Review/Disetujui/Terjadwal/Terbit yang punya
+tanggal (tanggal Menunggu Review/Disetujui adalah tanggal rencana
+terbit dari field tanggal di editor), dikelompokkan per tanggal dengan
+badge status/kategori/author, bisa difilter kategori dan author
+(`?month=YYYY-MM&category=&author=`). Author hanya melihat artikelnya
+sendiri; editor/admin melihat semua.
 
 ## Blok tutorial di editor
 
@@ -191,8 +237,10 @@ description 120-160 karakter, jumlah kata 800-1000, heading H2/H3 rapi,
 bagian FAQ bila cocok, alt text gambar, featured image, minimal 2
 internal link, tautan keluar, slug pendek, dan keterbacaan sederhana
 (rata-rata panjang kalimat/paragraf). Tiap cek berstatus lolos, saran
-perbaikan, atau perlu diperbaiki — skor hanya saran dan tidak pernah
-memblokir simpan/terbit. Di bawahnya ada **Saran Internal Link**:
+perbaikan, atau perlu diperbaiki. Skor tidak memblokir simpan
+Draft/Menunggu Review, tetapi cek berstatus gagal memblokir transisi ke
+Disetujui/Terjadwal/Terbit (checklist pra-terbit, lihat bagian Workflow
+editorial). Di bawahnya ada **Saran Internal Link**:
 artikel terbit lain yang relevan (kategori/tag sama, judul/frasa kunci
 mirip) lengkap dengan alasan relevansinya; klik **Sisipkan** untuk
 menautkannya di posisi kursor konten (teks terblok dipakai sebagai
@@ -247,7 +295,7 @@ disembunyikan):
 | Kemampuan | Admin | Editor | Author |
 |---|---|---|---|
 | Dashboard & daftar artikel | semua artikel | semua artikel | hanya artikel sendiri |
-| Buat/edit/hapus artikel | semua, boleh publish & jadwal | semua, boleh publish & jadwal | hanya milik sendiri, selalu draft |
+| Buat/edit/hapus artikel | semua, boleh approve/publish & jadwal | semua, boleh approve/publish & jadwal | hanya milik sendiri, Draft/Menunggu Review saja |
 | Auto-translate & revisi | semua artikel | semua artikel | hanya artikel sendiri |
 | Media Library | semua media | semua media | hanya upload sendiri |
 | Kategori & tag | ya | ya | tidak (tag yang sudah ada boleh dipilih) |
@@ -259,8 +307,9 @@ disembunyikan):
 | Profil & 2FA sendiri | ya | ya | ya |
 
 Author yang mencoba membuka menu atau artikel/media di luar haknya
-mendapat **403**, dan status publish/jadwal yang dipaksakan lewat form
-tetap disimpan sebagai draft atas nama dirinya sendiri.
+mendapat **403**, dan status disetujui/publish/jadwal yang dipaksakan
+lewat form/API/MCP tetap disimpan sebagai draft atas nama dirinya
+sendiri; author boleh mengirim artikelnya ke Menunggu Review.
 
 ## Redirect Manager
 

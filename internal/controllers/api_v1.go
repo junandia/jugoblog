@@ -98,6 +98,7 @@ func (a *App) APIv1UpdatePost(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusForbidden, map[string]string{"error": "artikel bukan milik Anda"})
 		return
 	}
+	prevStatus := post.Status
 	var req apiPostRequest
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 2<<20)).Decode(&req); err != nil {
 		writeJSON(w, 400, map[string]string{"error": "JSON tidak valid"})
@@ -113,13 +114,11 @@ func (a *App) APIv1UpdatePost(w http.ResponseWriter, r *http.Request) {
 		post.ContentHTML = req.Content
 	}
 	if req.Status != "" {
-		switch req.Status {
-		case "draft", "scheduled", "published":
-			post.Status = req.Status
-		default:
-			writeJSON(w, 422, map[string]string{"error": "status hanya draft/scheduled/published"})
+		if !validPostStatus(req.Status) {
+			writeJSON(w, 422, map[string]string{"error": "status hanya draft/pending/approved/scheduled/published"})
 			return
 		}
+		post.Status = req.Status
 	}
 	if req.PublishedAt != "" {
 		t, err := parseAPITime(req.PublishedAt)
@@ -142,14 +141,32 @@ func (a *App) APIv1UpdatePost(w http.ResponseWriter, r *http.Request) {
 		post.CanonicalURL = req.CanonicalURL
 	}
 	// RBAC sama dengan web UI/MCP: author hanya artikelnya sendiri
-	// dan selalu draft (tidak bisa publish/schedule/page).
+	// dan hanya draft/pending (tidak bisa approve/publish/jadwal/
+	// page); tanpa status di request, pending dipertahankan.
 	if !canManageContent(principal.User) {
 		post.AuthorID = principal.User.ID
-		post.Status = "draft"
+		status, _ := normalizeStatusForRole(principal.User, req.Status, prevStatus)
+		post.Status = status
 		post.Type = "post"
+	}
+	if req.FeaturedImageID > 0 {
+		media, err := a.Store.GetMedia(r.Context(), req.FeaturedImageID)
+		if err != nil || !canAccessMedia(principal.User, media) {
+			writeJSON(w, 422, map[string]string{"error": "featured_image_id tidak dikenal atau bukan media Anda"})
+			return
+		}
+		post.FeaturedImageID = media.ID
+		post.FeaturedImageURL = media.FilePath
+		post.FeaturedImageAlt = media.AltText
 	}
 	if post.Status == "scheduled" && post.PublishedAt.IsZero() {
 		writeJSON(w, 422, map[string]string{"error": "scheduled wajib published_at"})
+		return
+	}
+	// Checklist pra-terbit SEO untuk approved/scheduled/published
+	// dari status belum terbit.
+	if err := a.checkPrePublishSEO(prevStatus, post); err != nil {
+		writeJSON(w, 422, map[string]string{"error": err.Error()})
 		return
 	}
 	post.RevisionAuthorID = principal.User.ID
@@ -161,8 +178,9 @@ func (a *App) APIv1UpdatePost(w http.ResponseWriter, r *http.Request) {
 	if saved, err := a.Store.GetPostAdmin(r.Context(), post.ID); err == nil {
 		post = saved
 	}
+	a.auditWorkflowRequest(r, principal.User, post, prevStatus)
 	a.EmitWebhook(r.Context(), "post.updated", post)
-	if post.Status == "published" {
+	if post.Status == "published" && prevStatus != "published" {
 		a.EmitWebhook(r.Context(), "post.published", post)
 	}
 	writeJSON(w, 200, map[string]any{"data": postJSON(a, post)})

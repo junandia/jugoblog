@@ -97,7 +97,7 @@ func (a *App) currentUser(r *http.Request) (models.User, bool) {
 //   - admin: penuh, termasuk Sistem, Pengguna & Role, Audit,
 //     Monitoring, Redirect.
 //   - editor: artikel/media/kategori/tag semua user, tanpa menu admin.
-//   - author: hanya artikel/media sendiri, artikel selalu draft.
+//   - author: hanya artikel/media sendiri, artikel draft/menunggu review.
 func isAdminUser(u models.User) bool { return u.Role == models.RoleAdmin }
 
 // canManageContent true untuk admin/editor: mengelola konten semua user.

@@ -11,7 +11,8 @@ ringkasan newsletter. Protokol JSON-RPC 2.0 versi `2025-06-18`
 Buat token di admin **API / MCP / Webhook**:
 
 1. Pilih **pemilik token** (user JuGoBlog). Agent mengikuti RBAC user
-   itu: author hanya artikel/media sendiri dan selalu draft, editor
+   itu: author hanya artikel/media sendiri dan hanya draft/pending
+   (menunggu review), editor
    mengelola konten semua user + komentar/analytics, admin penuh
    (termasuk redirect/newsletter).
 2. Pilih **scope** seminimal mungkin. Token tampil sekali; server hanya
@@ -113,6 +114,12 @@ Prompts: `tulis_artikel` (topik, kategori, bahasa),
 
 Alur menulis yang disarankan: `site_info` → `categories_list` →
 `posts_create` status `draft` → `posts_get` periksa →
-`posts_publish`/`posts_schedule`. Artikel dwibahasa: `language=en`
+`posts_publish`/`posts_schedule`. Status workflow: `draft`, `pending`
+(menunggu review), `approved` (disetujui), `scheduled`, `published`;
+token author hanya boleh `draft`/`pending` (permintaan
+approved/scheduled/published dipaksa draft). Transisi ke
+approved/scheduled/published untuk artikel belum terbit wajib lolos
+checklist pra-terbit SEO (tanpa cek berstatus gagal; halaman
+dikecualikan) — tool mengembalikan error menyebut item yang gagal. Artikel dwibahasa: `language=en`
 untuk versi Inggris (`/en/`), tautkan pasangan dengan
 `translation_of_id`.

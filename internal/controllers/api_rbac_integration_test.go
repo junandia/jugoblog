@@ -51,6 +51,7 @@ func TestAPIRBACIntegration(t *testing.T) {
 		return id
 	}
 	exec(`DELETE FROM posts WHERE slug LIKE 'apirbac-%'`)
+	exec(`DELETE FROM media WHERE file_name LIKE 'apirbac-%'`)
 	mkUser := func(username, role string) int64 {
 		exec(`INSERT INTO users (username,email,password_hash,display_name,slug,role,is_active)
 			VALUES (?,?, 'x', ?, ?, ?, 1)
@@ -167,10 +168,17 @@ func TestAPIRBACIntegration(t *testing.T) {
 			t.Fatalf("read-only POST %s = %d, mau 403", path, code)
 		}
 	}
-	// Admin tetap bisa publish + atribusi pemilik token.
+	// Admin tetap bisa publish + atribusi pemilik token. Sejak
+	// gerbang pra-terbit #61 artikelnya harus lolos SEO checker
+	// (frasa kunci, meta, ±800 kata, featured image, internal link).
+	mediaID := exec(`INSERT INTO media (file_name,file_path,mime_type,file_size,alt_text,uploaded_by)
+		VALUES ('apirbac-featured.jpg','/uploads/apirbac-featured.jpg','image/jpeg',10,'Thumbnail terbit admin API',?)`, adminID)
 	code, out = call(adminToken, http.MethodPost, "/api/v1/posts", map[string]any{
-		"title": "Terbit Admin API", "content": "<p>x</p>",
-		"status": "published", "slug": "apirbac-admin-published",
+		"title":   "Terbit Admin API yang Aman untuk Publikasi Otomatis",
+		"content": ed61SEOContent("Terbit admin API yang aman bisa dilakukan lewat token."),
+		"status":  "published", "slug": "apirbac-terbit-admin-api",
+		"meta_description": "Terbit admin API yang aman untuk publikasi otomatis JuGoBlog dengan checklist SEO lengkap dan featured image yang sesuai standar.",
+		"focus_keyword":    "terbit admin API", "featured_image_id": mediaID,
 	})
 	if code != http.StatusCreated || out["status"] != "published" ||
 		out["author"] != "apirbac-admin" {
