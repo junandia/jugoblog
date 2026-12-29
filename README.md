@@ -131,6 +131,17 @@ bisa dimigrasi dari WordPress lewat importer bawaan.
   terakhir diperbarui, saran tautan relevan 1-klik sisip
   (paragraf Baca juga, revisi tersimpan dulu), tautan edit,
   ekspor CSV/JSON mengikuti filter.
+- **Monitor broken link + log 404** — menu admin **Monitor Link
+  & 404** (`/admin/link-monitor`, admin/editor): log 404 publik
+  teragregasi per host+path (hit, referrer tanpa query, tanpa IP
+  mentah; probe bot tidak dicatat) dengan saran target dari
+  kemiripan slug dan redirect 301 satu klik (khusus admin), plus
+  pemindaian broken link artikel terbit otomatis mingguan/manual
+  (internal dicocokkan ke path dikenal aplikasi, eksternal
+  HEAD/GET berpenjaga SSRF; hanya 404/410 yang disebut rusak,
+  timeout/403/429/5xx dicatat tidak dapat dipastikan), perbaikan
+  link satu klik dengan revisi tersimpan, abaikan/tandai selesai
+  (migration 0022).
 - **Sitemap, robots, ads, RSS** — `/sitemap.xml` dari artikel published,
   `/sitemap-news.xml` format Google News (artikel 2 hari terakhir,
   dwibahasa), `/robots.txt` mengumumkan ketiganya di mode normal,

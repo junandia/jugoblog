@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/junandia/jugoblog/internal/config"
+	"github.com/junandia/jugoblog/internal/linkmonitor"
 	"github.com/junandia/jugoblog/internal/models"
 	"github.com/junandia/jugoblog/internal/monitoring"
 	"github.com/junandia/jugoblog/internal/version"
@@ -64,6 +65,13 @@ type App struct {
 	// rate-limit auto-translate per user (translate.go).
 	translateMu   sync.Mutex
 	translateHits map[int64][]time.Time
+	// monitor broken link (link_monitor.go, kartu #62): satu
+	// pemindaian berjalan pada satu waktu; linkCheckerOverride
+	// hanya untuk test (pemeriksa eksternal palsu).
+	linkScanMu          sync.Mutex
+	linkScanRunning     bool
+	linkCheckerOverride linkmonitor.Checker
+	linkExternalClient  *http.Client
 }
 
 // HomeController adalah nama lama App (kompatibilitas test Sprint 2).
@@ -583,6 +591,10 @@ func (a *App) NotFound(w http.ResponseWriter, r *http.Request) {
 		redirectWithCacheHeaders(w, r, target, code)
 		return
 	}
+	// Log 404 publik teragregasi (kartu #62): path + referrer
+	// tanpa query, tanpa IP mentah. Best-effort, tidak pernah
+	// menggagalkan halaman 404-nya sendiri.
+	a.recordNotFound(r)
 	lang := "id"
 	if strings.HasPrefix(r.URL.Path, "/en/") || r.URL.Path == "/en" {
 		lang = "en"

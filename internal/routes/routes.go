@@ -152,6 +152,16 @@ func New(app *controllers.App) http.Handler {
 	mux.HandleFunc("GET /admin/content-audit", contentManager(app.AdminContentAudit))
 	mux.HandleFunc("GET /admin/content-audit/export", contentManager(app.AdminContentAuditExport))
 	mux.HandleFunc("POST /admin/content-audit/insert-link", contentManager(app.AdminContentAuditInsertLink))
+	// Monitor broken link + log 404 (kartu #62): admin/editor
+	// melihat/memindai/menandai/memperbaiki link; membuat
+	// redirect tetap khusus admin seperti Redirect Manager.
+	mux.HandleFunc("GET /admin/link-monitor", contentManager(app.AdminLinkMonitor))
+	mux.HandleFunc("POST /admin/link-monitor/scan", contentManager(app.AdminLinkScan))
+	mux.HandleFunc("POST /admin/link-monitor/notfound/{id}/action", contentManager(app.AdminNotFoundAction))
+	mux.HandleFunc("POST /admin/link-monitor/notfound/{id}/redirect", adminOnly(app.AdminNotFoundRedirect))
+	mux.HandleFunc("POST /admin/link-monitor/broken/{id}/action", contentManager(app.AdminBrokenLinkAction))
+	mux.HandleFunc("POST /admin/link-monitor/broken/{id}/fix", contentManager(app.AdminBrokenLinkFix))
+	mux.HandleFunc("POST /admin/link-monitor/broken/{id}/redirect", adminOnly(app.AdminBrokenLinkRedirect))
 	mux.HandleFunc("POST /admin/analytics/ab", contentManager(app.AdminCreateABTest))
 	mux.HandleFunc("POST /admin/analytics/ab/{id}/finish", contentManager(app.AdminFinishABTest))
 	// Formulir/kontak: kiriman berisi data pribadi pengirim,

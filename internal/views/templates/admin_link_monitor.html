@@ -1,0 +1,140 @@
+{{define "content"}}
+<div class="content-header px-0 pt-0"><h1 class="m-0">Monitor Link &amp; 404</h1></div>
+<p class="text-muted">Log 404 publik teragregasi (path, referrer, jumlah hit — <strong>tanpa IP mentah</strong>) dan hasil pemindaian broken link artikel terbit. Pemindaian berjalan otomatis mingguan; tombol di bawah memindai sekarang. Tautan eksternal yang timeout/403/429/5xx dicatat <strong>tidak dapat dipastikan</strong>, bukan rusak.</p>
+
+<div class="row">
+  <div class="col-md-3"><div class="small-box bg-danger"><div class="inner"><h3>{{.Summary.BrokenOpen}}</h3><p>Broken link terbuka</p></div></div></div>
+  <div class="col-md-3"><div class="small-box bg-warning"><div class="inner"><h3>{{.Summary.UnknownOpen}}</h3><p>Tidak dapat dipastikan</p></div></div></div>
+  <div class="col-md-3"><div class="small-box bg-info"><div class="inner"><h3>{{.Summary.NotFoundOpen}}</h3><p>Path 404 terbuka ({{.Summary.NotFoundHits}} hit)</p></div></div></div>
+  <div class="col-md-3"><div class="small-box bg-success"><div class="inner"><h3>{{.Summary.NotFoundResolved}}</h3><p>404 selesai ditangani</p></div></div></div>
+</div>
+
+<div class="card">
+  <div class="card-body">
+    <div class="d-flex flex-wrap align-items-center">
+      <form method="post" action="/admin/link-monitor/scan" class="mr-3 mb-2">
+        <input type="hidden" name="csrf" value="{{.CSRF}}">
+        <input type="hidden" name="status" value="{{.Status}}">
+        <button type="submit" class="btn btn-junandia"{{if .ScanRunning}} disabled{{end}}><i class="fas fa-search mr-1"></i>{{if .ScanRunning}}Pemindaian berjalan…{{else}}Pindai Broken Link Sekarang{{end}}</button>
+      </form>
+      <div class="mb-2">
+        {{if .LastScanAt}}<span class="text-muted">Pindai terakhir: {{.LastScanAt}}{{if .LastSummary}} — {{.LastSummary}}{{end}}</span>
+        {{else}}<span class="text-muted">Belum pernah dipindai. Pemindaian pertama juga berjalan otomatis.</span>{{end}}
+        {{if .LastError}}<br><span class="text-danger">Error terakhir: {{.LastError}}</span>{{end}}
+      </div>
+    </div>
+    <div class="btn-group mt-2" role="group" aria-label="Filter status">
+      <a href="/admin/link-monitor?status=open" class="btn btn-sm {{if eq .Status "open"}}btn-primary{{else}}btn-outline-primary{{end}}">Terbuka</a>
+      <a href="/admin/link-monitor?status=ignored" class="btn btn-sm {{if eq .Status "ignored"}}btn-primary{{else}}btn-outline-primary{{end}}">Diabaikan</a>
+      <a href="/admin/link-monitor?status=resolved" class="btn btn-sm {{if eq .Status "resolved"}}btn-primary{{else}}btn-outline-primary{{end}}">Selesai</a>
+    </div>
+  </div>
+</div>
+
+<div class="card card-outline card-junandia">
+  <div class="card-header"><h3 class="card-title"><i class="fas fa-unlink mr-1"></i>Broken Link di Artikel ({{len .BrokenLinks}} tampil)</h3></div>
+  <div class="card-body p-0 table-responsive">
+    <table class="table table-striped mb-0">
+      <thead><tr><th>Link</th><th>Di artikel</th><th>Hasil</th><th>Terakhir diperiksa</th><th style="min-width:280px">Perbaiki / tindak</th></tr></thead>
+      <tbody>
+      {{range .BrokenLinks}}
+      <tr>
+        <td>
+          <code>{{.URL}}</code>
+          {{if .AnchorText}}<br><small class="text-muted">teks: “{{.AnchorText}}”{{if gt .Occurrences 1}} · {{.Occurrences}}×{{end}}</small>{{end}}
+          <br><span class="badge badge-secondary">{{.Kind}}</span>
+        </td>
+        <td><a href="/admin/posts/{{.PostID}}/edit">{{.PostTitle}}</a><br><small class="text-muted">{{.PostURLPath}}</small></td>
+        <td>
+          {{if eq .Result "broken"}}<span class="badge badge-danger">rusak{{if .HTTPStatus}} {{.HTTPStatus}}{{end}}</span>
+          {{else}}<span class="badge badge-warning">tidak dapat dipastikan{{if .HTTPStatus}} {{.HTTPStatus}}{{end}}</span>{{end}}
+          {{if .Detail}}<br><small class="text-muted">{{.Detail}}</small>{{end}}
+        </td>
+        <td class="text-nowrap">{{tanggalWaktu .LastChecked}}</td>
+        <td>
+          {{if eq .Status "resolved"}}
+            <form method="post" action="/admin/link-monitor/broken/{{.ID}}/action" class="d-inline">
+              <input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="status" value="{{$.Status}}">
+              <button name="action" value="reopen" class="btn btn-sm btn-outline-secondary">Buka lagi</button>
+            </form>
+          {{else}}
+            <form method="post" action="/admin/link-monitor/broken/{{.ID}}/fix" class="mb-1">
+              <input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="status" value="{{$.Status}}">
+              <div class="input-group input-group-sm">
+                <input name="target" class="form-control" value="{{.Suggestion}}" placeholder="Tujuan pengganti, mis. /slug-baru/" aria-label="Tujuan pengganti link">
+                <div class="input-group-append"><button type="submit" class="btn btn-success">Perbaiki link</button></div>
+              </div>
+              {{if .Suggestion}}<small class="text-muted">Saran: {{.SuggestionFor}} (kemiripan {{.Score}}%) — bisa diubah sebelum disimpan. Revisi artikel tersimpan.</small>{{end}}
+            </form>
+            {{if and $.IsAdmin (eq .Kind "internal")}}
+            <form method="post" action="/admin/link-monitor/broken/{{.ID}}/redirect" class="mb-1">
+              <input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="status" value="{{$.Status}}">
+              <div class="input-group input-group-sm">
+                <input name="target" class="form-control" value="{{.Suggestion}}" placeholder="Tujuan redirect 301" aria-label="Tujuan redirect">
+                <div class="input-group-append"><button type="submit" class="btn btn-outline-primary">Buat redirect 301</button></div>
+              </div>
+            </form>
+            {{end}}
+            <form method="post" action="/admin/link-monitor/broken/{{.ID}}/action" class="d-inline">
+              <input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="status" value="{{$.Status}}">
+              {{if eq .Status "ignored"}}<button name="action" value="reopen" class="btn btn-sm btn-outline-secondary">Buka lagi</button>
+              {{else}}<button name="action" value="ignore" class="btn btn-sm btn-outline-secondary">Abaikan</button>{{end}}
+              <button name="action" value="resolve" class="btn btn-sm btn-outline-success">Tandai selesai</button>
+            </form>
+          {{end}}
+        </td>
+      </tr>
+      {{else}}
+      <tr><td colspan="5" class="text-muted">{{if eq .Status "open"}}Tidak ada broken link terbuka. Jalankan pemindaian untuk memeriksa semua artikel terbit.{{else}}Tidak ada data pada status ini.{{end}}</td></tr>
+      {{end}}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card card-outline card-junandia">
+  <div class="card-header"><h3 class="card-title"><i class="fas fa-exclamation-circle mr-1"></i>Log 404 Teratas ({{len .NotFounds}} tampil)</h3></div>
+  <div class="card-body p-0 table-responsive">
+    <table class="table table-striped mb-0">
+      <thead><tr><th>Path 404</th><th>Hit</th><th>Referrer terakhir</th><th>Terakhir terlihat</th><th style="min-width:280px">Buat redirect / tindak</th></tr></thead>
+      <tbody>
+      {{range .NotFounds}}
+      <tr>
+        <td><code>{{.Path}}</code>{{if .Host}}<br><small class="text-muted">{{.Host}}</small>{{end}}</td>
+        <td><strong>{{.Hits}}</strong></td>
+        <td>{{if .Referrer}}<small>{{.Referrer}}</small>{{else}}<span class="text-muted">—</span>{{end}}</td>
+        <td class="text-nowrap">{{tanggalWaktu .LastSeen}}<br><small class="text-muted">pertama {{tanggalWaktu .FirstSeen}}</small></td>
+        <td>
+          {{if eq .Status "resolved"}}
+            <form method="post" action="/admin/link-monitor/notfound/{{.ID}}/action" class="d-inline">
+              <input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="status" value="{{$.Status}}">
+              <button name="action" value="reopen" class="btn btn-sm btn-outline-secondary">Buka lagi</button>
+            </form>
+          {{else}}
+            {{if $.IsAdmin}}
+            <form method="post" action="/admin/link-monitor/notfound/{{.ID}}/redirect" class="mb-1">
+              <input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="status" value="{{$.Status}}">
+              <div class="input-group input-group-sm">
+                <input name="target" class="form-control" value="{{.Suggestion}}" placeholder="Tujuan redirect, mis. /slug-baru/" aria-label="Tujuan redirect 404">
+                <div class="input-group-append"><button type="submit" class="btn btn-primary">Redirect 301</button></div>
+              </div>
+              {{if .Suggestion}}<small class="text-muted">Saran: {{.SuggestionFor}} (kemiripan {{.Score}}%) — bisa diubah sebelum disimpan.</small>{{end}}
+            </form>
+            {{else}}<small class="text-muted d-block mb-1">Membuat redirect khusus admin; editor dapat mengabaikan/menandai selesai.</small>{{end}}
+            <form method="post" action="/admin/link-monitor/notfound/{{.ID}}/action" class="d-inline">
+              <input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="status" value="{{$.Status}}">
+              {{if eq .Status "ignored"}}<button name="action" value="reopen" class="btn btn-sm btn-outline-secondary">Buka lagi</button>
+              {{else}}<button name="action" value="ignore" class="btn btn-sm btn-outline-secondary">Abaikan</button>{{end}}
+              <button name="action" value="resolve" class="btn btn-sm btn-outline-success">Tandai selesai</button>
+            </form>
+          {{end}}
+        </td>
+      </tr>
+      {{else}}
+      <tr><td colspan="5" class="text-muted">{{if eq .Status "open"}}Belum ada 404 publik tercatat.{{else}}Tidak ada data pada status ini.{{end}}</td></tr>
+      {{end}}
+      </tbody>
+    </table>
+  </div>
+</div>
+{{end}}

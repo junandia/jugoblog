@@ -325,6 +325,7 @@ func (a *App) StartFeatureJobs(ctx context.Context) {
 					a.purgeOldFormSubmissions(ctx)
 					a.ProcessDueWebhooks(ctx)
 					a.maybeScheduledBackup(ctx)
+					a.maybeScheduledLinkScan(ctx)
 				}
 			}
 		}

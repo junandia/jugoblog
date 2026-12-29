@@ -98,6 +98,7 @@ func New() (*Views, error) {
 		"admin_comments":         "admin_layout",
 		"admin_analytics":        "admin_layout",
 		"admin_content_audit":    "admin_layout",
+		"admin_link_monitor":     "admin_layout",
 		"admin_calendar":         "admin_layout",
 		"admin_newsletter":       "admin_layout",
 		"admin_sites":            "admin_layout",

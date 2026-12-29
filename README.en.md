@@ -169,6 +169,17 @@ content can be migrated from WordPress with the built-in importer.
   relevant one-click link-insert suggestions (Related reading
   paragraph, revision saved first), edit links, CSV/JSON export
   following the filter.
+- **Broken link monitor + 404 log** — the **Monitor Link & 404**
+  admin menu (`/admin/link-monitor`, admin/editor): an aggregated
+  public 404 log per host+path (hits, referrer without query, no
+  raw IPs; bot probes are not recorded) with slug-similarity
+  target suggestions and one-click 301 redirects (admin only),
+  plus weekly/manual broken-link scanning of published articles
+  (internal links matched against paths the app knows, external
+  links checked with HEAD/GET behind an SSRF guard; only 404/410
+  counts as broken, timeouts/403/429/5xx are recorded as
+  unknown), one-click link fixes with a saved revision, and
+  ignore/mark-resolved actions (migration 0022).
 - **Sitemap, robots, ads, RSS** — `/sitemap.xml` from published
   articles, `/sitemap-news.xml` in Google News format (articles from
   the last 2 days, bilingual), `/robots.txt` announcing all three in
