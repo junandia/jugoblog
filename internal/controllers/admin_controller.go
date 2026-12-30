@@ -468,6 +468,20 @@ func (a *App) SavePost(w http.ResponseWriter, r *http.Request) {
 			post.FeaturedImageAlt = alt
 		}
 	}
+	// OG image manual (kartu #66): picker og_media_id sama pola
+	// featured — "" tidak diubah, "0" hapus OG manual (fallback
+	// featured/gambar otomatis lagi), id lain pakai media itu.
+	// OG manual menang atas featured + gambar OG otomatis.
+	if picker := strings.TrimSpace(r.FormValue("og_media_id")); picker != "" {
+		pickerID, _ := strconv.ParseInt(picker, 10, 64)
+		if pickerID == 0 {
+			post.OGImageID = 0
+			post.OGImageURL = ""
+		} else if media, err := a.Store.GetMedia(r.Context(), pickerID); err == nil && canAccessMedia(current, media) {
+			post.OGImageID = media.ID
+			post.OGImageURL = media.FilePath
+		}
+	}
 	// Checklist pra-terbit wajib (kartu #61): approved/scheduled/
 	// published dari status belum terbit harus lolos SEO checker
 	// tanpa cek "fail". Ditolak = artikel tidak berubah di database

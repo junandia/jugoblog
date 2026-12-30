@@ -17,6 +17,9 @@
 <meta property="og:type" content="{{if .OGType}}{{.OGType}}{{else}}website{{end}}">
 {{if .Canonical}}<meta property="og:url" content="{{.Canonical}}">{{end}}
 {{if .OGImage}}<meta property="og:image" content="{{.OGImage}}">
+{{if .OGImageWidth}}<meta property="og:image:width" content="{{.OGImageWidth}}">
+<meta property="og:image:height" content="{{.OGImageHeight}}">{{end}}
+{{if .OGImageType}}<meta property="og:image:type" content="{{.OGImageType}}">{{end}}
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="{{.OGImage}}">{{end}}
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230f766e'/%3E%3Ctext x='32' y='44' font-family='Arial' font-size='36' font-weight='bold' fill='white' text-anchor='middle'%3EJ%3C/text%3E%3C/svg%3E">

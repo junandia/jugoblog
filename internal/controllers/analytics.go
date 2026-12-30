@@ -28,7 +28,8 @@ func (a *App) AnalyticsMiddleware(next http.Handler) http.Handler {
 			if !strings.HasPrefix(p, "/admin") && !strings.HasPrefix(p, "/static/") &&
 				!strings.HasPrefix(p, "/uploads/") && !strings.HasPrefix(p, "/api/") &&
 				!strings.HasPrefix(p, "/install") && p != "/healthz" && p != "/robots.txt" &&
-				p != "/ads.txt" && !strings.HasPrefix(p, "/sitemap") && !strings.Contains(p, "/feed") {
+				p != "/ads.txt" && !strings.HasPrefix(p, "/sitemap") && !strings.Contains(p, "/feed") &&
+				!strings.HasPrefix(p, "/og/") && !strings.HasPrefix(p, "/en/og/") {
 				ip := clientIP(r)
 				salt := time.Now().In(models.Jakarta).Format("2006-01-02")
 				a.Store.RecordPageView(r.Context(), p, models.VisitorHash(ip, r.UserAgent(), salt))

@@ -158,6 +158,18 @@ bisa dimigrasi dari WordPress lewat importer bawaan.
   404). **Google tidak mendukung IndexNow** — ping ini untuk Bing,
   Yandex, Seznam, Naver, Yep, dan peserta lain; untuk Google tetap
   sitemap + Search Console (migration 0025).
+- **Gambar OG/featured otomatis** — artikel tanpa OG image manual
+  dan tanpa featured image mendapat fallback `og:image` +
+  `twitter:image` PNG 1280×720 navy-teal (badge kategori, judul
+  besar wrap otomatis, nama situs, tanpa wajah) di
+  `/og/{slug}.png` (Inggris `/en/og/{slug}.png`), hanya untuk
+  artikel terbit (draft 404), deterministik dengan ETag/304 dan
+  URL berversi hash sehingga judul/kategori berubah otomatis
+  menginvalidasi cache. Font Go Bold/Regular ter-embed dari
+  `golang.org/x/image` (BSD-3-Clause). Editor artikel menampilkan
+  pratinjau langsung (termasuk draft, wajib login) dan picker OG
+  manual dari media library; featured/OG manual selalu menang —
+  generator ini fallback, bukan pengganti gambar utama/Canva.
 - **Sitemap, robots, ads, RSS** — `/sitemap.xml` dari artikel published,
   `/sitemap-news.xml` format Google News (artikel 2 hari terakhir,
   dwibahasa), `/robots.txt` mengumumkan ketiganya di mode normal,

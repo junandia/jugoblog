@@ -248,6 +248,47 @@
         </div>
       </div>
 
+      <div class="card card-outline card-junandia" id="og-card">
+        <div class="card-header"><h3 class="card-title"><i class="fas fa-share-alt mr-1"></i>Gambar OG Otomatis <small class="text-muted">/ Automatic OG Image</small></h3></div>
+        <div class="card-body">
+          <img id="og-preview" class="img-fluid rounded mb-2" width="1280" height="720"
+               src="/admin/og-preview.png?title={{.Post.Title | urlquery}}&amp;category={{.Post.CategoryName | urlquery}}&amp;lang={{.Post.Lang}}"
+               alt="Pratinjau gambar OG otomatis 1280x720 / Automatic OG image preview">
+          <p class="small text-muted">Pratinjau langsung dari judul + kategori di form ini (termasuk draft sebelum terbit) / <em>Live preview from the title + category in this form, including unpublished drafts.</em>
+          Gambar 1280&times;720 ini dipakai sebagai <code>og:image</code>/<code>twitter:image</code> <strong>hanya bila featured image dan OG manual kosong</strong> — featured/OG manual selalu menang. Ini fallback, bukan pengganti gambar utama (mis. desain Canva). Judul/kategori berubah = gambar + URL-nya ikut berubah (cache lama terinvalidasi).</p>
+          {{if .Post.OGImageURL}}
+          <p class="small mb-2"><span class="badge badge-success">OG manual aktif</span> Saat ini OG manual di bawah yang dipakai, bukan gambar otomatis.</p>
+          <img class="img-fluid rounded mb-2" src="{{.Post.OGImageURL}}" alt="OG image manual saat ini">
+          {{else if .Post.FeaturedImageURL}}
+          <p class="small mb-2"><span class="badge badge-success">Featured manual aktif</span> Saat ini featured image yang dipakai sebagai og:image, bukan gambar otomatis.</p>
+          {{else}}
+          <p class="small mb-2"><span class="badge badge-info">Fallback otomatis aktif</span> Belum ada featured/OG manual, jadi gambar otomatis di atas yang dipakai saat artikel terbit.</p>
+          {{end}}
+          {{if .Media}}
+          <div class="form-group mb-0">
+            <label>Timpa manual: pilih OG image dari Media Library</label>
+            <div class="media-picker">
+              <label class="media-pick">
+                <input type="radio" name="og_media_id" value="" checked>
+                <span class="media-pick-label">Tidak diubah</span>
+              </label>
+              <label class="media-pick">
+                <input type="radio" name="og_media_id" value="0">
+                <span class="media-pick-label">Tanpa OG manual</span>
+              </label>
+              {{range .Media}}
+              <label class="media-pick" title="{{.FileName}}{{if .AltText}} — {{.AltText}}{{end}}">
+                <input type="radio" name="og_media_id" value="{{.ID}}">
+                <img src="{{.ThumbURL}}" alt="{{.AltText}}" loading="lazy">
+              </label>
+              {{end}}
+            </div>
+            <small class="form-text text-muted">OG manual menang atas featured dan gambar otomatis. Idealnya 1280&times;720.</small>
+          </div>
+          {{end}}
+        </div>
+      </div>
+
       <div class="card card-outline card-junandia">
         <div class="card-header"><h3 class="card-title"><i class="fas fa-tags mr-1"></i>Tag</h3></div>
         <div class="card-body">

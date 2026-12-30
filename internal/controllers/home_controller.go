@@ -18,6 +18,7 @@ import (
 	"github.com/junandia/jugoblog/internal/linkmonitor"
 	"github.com/junandia/jugoblog/internal/models"
 	"github.com/junandia/jugoblog/internal/monitoring"
+	"github.com/junandia/jugoblog/internal/ogimage"
 	"github.com/junandia/jugoblog/internal/version"
 	"github.com/junandia/jugoblog/internal/views"
 )
@@ -64,6 +65,10 @@ type App struct {
 	noindexExpiry  time.Time
 	// indexnowMu mencegah dua pengiriman IndexNow bersamaan (#65).
 	indexnowMu sync.Mutex
+	// cache gambar OG otomatis per hash input (kartu #66).
+	ogMu    sync.Mutex
+	ogCache map[string][]byte
+	ogOrder []string
 	// rate-limit auto-translate per user (translate.go).
 	translateMu   sync.Mutex
 	translateHits map[int64][]time.Time
@@ -123,6 +128,9 @@ type Page struct {
 	FocusKeyword    string
 	Canonical       string
 	OGImage         string
+	OGImageWidth    int    // og:image:width (gambar OG otomatis #66)
+	OGImageHeight   int    // og:image:height
+	OGImageType     string // og:image:type, mis. image/png
 	OGType          string
 	NoIndex         bool
 	Flash           string
@@ -235,7 +243,7 @@ var reservedSlugs = map[string]bool{
 	"static": true, "uploads": true, "healthz": true, "feed": true, "api": true, "mcp": true,
 	"newsletter": true, "membership": true, "kontak": true, "contact": true, "form": true, "offline": true, "produk": true, "donasi": true, "sitemap.xml": true, "sitemap-images.xml": true, "sitemap-news.xml": true, "robots.txt": true, "ads.txt": true,
 	"wp-admin": true, "wp-login.php": true, "cari": true, "install": true, "en": true,
-	"seri": true, "series": true,
+	"seri": true, "series": true, "og": true,
 }
 
 type categorySection struct {
@@ -389,6 +397,11 @@ func (a *App) ShowPostLang(lang string) http.HandlerFunc {
 			a.NotFound(w, r)
 			return
 		}
+		// Judul/kategori kanonis untuk gambar OG otomatis (#66),
+		// dicatat sebelum A/B test menimpa judul tampilan: endpoint
+		// gambar membaca artikel dari database, jadi hash URL harus
+		// dari judul asli, bukan varian A/B.
+		ogPost := post
 		// A/B test berjalan: varian deterministik tanpa cookie.
 		if test, ok := a.Store.RunningABTest(r.Context(), post.ID); ok && post.Type == "post" {
 			salt := time.Now().In(models.Jakarta).Format("2006-01-02")
@@ -427,12 +440,24 @@ func (a *App) ShowPostLang(lang string) http.HandlerFunc {
 		if p.Canonical == "" {
 			p.Canonical = a.absURL(post.URLPath())
 		}
+		// Prioritas og:image: OG manual > featured manual > gambar
+		// OG otomatis 1280x720 (kartu #66, fallback saja).
 		og := post.OGImageURL
 		if og == "" {
 			og = post.FeaturedImageURL
 		}
 		if og != "" {
 			p.OGImage = a.absURL(og)
+		} else {
+			path := a.ogImagePath(r, ogPost)
+			p.OGImage = a.absURL(path)
+			p.OGImageWidth = ogimage.Width
+			p.OGImageHeight = ogimage.Height
+			p.OGImageType = "image/png"
+			// Transient untuk JSON-LD BlogPosting.image di bawah
+			// (post lokal handler ini, tidak disimpan): structured
+			// data ikut fallback yang sama dengan og:image.
+			post.OGImageURL = path
 		}
 		p.OGType = "article"
 		authorProfile := a.loadAuthorProfile(r, post)

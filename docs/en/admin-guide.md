@@ -510,6 +510,14 @@ Sending runs through a database queue (rapid changes to the same URL are dedupli
 
 On **staging/noindex IndexNow is fully off**: no queueing, no sending, and the key file answers 404, whatever the admin setting says. The same applies when no key exists yet, IndexNow is disabled, or `SITE_URL` is still a local host (localhost). The sending endpoint defaults to the official one; the `INDEXNOW_ENDPOINT` env is only for local tests/mocks.
 
+## Automatic OG image
+
+A post/page with **neither a manual OG image nor a featured image** automatically gets a fallback share image for Facebook/X/WhatsApp: a navy-teal **1280×720** PNG with a category badge, a large title (auto-wrapping; very long titles are trimmed neatly with an ellipsis), and the site name, with no faces. It is used as `og:image`, `twitter:image`, and the BlogPosting JSON-LD image, served from `/og/{slug}.png` (English posts at `/en/og/{slug}.png`) **for published posts only** — drafts/unpublished posts answer 404 so a draft title never leaks.
+
+The priority is strict: **manual OG > manual featured > automatic image**. In the post editor, the **Gambar OG Otomatis / Automatic OG Image** card shows a live preview following the title/category/language being typed (including unpublished drafts; the preview requires login and is never cached), which source is currently active, and a **manual OG** picker from the media library to override the fallback at any time (choose "Tanpa OG manual" to go back to featured/automatic). This generator is **a fallback only, not a replacement for a main image** (e.g. a Canva design) — for important posts, still set a manual featured/OG image.
+
+The image is deterministic (same title/category/site name = same bytes) with an ETag and a hash-versioned URL (`?v=...`): changing the title or category automatically changes the image URL so old caches are invalidated, and a matching versioned URL may be cached as immutable. The fonts are Go Bold/Regular embedded from `golang.org/x/image` (BSD-3-Clause, see `THIRD-PARTY-NOTICES.md`); emoji/non-Latin scripts are dropped from the image, while Indonesian Latin text renders normally.
+
 ## Newsletter and scheduled sharing
 
 The footer newsletter form uses double opt-in: new subscribers stay pending until they click the email confirmation link, and can leave via the unsubscribe link. **Newsletter / Share** configures SMTP (or `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` env vars), scheduled campaigns including a latest-10-posts digest, and scheduled social shares through your own webhook (`SOCIAL_WEBHOOK_URL`, `SOCIAL_WEBHOOK_SECRET`). Without SMTP/webhook configured, sends are marked failed with a clear reason — never claimed as sent. JuGoBlog does not register provider accounts for you.

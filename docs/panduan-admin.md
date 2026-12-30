@@ -513,6 +513,14 @@ Pengiriman berjalan lewat antrean database (perubahan beruntun pada URL yang sam
 
 Di mode **staging/noindex IndexNow mati total**: tidak mengantre, tidak mengirim, dan file kunci menjawab 404, apa pun pengaturan adminnya. Hal yang sama berlaku bila kunci belum dibuat, IndexNow dinonaktifkan, atau `SITE_URL` masih host lokal (localhost). Endpoint pengiriman default resmi; env `INDEXNOW_ENDPOINT` hanya untuk test/mock lokal.
 
+## Gambar OG otomatis
+
+Artikel/halaman yang **tidak punya OG image manual dan tidak punya featured image** otomatis mendapat gambar fallback untuk dibagikan ke Facebook/X/WhatsApp: PNG **1280×720** navy-teal berisi badge kategori, judul besar (wrap otomatis, judul sangat panjang dipotong rapi dengan elipsis), dan nama situs, tanpa wajah. Gambar ini dipakai sebagai `og:image`, `twitter:image`, dan gambar JSON-LD BlogPosting, disajikan di `/og/{slug}.png` (artikel Inggris di `/en/og/{slug}.png`) **hanya untuk artikel terbit** — draft/belum terbit menjawab 404 sehingga judul draft tidak bocor.
+
+Prioritasnya tegas: **OG manual > featured manual > gambar otomatis**. Di editor artikel, kartu **Gambar OG Otomatis** menampilkan pratinjau langsung mengikuti judul/kategori/bahasa yang sedang diketik (termasuk draft sebelum terbit; pratinjau wajib login dan tidak di-cache), status mana yang sedang aktif, dan picker **OG manual** dari media library untuk menimpa fallback kapan pun (pilih "Tanpa OG manual" untuk kembali ke featured/otomatis). Generator ini **fallback saja, bukan pengganti gambar utama** (mis. desain Canva) — untuk artikel penting tetap pasang featured/OG manual.
+
+Hasil gambar deterministik (judul/kategori/nama situs sama = byte sama) dengan ETag dan URL berversi hash (`?v=...`): mengubah judul atau kategori otomatis mengganti URL gambar sehingga cache lama terinvalidasi, dan URL berversi yang cocok boleh di-cache immutable. Font yang dipakai Go Bold/Regular ter-embed dari `golang.org/x/image` (BSD-3-Clause, lihat `THIRD-PARTY-NOTICES.md`); emoji/aksara di luar Latin dibuang dari gambar, huruf Indonesia tampil normal.
+
 ## Newsletter dan share terjadwal
 
 Form newsletter di footer memakai double opt-in: pelanggan baru berstatus pending sampai mengklik tautan konfirmasi email, dan bisa berhenti lewat tautan unsubscribe. Menu **Newsletter / Share** mengatur SMTP (atau env `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`), campaign terjadwal termasuk ringkasan 10 artikel terbaru, dan share media sosial terjadwal lewat webhook milikmu (`SOCIAL_WEBHOOK_URL`, `SOCIAL_WEBHOOK_SECRET`). Tanpa SMTP/webhook, pengiriman berstatus failed dengan alasan jelas — tidak diklaim terkirim. JuGoBlog tidak mendaftarkan akun provider atas namamu.

@@ -55,6 +55,39 @@
     });
   }
 
+  // Pratinjau gambar OG otomatis (kartu #66): mengikuti judul,
+  // kategori, dan bahasa di form editor (termasuk draft belum
+  // tersimpan). Endpoint pratinjau wajib login + no-store.
+  var ogPreview = document.getElementById("og-preview");
+  if (ogPreview) {
+    var ogTimer = null;
+    var ogUpdate = function () {
+      var t = document.getElementById("title");
+      var cat = document.getElementById("category_id");
+      var lang = document.getElementById("language");
+      var catName = "";
+      if (cat && cat.selectedIndex >= 0 && cat.value !== "0") {
+        catName = cat.options[cat.selectedIndex].textContent.trim();
+      }
+      ogPreview.src = "/admin/og-preview.png?title=" +
+        encodeURIComponent(t ? t.value : "") +
+        "&category=" + encodeURIComponent(catName) +
+        "&lang=" + encodeURIComponent(lang ? lang.value : "id");
+    };
+    var ogSchedule = function () {
+      window.clearTimeout(ogTimer);
+      ogTimer = window.setTimeout(ogUpdate, 450);
+    };
+    ["title", "category_id", "language"].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) {
+        el.addEventListener("input", ogSchedule);
+        el.addEventListener("change", ogSchedule);
+      }
+    });
+    ogUpdate();
+  }
+
   // Editor HTML: toolbar bungkus tag + hitung kata.
   var ta = document.getElementById("content");
   if (!ta) return;

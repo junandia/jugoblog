@@ -54,6 +54,10 @@ func New(app *controllers.App) http.Handler {
 	mux.HandleFunc("GET /en/category/{slug}/feed/{$}", app.ArchiveFeed("kategori", "en"))
 	mux.HandleFunc("GET /en/tag/{slug}/feed/{$}", app.ArchiveFeed("tag", "en"))
 	mux.HandleFunc("GET /en/author/{slug}/feed/{$}", app.ArchiveFeed("author", "en"))
+	// Gambar OG otomatis (kartu #66): hanya artikel terbit, draft
+	// 404; pratinjau editor di /admin/og-preview.png (login wajib).
+	mux.HandleFunc("GET /og/{file}", app.OGImagePublic("id"))
+	mux.HandleFunc("GET /en/og/{file}", app.OGImagePublic("en"))
 	mux.HandleFunc("GET /en/{slug}/{$}", app.ShowPostLang("en"))
 	mux.HandleFunc("GET /en/{slug}", app.RedirectToSlash)
 	mux.HandleFunc("POST /{slug}/komentar", app.RequireCSRF(app.SubmitCommentLang("id")))
@@ -139,6 +143,9 @@ func New(app *controllers.App) http.Handler {
 	mux.HandleFunc("GET /admin/posts/{id}/revisions/{revID}", admin(app.ViewRevision))
 	mux.HandleFunc("POST /admin/posts/{id}/revisions/{revID}/restore", admin(app.RestoreRevision))
 	mux.HandleFunc("POST /admin/seo-check", admin(app.SEOCheck))
+	// Pratinjau gambar OG otomatis di editor (kartu #66): semua
+	// role login, teks dari form sendiri, respons no-store.
+	mux.HandleFunc("GET /admin/og-preview.png", admin(app.OGPreview))
 	// Workflow editorial (kartu #61): kalender semua role (author
 	// hanya artikel sendiri di handler), aksi workflow/komentar
 	// internal/reviewer per artikel dengan CSRF + cek akses handler.

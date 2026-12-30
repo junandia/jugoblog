@@ -22,6 +22,8 @@ berubah versi.
 | `golang.org/x/image` | v0.49.0 | BSD-3-Clause (+ PATENTS) |
 | `golang.org/x/net` | v0.65.0 | BSD-3-Clause (+ PATENTS) |
 | `filippo.io/edwards25519` (indirect, via driver MySQL) | v1.2.0 | BSD-3-Clause |
+| `golang.org/x/sys` (indirect, via `x/image/font`) | v0.51.0 | BSD-3-Clause (+ PATENTS) |
+| `golang.org/x/text` (indirect, via `x/image/font`) | v0.45.0 | BSD-3-Clause (+ PATENTS) |
 | Go standard library & runtime (build Go 1.26) | 1.26 | BSD-3-Clause (+ PATENTS) |
 | AdminLTE (`admin-lte`, vendored) | 3.2.0 | MIT |
 | Bootstrap (vendored, CSS di dalam `adminlte.min.css` + JS bundle) | 4.6.1 | MIT |
@@ -91,7 +93,11 @@ berubah versi.
 
 - Sumber: https://github.com/golang/image (modul `golang.org/x/image`)
 - Copyright 2009 The Go Authors.
-- Dipakai untuk resize gambar (`x/image/draw`). Dilengkapi file `PATENTS`
+- Dipakai untuk resize gambar (`x/image/draw`) dan generator gambar OG
+  otomatis kartu #66: font **Go Bold + Go Regular** ter-embed dari
+  `x/image/font/gofont` (file TTF di dalam modul, di-render lewat
+  `x/image/font/opentype`) — tidak ada file font pihak ketiga lain di
+  repo. Dilengkapi file `PATENTS`
   (Additional IP Rights Grant) dari proyek Go. Teks BSD-3-Clause lengkap ada
   di bagian "Teks lisensi BSD-3-Clause" di bawah.
 
@@ -213,6 +219,8 @@ disertakan dalam semua salinan atau bagian substansial perangkat lunak.
 ## Teks lisensi BSD-3-Clause
 
 Berlaku untuk `golang.org/x/crypto`, `golang.org/x/image`, `golang.org/x/net`,
+`golang.org/x/sys`, `golang.org/x/text` (keduanya indirect via
+`x/image/font` untuk generator gambar OG kartu #66),
 `filippo.io/edwards25519`, dan Go standard library/runtime, masing-masing
 dengan copyright notice pada entrinya. (File `LICENSE` x/crypto, x/image, dan x/net
 menulis "Copyright 2009 The Go Authors." dan menyebut "Google LLC" pada

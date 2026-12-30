@@ -192,6 +192,19 @@ content can be migrated from WordPress with the built-in importer.
   file 404). **Google does not support IndexNow** — these pings are
   for Bing, Yandex, Seznam, Naver, Yep, and other participants; for
   Google keep using the sitemap + Search Console (migration 0025).
+- **Automatic OG/featured image** — a post with neither a manual
+  OG image nor a featured image gets a fallback `og:image` +
+  `twitter:image` PNG at 1280×720, navy-teal (category badge,
+  large auto-wrapping title, site name, no faces), served from
+  `/og/{slug}.png` (English `/en/og/{slug}.png`) for published
+  posts only (drafts 404), deterministic with ETag/304 and a
+  hash-versioned URL so title/category changes invalidate the
+  cache automatically. Go Bold/Regular fonts are embedded from
+  `golang.org/x/image` (BSD-3-Clause). The post editor shows a
+  live preview (including drafts, login required) and a manual
+  OG picker from the media library; a manual featured/OG image
+  always wins — this generator is a fallback, not a replacement
+  for a main/Canva image.
 - **Sitemap, robots, ads, RSS** — `/sitemap.xml` from published
   articles, `/sitemap-news.xml` in Google News format (articles from
   the last 2 days, bilingual), `/robots.txt` announcing all three in

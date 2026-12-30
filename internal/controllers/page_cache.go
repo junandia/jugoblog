@@ -179,7 +179,7 @@ func (a *App) lookupRedirect(r *http.Request) (models.Redirect, bool) {
 // redirectExcludedPath path sistem yang tidak pernah dialihkan
 // aturan redirect dan tidak di-cache.
 func redirectExcludedPath(path string) bool {
-	for _, p := range []string{"/admin", "/install", "/api", "/mcp", "/static", "/uploads", "/form"} {
+	for _, p := range []string{"/admin", "/install", "/api", "/mcp", "/static", "/uploads", "/form", "/og", "/en/og"} {
 		if path == p || strings.HasPrefix(path, p+"/") {
 			return true
 		}
