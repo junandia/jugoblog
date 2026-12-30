@@ -501,6 +501,14 @@ Pemindaian broken link berjalan **otomatis mingguan** dan bisa dimulai manual de
 
 Tiap broken link bisa **diperbaiki satu klik**: href di artikel diganti ke tujuan saran (bisa diubah), revisi sebelum perubahan tersimpan, atau — khusus admin dan link internal — dibuatkan redirect 301 dari path yang rusak. Baris juga bisa diabaikan (tidak ditampilkan di daftar terbuka dan tidak ditimpa pindai berikutnya), ditandai selesai, atau dibuka lagi. Log selesai/diabaikan yang lebih tua dari 180 hari dibersihkan otomatis.
 
+## Wawasan pencarian pembaca
+
+Menu **Wawasan Pencarian** (`/admin/search-insights`, admin/editor; author ditolak) mencatat kata kunci yang dicari pembaca di pencarian situs (`/cari/` dan `/en/cari/`), teragregasi per kata kunci ternormalisasi + bahasa + host beserta jumlah hasilnya: berapa kali dicari, berapa kali hasilnya kosong, hasil terakhir, rata-rata hasil, dan pertama/terakhir dicari. **IP mentah dan user agent tidak disimpan.** Pencarian bot/crawler dan pengguna yang sedang login (admin/editor/author) tidak dicatat supaya laporan tidak kotor oleh pencarian uji sendiri; hanya halaman pertama pencarian yang dihitung (paginasi bukan pencarian baru), refresh kata kunci yang sama dari pengunjung yang sama dalam semenit dihitung sekali, dan kata kunci mirip email/URL/token/nomor panjang (HP/OTP/nomor akun) serta query terlalu panjang dibuang sebelum dicatat.
+
+Halaman ini menampilkan ringkasan, daftar **Pencarian Hasil Kosong — Celah Konten** (yang dicari pembaca tapi belum ada artikelnya), dan **Kata Kunci Teratas**, dengan filter bahasa (semua/Indonesia/English) dan periode terakhir dicari (7/30/90 hari/semua). Tombol **Buat Draft dari Kata Kunci** membuat draft artikel satu klik: judul awal dari kata kunci, bahasa mengikuti kata kunci, author adalah pengguna yang sedang login, slug unik anti duplikat, dan langsung membuka editor; klik berikutnya membuka draft yang sama, bukan membuat duplikat.
+
+Pencatatan bisa **dimatikan** kapan pun dari halaman yang sama (data lama tetap tampil). **Retensi** default 90 hari (bisa diatur 7–730 hari): kata kunci yang terakhir dicari lewat retensi dihapus otomatis berkala, atau langsung lewat tombol **Purge Lewat Retensi Sekarang**; tiap baris bisa dihapus sendiri, dan **Hapus Semua Data** mengosongkan seluruh laporan.
+
 ## IndexNow
 
 Menu **IndexNow** (`/admin/indexnow`, khusus admin) mengirim ping otomatis ke mesin pencari peserta IndexNow — Bing, Yandex, Seznam, Naver, Yep, dan peserta lain lewat endpoint bersama `api.indexnow.org` — setiap kali artikel/halaman **terbit, berubah, diturunkan dari terbit, atau dihapus**, supaya perubahan lebih cepat diketahui mesin pencari tersebut. **Google tidak mendukung IndexNow**: ping ini tidak mempercepat indeks Google, dan untuk Google tetap gunakan sitemap + Search Console.

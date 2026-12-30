@@ -146,6 +146,21 @@ bisa dimigrasi dari WordPress lewat importer bawaan.
   timeout/403/429/5xx dicatat tidak dapat dipastikan), perbaikan
   link satu klik dengan revisi tersimpan, abaikan/tandai selesai
   (migration 0022).
+- **Wawasan pencarian pembaca** — menu admin **Wawasan
+  Pencarian** (`/admin/search-insights`, admin/editor): kata
+  kunci pencarian publik `/cari/` + `/en/cari/` dicatat
+  teragregasi per kata kunci ternormalisasi+bahasa+host beserta
+  jumlah hasil (dicari berapa kali, kosong berapa kali, hasil
+  terakhir/rata-rata, pertama/terakhir), tanpa IP mentah/user
+  agent; bot, pengguna login, kata kunci mirip email/token/nomor
+  panjang, dan query terlalu panjang tidak dicatat, refresh
+  semenit ter-deduplikasi dan pencatatan ter-rate-limit. Laporan
+  kata kunci teratas + hasil-kosong (celah konten) dengan filter
+  bahasa/periode, tombol buat draft dari kata kunci (judul dari
+  kata kunci, author pengguna login, slug unik anti duplikat,
+  langsung ke editor), bisa dimatikan, retensi default 90 hari
+  (7–730) di-purge otomatis berkala + hapus per baris/semua data
+  (migration 0026).
 - **IndexNow** — menu admin **IndexNow** (`/admin/indexnow`, khusus
   admin): kunci dibuat sendiri dari admin dan disajikan persis di
   `/{kunci}.txt`, ping otomatis berantre+retry (maks 5 percobaan,

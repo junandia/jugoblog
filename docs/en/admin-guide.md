@@ -498,6 +498,14 @@ Broken-link scanning runs **automatically every week** and can be started manual
 
 Each broken link can be **fixed in one click**: the href in the article is replaced with the suggested target (editable), a pre-change revision is saved, or — admin only, internal links — a 301 redirect is created from the broken path. Rows can also be ignored (hidden from the open list and preserved across scans), marked resolved, or reopened. Resolved/ignored logs older than 180 days are pruned automatically.
 
+## Reader search insights
+
+The **Wawasan Pencarian** (Search Insights) menu (`/admin/search-insights`, admin/editor; authors are refused) records the keywords readers search for in site search (`/cari/` and `/en/cari/`), aggregated per normalized keyword + language + host together with result counts: how often it was searched, how often it returned nothing, the last result count, the average result count, and first/last searched. **Raw IPs and user agents are never stored.** Bot/crawler searches and logged-in users (admin/editor/author) are not recorded, so your own test searches do not pollute the report; only the first results page counts (pagination is not a new search), refreshing the same keyword from the same visitor within a minute counts once, and keywords resembling an email/URL/token/long number (phone/OTP/account number) plus overly long queries are discarded before recording.
+
+The page shows a summary, a **Pencarian Hasil Kosong — Celah Konten** (zero-result searches — content gaps: what readers look for but no article covers yet) list, and **Kata Kunci Teratas** (top keywords), with language (all/Indonesian/English) and last-searched period (7/30/90 days/all) filters. The **Buat Draft dari Kata Kunci** (Create Draft from Keyword) button creates a draft article in one click: initial title from the keyword, language following the keyword, author set to the logged-in user, a unique anti-duplicate slug, then opens the editor; clicking again reopens the same draft instead of creating a duplicate.
+
+Recording can be **turned off** at any time from the same page (existing data stays visible). **Retention** defaults to 90 days (adjustable 7–730 days): keywords last searched beyond the retention are deleted automatically on a schedule, or immediately via **Purge Lewat Retensi Sekarang**; each row can be deleted individually, and **Hapus Semua Data** clears the whole report.
+
 ## IndexNow
 
 The **IndexNow** menu (`/admin/indexnow`, admin only) automatically pings IndexNow participating search engines — Bing, Yandex, Seznam, Naver, Yep, and others through the shared `api.indexnow.org` endpoint — whenever a post/page is **published, changed, unpublished, or deleted**, so those engines learn about changes sooner. **Google does not support IndexNow**: these pings do not speed up Google indexing; for Google keep using the sitemap + Search Console.

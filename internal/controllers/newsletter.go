@@ -327,6 +327,7 @@ func (a *App) StartFeatureJobs(ctx context.Context) {
 					a.maybeScheduledBackup(ctx)
 					a.maybeScheduledLinkScan(ctx)
 					a.processIndexNow(ctx)
+					a.purgeSearchInsights(ctx)
 				}
 			}
 		}

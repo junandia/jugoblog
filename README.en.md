@@ -180,6 +180,22 @@ content can be migrated from WordPress with the built-in importer.
   counts as broken, timeouts/403/429/5xx are recorded as
   unknown), one-click link fixes with a saved revision, and
   ignore/mark-resolved actions (migration 0022).
+- **Reader search insights** — the **Wawasan Pencarian** admin
+  menu (`/admin/search-insights`, admin/editor): public search
+  keywords from `/cari/` + `/en/cari/` are recorded aggregated
+  per normalized keyword+language+host with result counts
+  (times searched, times empty, last/average results,
+  first/last searched), with no raw IPs or user agents; bots,
+  logged-in users, keywords resembling an email/token/long
+  number, and overly long queries are never recorded, refreshes
+  within a minute are deduplicated, and recording is
+  rate-limited. Top-keyword and zero-result (content-gap)
+  reports with language/period filters, a create-draft-from-
+  keyword button (title from the keyword, author = logged-in
+  user, unique anti-duplicate slug, straight to the editor), an
+  on/off toggle, and 90-day default retention (7–730) purged
+  automatically on a schedule plus per-row/delete-all actions
+  (migration 0026).
 - **IndexNow** — the **IndexNow** admin menu (`/admin/indexnow`,
   admin only): generate your own key in the admin, served verbatim
   at `/{key}.txt`, with automatic queued pings plus bounded retry

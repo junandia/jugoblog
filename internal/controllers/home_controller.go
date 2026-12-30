@@ -79,6 +79,11 @@ type App struct {
 	linkScanRunning     bool
 	linkCheckerOverride linkmonitor.Checker
 	linkExternalClient  *http.Client
+	// wawasan pencarian (search_insights.go, kartu #67): rate-limit
+	// + dedupe pencatatan per hash IP di memori saja.
+	searchMu   sync.Mutex
+	searchHits map[string][]time.Time
+	searchSeen map[string]time.Time
 }
 
 // HomeController adalah nama lama App (kompatibilitas test Sprint 2).
@@ -617,6 +622,10 @@ func (a *App) SearchLang(lang string) http.HandlerFunc {
 			a.serverError(w, "pencarian", err)
 			return
 		}
+		// Wawasan pencarian pembaca (kartu #67): catat kata kunci
+		// + jumlah hasil teragregasi (bot/login/sensitif dilewati
+		// di recordSearch; best-effort).
+		a.recordSearch(r, lang, q, pageNum, res.Total)
 		labels := labelsFor(lang)
 		title := labels.SearchTitle + " — " + a.Cfg.SiteTitle
 		if q != "" {

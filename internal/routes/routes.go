@@ -172,6 +172,14 @@ func New(app *controllers.App) http.Handler {
 	mux.HandleFunc("POST /admin/link-monitor/broken/{id}/action", contentManager(app.AdminBrokenLinkAction))
 	mux.HandleFunc("POST /admin/link-monitor/broken/{id}/fix", contentManager(app.AdminBrokenLinkFix))
 	mux.HandleFunc("POST /admin/link-monitor/broken/{id}/redirect", adminOnly(app.AdminBrokenLinkRedirect))
+	// Wawasan pencarian pembaca (kartu #67): admin/editor melihat
+	// kata kunci teratas + hasil-kosong, membuat draft dari kata
+	// kunci, mengatur toggle/retensi, menghapus/purge; author 403.
+	mux.HandleFunc("GET /admin/search-insights", contentManager(app.AdminSearchInsights))
+	mux.HandleFunc("POST /admin/search-insights/settings", contentManager(app.AdminSearchInsightsSettings))
+	mux.HandleFunc("POST /admin/search-insights/purge", contentManager(app.AdminSearchInsightsPurge))
+	mux.HandleFunc("POST /admin/search-insights/{id}/draft", contentManager(app.AdminSearchInsightDraft))
+	mux.HandleFunc("POST /admin/search-insights/{id}/delete", contentManager(app.AdminSearchInsightDelete))
 	mux.HandleFunc("POST /admin/analytics/ab", contentManager(app.AdminCreateABTest))
 	mux.HandleFunc("POST /admin/analytics/ab/{id}/finish", contentManager(app.AdminFinishABTest))
 	// Formulir/kontak: kiriman berisi data pribadi pengirim,
