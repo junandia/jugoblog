@@ -356,3 +356,39 @@ body.theme-gelap .jb-form .field textarea,body.theme-gelap .jb-form .field selec
 .series-part-body > a { font-weight: 700; font-size: 1.05rem; }
 .series-part-excerpt { color: #475569; }
 .series-chips { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
+
+/* Kotak author + profil author kaya / E-E-A-T (kartu #64).
+   Warna lewat variabel tema (--navy/--line/--muted) agar semua
+   tema (berita/minimal/gelap/majalah) tetap terbaca. */
+.author-avatar-img { object-fit: cover; flex: none; }
+.author-box { margin-top: 28px; padding: 20px; border: 1px solid var(--line); border-radius: var(--radius); background: #f8fafc; }
+.author-box-head, .author-profile-head { display: flex; gap: 18px; align-items: flex-start; }
+.author-box-avatar, .author-profile-avatar { flex: none; border-radius: 50%; object-fit: cover; background: linear-gradient(135deg, var(--navy), var(--teal)); color: #fff; }
+.author-box-avatar { width: 84px; height: 84px; }
+.author-profile-avatar { width: 112px; height: 112px; }
+.author-box-initial { display: inline-flex; align-items: center; justify-content: center; font-weight: 800; }
+.author-box-avatar.author-box-initial { font-size: 2rem; }
+.author-profile-avatar.author-box-initial { font-size: 2.6rem; }
+.author-box-body, .author-profile-body { min-width: 0; }
+.author-box-kicker { margin: 0; color: var(--muted); font-size: .85rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.author-box-name { margin: .15rem 0 .4rem; font-size: 1.3rem; color: var(--navy); }
+.author-box-name a { color: inherit; }
+.author-box-bio { margin: 0 0 .6rem; line-height: 1.65; overflow-wrap: break-word; }
+.author-expertise, .author-social { display: flex; flex-wrap: wrap; gap: .45rem; align-items: center; margin: 0 0 .6rem; }
+.author-social a { font-weight: 650; }
+.author-box-posts { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 12px; }
+.author-box-posts h3 { margin: 0 0 .5rem; font-size: 1rem; color: var(--navy); }
+.author-box-posts ul { margin: 0; padding-left: 1.2rem; }
+.author-box-posts li { margin-bottom: .3rem; }
+.author-box-all { margin: 12px 0 0; font-weight: 650; }
+.author-profile-head { background: #fff; border-radius: var(--radius); box-shadow: var(--shadow); padding: 22px; }
+body.theme-gelap .author-box, body.theme-gelap .author-profile-head { background: #1e293b; color: var(--ink); }
+body.theme-gelap .author-box-name, body.theme-gelap .author-box-posts h3 { color: #f8fafc; }
+body.theme-gelap .author-expertise .tag-chip { background: #0f172a; color: var(--ink); }
+@media (max-width: 640px) {
+  .author-box { padding: 16px; }
+  .author-box-head, .author-profile-head { flex-direction: column; gap: 12px; }
+  .author-box-avatar { width: 68px; height: 68px; }
+  .author-profile-avatar { width: 88px; height: 88px; }
+  .author-profile-head { padding: 18px 16px; }
+}

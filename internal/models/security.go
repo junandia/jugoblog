@@ -297,11 +297,14 @@ func (s *Store) UserByID(ctx context.Context, id int64) (User, error) {
 	var enabledAt, lastLogin sql.NullTime
 	var active int
 	err := s.DB.QueryRowContext(ctx,
-		`SELECT id, username, email, password_hash, display_name, slug,
-		        COALESCE(bio,''), role, totp_enabled_at, is_active, last_login_at
-		 FROM users WHERE id=?`, id).
-		Scan(&u.ID, &u.Username, &u.Email, &u.PasswordHash, &u.DisplayName,
-			&u.Slug, &u.Bio, &u.Role, &enabledAt, &active, &lastLogin)
+		`SELECT u.id, u.username, u.email, u.password_hash, u.display_name, u.slug,
+		        COALESCE(u.bio,''), u.role, u.totp_enabled_at, u.is_active, u.last_login_at, `+
+			authorProfileColumns+`
+		 FROM users u LEFT JOIN media am ON am.id = u.avatar_media_id
+		 WHERE u.id=?`, id).
+		Scan(append([]any{&u.ID, &u.Username, &u.Email, &u.PasswordHash, &u.DisplayName,
+			&u.Slug, &u.Bio, &u.Role, &enabledAt, &active, &lastLogin},
+			profileScanDests(&u)...)...)
 	if errors.Is(err, sql.ErrNoRows) {
 		return User{}, ErrPostNotFound
 	}

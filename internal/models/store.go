@@ -46,6 +46,7 @@ func (s *Store) now() time.Time {
 }
 
 const postColumns = `p.id, p.author_id, u.display_name, u.slug,
+	COALESCE(am.thumb_path, am.webp_path, am.file_path,''), COALESCE(am.alt_text,''),
 	COALESCE(p.reviewer_id,0), COALESCE(ru.display_name,''),
 	COALESCE(p.category_id,0), COALESCE(c.slug,''), COALESCE(c.name,''),
 	p.type, COALESCE(p.language,'id'), COALESCE(p.translation_group_id,0), p.title, p.slug, COALESCE(p.excerpt,''), p.content, p.status,
@@ -65,6 +66,7 @@ const postColumns = `p.id, p.author_id, u.display_name, u.slug,
 
 const postJoins = `FROM posts p
 	JOIN users u ON u.id = p.author_id
+	LEFT JOIN media am ON am.id = u.avatar_media_id
 	LEFT JOIN users ru ON ru.id = p.reviewer_id
 	LEFT JOIN categories c ON c.id = p.category_id
 	LEFT JOIN media fm ON fm.id = p.featured_image_id
@@ -84,6 +86,7 @@ func scanPost(rows interface{ Scan(...any) error }, extra ...any) (Post, error) 
 	var published sql.NullTime
 	var variantsRaw string
 	dests := []any{&p.ID, &p.AuthorID, &p.AuthorName, &p.AuthorSlug,
+		&p.AuthorAvatarURL, &p.AuthorAvatarAlt,
 		&p.ReviewerID, &p.ReviewerName,
 		&p.CategoryID, &p.CategorySlug, &p.CategoryName,
 		&p.Type, &p.Language, &p.TranslationGroupID, &p.Title, &p.Slug, &p.Excerpt, &p.ContentHTML, &p.Status,
@@ -731,7 +734,10 @@ func (s *Store) Users(ctx context.Context) ([]User, error) {
 		return nil, err
 	}
 	rows, err := s.DB.QueryContext(ctx,
-		"SELECT id, username, email, display_name, slug, COALESCE(bio,''), role, is_active FROM users ORDER BY display_name")
+		`SELECT u.id, u.username, u.email, u.display_name, u.slug, COALESCE(u.bio,''),
+		        u.role, u.is_active, `+authorProfileColumns+`
+		 FROM users u LEFT JOIN media am ON am.id = u.avatar_media_id
+		 ORDER BY u.display_name`)
 	if err != nil {
 		return nil, err
 	}
@@ -740,7 +746,8 @@ func (s *Store) Users(ctx context.Context) ([]User, error) {
 	for rows.Next() {
 		var u User
 		var active int
-		if err := rows.Scan(&u.ID, &u.Username, &u.Email, &u.DisplayName, &u.Slug, &u.Bio, &u.Role, &active); err != nil {
+		dests := []any{&u.ID, &u.Username, &u.Email, &u.DisplayName, &u.Slug, &u.Bio, &u.Role, &active}
+		if err := rows.Scan(append(dests, profileScanDests(&u)...)...); err != nil {
 			return nil, err
 		}
 		u.IsActive = active != 0
@@ -757,9 +764,14 @@ func (s *Store) UserByUsername(ctx context.Context, username string) (User, erro
 	var enabledAt, lastLogin sql.NullTime
 	var active int
 	err := s.DB.QueryRowContext(ctx,
-		`SELECT id, username, email, password_hash, display_name, slug, COALESCE(bio,''), role, totp_enabled_at, is_active, last_login_at
-		 FROM users WHERE username=?`, username).
-		Scan(&u.ID, &u.Username, &u.Email, &u.PasswordHash, &u.DisplayName, &u.Slug, &u.Bio, &u.Role, &enabledAt, &active, &lastLogin)
+		`SELECT u.id, u.username, u.email, u.password_hash, u.display_name, u.slug,
+		        COALESCE(u.bio,''), u.role, u.totp_enabled_at, u.is_active, u.last_login_at, `+
+			authorProfileColumns+`
+		 FROM users u LEFT JOIN media am ON am.id = u.avatar_media_id
+		 WHERE u.username=?`, username).
+		Scan(append([]any{&u.ID, &u.Username, &u.Email, &u.PasswordHash, &u.DisplayName,
+			&u.Slug, &u.Bio, &u.Role, &enabledAt, &active, &lastLogin},
+			profileScanDests(&u)...)...)
 	if errors.Is(err, sql.ErrNoRows) {
 		return User{}, ErrPostNotFound
 	}
@@ -780,9 +792,12 @@ func (s *Store) UserBySlug(ctx context.Context, slug string) (User, error) {
 	var u User
 	var active int
 	err := s.DB.QueryRowContext(ctx,
-		`SELECT id, username, email, display_name, slug, COALESCE(bio,''), role, is_active
-		 FROM users WHERE slug=?`, slug).
-		Scan(&u.ID, &u.Username, &u.Email, &u.DisplayName, &u.Slug, &u.Bio, &u.Role, &active)
+		`SELECT u.id, u.username, u.email, u.display_name, u.slug, COALESCE(u.bio,''),
+		        u.role, u.is_active, `+authorProfileColumns+`
+		 FROM users u LEFT JOIN media am ON am.id = u.avatar_media_id
+		 WHERE u.slug=?`, slug).
+		Scan(append([]any{&u.ID, &u.Username, &u.Email, &u.DisplayName, &u.Slug,
+			&u.Bio, &u.Role, &active}, profileScanDests(&u)...)...)
 	if errors.Is(err, sql.ErrNoRows) {
 		return User{}, ErrPostNotFound
 	}
@@ -801,12 +816,21 @@ func (s *Store) UpsertUser(ctx context.Context, u User) (int64, error) {
 	}
 	u.Role = NormalizeRole(u.Role)
 	_, err := s.DB.ExecContext(ctx, `INSERT INTO users
-		(username, email, password_hash, display_name, slug, bio, role)
-		VALUES (?,?,?,?,?,?,?)
+		(username, email, password_hash, display_name, slug, bio, bio_en,
+		 avatar_media_id, website_url, linkedin_url, github_url,
+		 instagram_url, x_url, youtube_url, expertise, expertise_en, role)
+		VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
 		ON DUPLICATE KEY UPDATE email=VALUES(email), display_name=VALUES(display_name),
-		slug=VALUES(slug), bio=VALUES(bio), role=VALUES(role),
+		slug=VALUES(slug), bio=VALUES(bio), bio_en=VALUES(bio_en),
+		avatar_media_id=VALUES(avatar_media_id), website_url=VALUES(website_url),
+		linkedin_url=VALUES(linkedin_url), github_url=VALUES(github_url),
+		instagram_url=VALUES(instagram_url), x_url=VALUES(x_url),
+		youtube_url=VALUES(youtube_url), expertise=VALUES(expertise),
+		expertise_en=VALUES(expertise_en), role=VALUES(role),
 		password_hash=IF(VALUES(password_hash)='', password_hash, VALUES(password_hash))`,
-		u.Username, u.Email, u.PasswordHash, u.DisplayName, u.Slug, u.Bio, u.Role)
+		u.Username, u.Email, u.PasswordHash, u.DisplayName, u.Slug, u.Bio, u.BioEN,
+		avatarArg(u.AvatarMediaID), u.WebsiteURL, u.LinkedInURL, u.GitHubURL,
+		u.InstagramURL, u.XURL, u.YouTubeURL, u.Expertise, u.ExpertiseEN, u.Role)
 	if err != nil {
 		return 0, err
 	}
@@ -831,10 +855,13 @@ func (s *Store) UserBySession(ctx context.Context, id string) (User, error) {
 	var enabledAt sql.NullTime
 	var active int
 	err := s.DB.QueryRowContext(ctx,
-		`SELECT u.id, u.username, u.email, u.display_name, u.slug, COALESCE(u.bio,''), u.role, u.totp_enabled_at, u.is_active
+		`SELECT u.id, u.username, u.email, u.display_name, u.slug, COALESCE(u.bio,''),
+		        u.role, u.totp_enabled_at, u.is_active, `+authorProfileColumns+`
 		 FROM sessions s JOIN users u ON u.id=s.user_id
+		 LEFT JOIN media am ON am.id = u.avatar_media_id
 		 WHERE s.id=? AND s.expires_at>? AND u.is_active=1`, id, s.now()).
-		Scan(&u.ID, &u.Username, &u.Email, &u.DisplayName, &u.Slug, &u.Bio, &u.Role, &enabledAt, &active)
+		Scan(append([]any{&u.ID, &u.Username, &u.Email, &u.DisplayName, &u.Slug,
+			&u.Bio, &u.Role, &enabledAt, &active}, profileScanDests(&u)...)...)
 	if errors.Is(err, sql.ErrNoRows) {
 		return User{}, ErrPostNotFound
 	}

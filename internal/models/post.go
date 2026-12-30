@@ -64,7 +64,22 @@ type User struct {
 	DisplayName  string
 	Slug         string
 	Bio          string
-	Role         string // admin, editor, author
+	// Profil author kaya / E-E-A-T (migration 0024, kartu #64):
+	// semua opsional, kosong = tidak tampil publik. Email tidak
+	// pernah bagian profil publik.
+	BioEN         string // bio Inggris; kosong = pakai Bio
+	AvatarMediaID int64  // media library; 0 = fallback inisial
+	AvatarURL     string // URL turunan avatar (thumb/webp/original)
+	AvatarAlt     string
+	WebsiteURL    string
+	LinkedInURL   string
+	GitHubURL     string
+	InstagramURL  string
+	XURL          string
+	YouTubeURL    string
+	Expertise     string // keahlian/topik pisah koma (Indonesia)
+	ExpertiseEN   string // keahlian/topik pisah koma (Inggris)
+	Role          string // admin, editor, author
 	// IsActive false = tidak bisa login, sesi lama tidak berlaku
 	// (migration 0010). Default true untuk user lama.
 	IsActive bool
@@ -173,6 +188,8 @@ type Post struct {
 	AuthorID              int64
 	AuthorName            string
 	AuthorSlug            string
+	AuthorAvatarURL       string // avatar author (kartu #64), kosong = inisial
+	AuthorAvatarAlt       string
 	ReviewerID            int64  // editor/admin penugasan review (kartu #61); 0 = belum ditugaskan
 	ReviewerName          string // nama tampil reviewer, kosong bila belum ditugaskan
 	CategoryID            int64

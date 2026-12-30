@@ -12,7 +12,7 @@
     {{if .Post.Excerpt}}<p class="post-lead">{{.Post.Excerpt}}</p>{{end}}
 
     <div class="post-meta">
-      {{if .Post.AuthorName}}<span class="author-avatar" aria-hidden="true">{{inisial .Post.AuthorName}}</span>
+      {{if .Post.AuthorName}}{{if .Post.AuthorAvatarURL}}<img class="author-avatar author-avatar-img" src="{{.Post.AuthorAvatarURL}}" alt="{{.Post.AuthorAvatarAlt}}" width="32" height="32" loading="lazy">{{else}}<span class="author-avatar" aria-hidden="true">{{inisial .Post.AuthorName}}</span>{{end}}
       <span>{{.Labels.By}} <a href="{{.LangPrefix}}/author/{{.Post.AuthorSlug}}/">{{.Post.AuthorName}}</a></span><span class="dot" aria-hidden="true">·</span>{{end}}
       <time>{{tanggalWaktuLang .Lang .Post.PublishedAt}}</time>
       {{if .Post.CategoryName}}<span class="dot" aria-hidden="true">·</span><span>{{.Labels.Category}}: <a href="{{.Post.CategoryURLPath}}">{{.Post.CategoryName}}</a></span>{{end}}
@@ -91,6 +91,35 @@
       <a class="share-btn share-x" target="_blank" rel="noopener" href="https://twitter.com/intent/tweet?text={{.Post.Title | urlquery}}&amp;url={{.Canonical | urlquery}}">X</a>
       <button type="button" class="share-btn share-copy" data-copy-link="{{.Canonical}}">{{.Labels.CopyLink}}</button>
     </div>
+    {{end}}
+
+    {{if .AuthorBox}}
+    <aside class="author-box" aria-label="{{.Labels.AboutAuthor}}: {{.AuthorBox.Profile.User.DisplayName}}">
+      <div class="author-box-head">
+        {{if .AuthorBox.Profile.User.AvatarURL}}<img class="author-box-avatar" src="{{.AuthorBox.Profile.User.AvatarURL}}" alt="{{.AuthorBox.Profile.User.AvatarAlt}}" width="84" height="84" loading="lazy">
+        {{else}}<span class="author-box-avatar author-box-initial" aria-hidden="true">{{inisial .AuthorBox.Profile.User.DisplayName}}</span>{{end}}
+        <div class="author-box-body">
+          <p class="author-box-kicker">{{.Labels.WrittenBy}}</p>
+          <h2 class="author-box-name"><a href="{{.AuthorBox.Profile.URL}}">{{.AuthorBox.Profile.User.DisplayName}}</a></h2>
+          {{if .AuthorBox.Profile.Bio}}<p class="author-box-bio">{{.AuthorBox.Profile.Bio}}</p>{{end}}
+          {{if .AuthorBox.Profile.Expertise}}
+          <p class="author-expertise"><span class="share-label">{{.Labels.Expertise}}:</span>
+            {{range .AuthorBox.Profile.Expertise}}<span class="tag-chip">{{.}}</span>{{end}}</p>
+          {{end}}
+          {{if .AuthorBox.Profile.Social}}
+          <p class="author-social"><span class="share-label">{{.Labels.ProfileLinks}}:</span>
+            {{range .AuthorBox.Profile.Social}}<a href="{{.URL}}" target="_blank" rel="noopener me">{{.Label}}</a>{{end}}</p>
+          {{end}}
+        </div>
+      </div>
+      {{if .AuthorBox.Posts}}
+      <div class="author-box-posts">
+        <h3>{{.Labels.MoreFromAuthor}}</h3>
+        <ul>{{range .AuthorBox.Posts}}<li><a href="{{.URLPath}}">{{.Title}}</a> <span class="meta">{{tanggalLang $.Lang .PublishedAt}}</span></li>{{end}}</ul>
+      </div>
+      {{end}}
+      <p class="author-box-all"><a href="{{.AuthorBox.Profile.URL}}">{{.Labels.AllArticlesBy}} {{.AuthorBox.Profile.User.DisplayName}} →</a></p>
+    </aside>
     {{end}}
 
     {{if eq .Post.Type "post"}}

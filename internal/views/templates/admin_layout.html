@@ -104,3 +104,79 @@
 </body>
 </html>
 {{end}}
+
+{{define "author_profile_fields"}}
+{{/* Profil author kaya / E-E-A-T (kartu #64): dipakai form tambah/
+     edit pengguna (admin) dan Profil Saya (semua role). Data:
+     authorProfileFormData {User, Media}. Semua opsional; kosong =
+     tidak tampil publik. Tautan wajib https. Email tidak pernah
+     ditampilkan di halaman author/kotak author. */}}
+<fieldset class="border rounded p-3 mb-3">
+  <legend class="w-auto px-2 h6 mb-0"><i class="fas fa-id-card mr-1"></i>Profil Author Publik (E-E-A-T)</legend>
+  <p class="text-muted small">Tampil di kotak author bawah artikel dan halaman
+  <code>/author/{{if .User.Slug}}{{.User.Slug}}{{else}}slug{{end}}/</code> (+ versi Inggris).
+  Semua opsional — kosong berarti tidak ditampilkan. Tautan hanya diterima bila
+  <strong>https</strong> dan masuk schema <code>Person sameAs</code> persis seperti diisi.</p>
+  <div class="form-group">
+    <label>Avatar / foto author</label>
+    {{if .User.AvatarURL}}<p class="mb-2"><img src="{{.User.AvatarURL}}" alt="{{.User.AvatarAlt}}" width="72" height="72" class="rounded-circle border" style="object-fit:cover"></p>{{end}}
+    <div class="media-picker">
+      <label class="media-pick">
+        <input type="radio" name="avatar_media_id" value="0"{{if not .User.AvatarMediaID}} checked{{end}}>
+        <span class="media-pick-label">Tanpa foto (inisial)</span>
+      </label>
+      {{range .Media}}
+      <label class="media-pick" title="{{.FileName}}{{if .AltText}} — {{.AltText}}{{end}}">
+        <input type="radio" name="avatar_media_id" value="{{.ID}}"{{if eq $.User.AvatarMediaID .ID}} checked{{end}}>
+        <img src="{{.ThumbURL}}" alt="{{.AltText}}" loading="lazy">
+      </label>
+      {{end}}
+    </div>
+    <small class="form-text text-muted">Pilih dari Media Library. Belum ada foto? Upload dulu di
+    <a href="/admin/media">Media Library</a>, lalu kembali ke sini. Tanpa foto, publik melihat lingkaran inisial nama.</small>
+  </div>
+  <div class="row">
+    <div class="col-md-6"><div class="form-group">
+      <label for="ap-bio">Bio (Indonesia, maks 1000 karakter)</label>
+      <textarea id="ap-bio" name="bio" class="form-control" rows="3" maxlength="1000">{{.User.Bio}}</textarea>
+    </div></div>
+    <div class="col-md-6"><div class="form-group">
+      <label for="ap-bio-en">Bio (English, opsional)</label>
+      <textarea id="ap-bio-en" name="bio_en" class="form-control" rows="3" maxlength="1000">{{.User.BioEN}}</textarea>
+      <small class="form-text text-muted">Kosong = halaman Inggris memakai bio Indonesia.</small>
+    </div></div>
+    <div class="col-md-6"><div class="form-group">
+      <label for="ap-expertise">Keahlian / topik (pisah koma)</label>
+      <input id="ap-expertise" name="expertise" class="form-control" value="{{.User.Expertise}}" maxlength="500" placeholder="mis. Tutorial Android, Keamanan akun, PHP">
+    </div></div>
+    <div class="col-md-6"><div class="form-group">
+      <label for="ap-expertise-en">Expertise / topics (English, opsional)</label>
+      <input id="ap-expertise-en" name="expertise_en" class="form-control" value="{{.User.ExpertiseEN}}" maxlength="500" placeholder="e.g. Android tutorials, Account security, PHP">
+    </div></div>
+    <div class="col-md-6"><div class="form-group">
+      <label for="ap-website">Website (https)</label>
+      <input id="ap-website" name="website_url" type="url" class="form-control" value="{{.User.WebsiteURL}}" placeholder="https://…">
+    </div></div>
+    <div class="col-md-6"><div class="form-group">
+      <label for="ap-linkedin">LinkedIn (https)</label>
+      <input id="ap-linkedin" name="linkedin_url" type="url" class="form-control" value="{{.User.LinkedInURL}}" placeholder="https://www.linkedin.com/in/…">
+    </div></div>
+    <div class="col-md-6"><div class="form-group">
+      <label for="ap-github">GitHub (https)</label>
+      <input id="ap-github" name="github_url" type="url" class="form-control" value="{{.User.GitHubURL}}" placeholder="https://github.com/…">
+    </div></div>
+    <div class="col-md-6"><div class="form-group">
+      <label for="ap-instagram">Instagram (https)</label>
+      <input id="ap-instagram" name="instagram_url" type="url" class="form-control" value="{{.User.InstagramURL}}" placeholder="https://www.instagram.com/…">
+    </div></div>
+    <div class="col-md-6"><div class="form-group">
+      <label for="ap-x">X (https)</label>
+      <input id="ap-x" name="x_url" type="url" class="form-control" value="{{.User.XURL}}" placeholder="https://x.com/…">
+    </div></div>
+    <div class="col-md-6"><div class="form-group">
+      <label for="ap-youtube">YouTube (https)</label>
+      <input id="ap-youtube" name="youtube_url" type="url" class="form-control" value="{{.User.YouTubeURL}}" placeholder="https://www.youtube.com/@…">
+    </div></div>
+  </div>
+</fieldset>
+{{end}}

@@ -353,6 +353,7 @@ type postData struct {
 	Related   []models.Post
 	Latest    []models.Post
 	SeriesBox *seriesBox // kotak seri (kartu #63), nil bila tanpa seri
+	AuthorBox *authorBox // kotak author (kartu #64), nil untuk halaman statis
 }
 
 func (a *App) ShowPost(w http.ResponseWriter, r *http.Request) { a.ShowPostLang("id")(w, r) }
@@ -429,7 +430,8 @@ func (a *App) ShowPostLang(lang string) http.HandlerFunc {
 			p.OGImage = a.absURL(og)
 		}
 		p.OGType = "article"
-		p.JSONLD = a.postJSONLD(post, p.Canonical, p.MetaDescription)
+		authorProfile := a.loadAuthorProfile(r, post)
+		p.JSONLD = a.postJSONLD(post, p.Canonical, p.MetaDescription, &authorProfile)
 		// hreflang hanya bila pasangan terjemahan benar-benar tampil
 		// publik; artikel tanpa pasangan tidak mengklaim apa pun.
 		if pair, err := a.Store.Translations(r.Context(), post); err == nil && len(pair) >= 2 {
@@ -469,6 +471,7 @@ func (a *App) ShowPostLang(lang string) http.HandlerFunc {
 		a.render(w, "post", postData{
 			Page: p, Post: post, Comments: comments, TOC: toc, Related: a.filterPostsForSite(r, related),
 			Latest: a.latestPostsLang(r, post.Slug, 5, lang), SeriesBox: a.buildSeriesBox(r, post),
+			AuthorBox: a.buildAuthorBox(r, post, authorProfile),
 		}, http.StatusOK)
 	}
 }
@@ -479,7 +482,8 @@ type archiveData struct {
 	Kind         string
 	Posts        []models.Post
 	Latest       []models.Post
-	Series       []models.Series // seri terkait (arsip kategori saja, kartu #63)
+	Series       []models.Series    // seri terkait (arsip kategori saja, kartu #63)
+	Author       *authorProfileView // profil kaya (arsip author saja, kartu #64)
 }
 
 func (a *App) Archive(kind string) http.HandlerFunc { return a.ArchiveLang(kind, "id") }
@@ -516,10 +520,31 @@ func (a *App) ArchiveLang(kind, lang string) http.HandlerFunc {
 		if kind == "kategori" {
 			relatedSeries, _ = a.Store.SeriesForCategory(r.Context(), slug, lang)
 		}
+		archiveTitle := label + ": " + title
+		var authorView *authorProfileView
+		if kind == "author" {
+			// Halaman author kaya (kartu #64): bio/sosial/keahlian
+			// dari profil nyata; meta description dari bio bila ada,
+			// OG image dari avatar, schema ProfilePage+Person.
+			// Email author tidak pernah ikut ke template/schema.
+			if author, err := a.Store.UserBySlug(r.Context(), slug); err == nil {
+				view := buildAuthorProfile(author, lang)
+				authorView = &view
+				archiveTitle = labels.ArticlesBy + " " + author.DisplayName
+				if view.Bio != "" {
+					p.MetaDescription = truncateRunes(view.Bio, 160)
+				}
+				if author.AvatarURL != "" {
+					p.OGImage = a.absURL(author.AvatarURL)
+				}
+				p.OGType = "profile"
+				p.JSONLD = a.authorJSONLD(author, p.Canonical, p.MetaDescription, lang)
+			}
+		}
 		a.render(w, "archive", archiveData{
-			Page: p, ArchiveTitle: label + ": " + title, Kind: kind,
+			Page: p, ArchiveTitle: archiveTitle, Kind: kind,
 			Posts: a.filterPostsForSite(r, posts), Latest: a.latestPostsLang(r, "", 5, lang),
-			Series: relatedSeries,
+			Series: relatedSeries, Author: authorView,
 		}, http.StatusOK)
 	}
 }
@@ -687,6 +712,15 @@ func (a *App) Sitemap(w http.ResponseWriter, r *http.Request) {
 		for _, c := range cats {
 			set.URLs = append(set.URLs, urlEntry{Loc: a.absURL("/kategori/" + c.Slug + "/")})
 			set.URLs = append(set.URLs, urlEntry{Loc: a.absURL("/en/category/" + c.Slug + "/")})
+		}
+	}
+	// Halaman author (kartu #64) hanya untuk author yang benar-benar
+	// punya artikel tampil publik pada bahasa itu.
+	for _, lang := range []string{"id", "en"} {
+		if slugs, err := a.Store.PublicAuthorSlugs(r.Context(), lang); err == nil {
+			for _, slug := range slugs {
+				set.URLs = append(set.URLs, urlEntry{Loc: a.absURL(langPrefix(lang) + "/author/" + slug + "/")})
+			}
 		}
 	}
 	w.Header().Set("Content-Type", "application/xml; charset=utf-8")

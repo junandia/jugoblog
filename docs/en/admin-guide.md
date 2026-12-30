@@ -269,13 +269,44 @@ Category archives link to series with published articles in that
 category, and series archives are included in the sitemap. Deleting a
 series keeps its articles; they simply become series-less.
 
+## Author box & author profiles (E-E-A-T)
+
+Every article shows an **author box** below the content: photo/avatar
+(from the Media Library; without a photo an initial circle is shown),
+bio, expertise/topics, website/social links, more articles by the
+same author, and a link to the author page. The author page
+`/author/{slug}/` (English: `/en/author/{slug}/`) shows the same
+profile in rich form plus the article list, with `ProfilePage` +
+`Person` schema (`sameAs` only contains https links actually
+entered, `knowsAbout` comes from the expertise list). **Author email
+is never shown publicly** or included in schema.
+
+Author profiles are edited in two places:
+
+- **Users & Roles** (admin): the add/edit user form, **Profil Author
+  Publik** (public author profile) section — avatar (pick from the
+  Media Library), Indonesian + English bio (empty English falls back
+  to the Indonesian bio), comma-separated expertise per language, and
+  Website/LinkedIn/GitHub/Instagram/X/YouTube links.
+- **Profile & Security** (every role): the **Profil Author Publik**
+  section for your own profile, including display name. Authors can
+  only change their own profile and pick an avatar from their own
+  media; role, email, and active status remain admin-only.
+
+Every field is optional: empty means not shown, and a completely
+empty profile still renders cleanly (initial + name + article list,
+no invented `sameAs`). Links must be `https://`; `http://` or other
+forms are rejected on save. Profile changes invalidate the public
+page cache immediately. Author pages enter the sitemap only for
+languages where the author has published articles.
+
 ## Users & Roles
 
 The **Users & Roles** menu (`/admin/users`, admin-only) lists every
 user — username, display name, email, role, active/inactive status,
 2FA status, article count, and last login — plus an **Add User** form
 (username, name, email, role, password of at least 10 characters).
-Click **Edit** to change name/email/bio/role/active status, **reset
+Click **Edit** to change name/email/public author profile/role/active status, **reset
 the password** (all of that user's sessions are deleted at once), or
 **delete the user**. Username and slug cannot be changed, so author
 URLs stay stable. Passwords are stored as bcrypt hashes and are never

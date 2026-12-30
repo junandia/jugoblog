@@ -37,9 +37,27 @@ type ldOrganization struct {
 }
 
 type ldPerson struct {
-	Type string `json:"@type"`
-	Name string `json:"name"`
-	URL  string `json:"url,omitempty"`
+	Type        string   `json:"@type"`
+	ID          string   `json:"@id,omitempty"`
+	Name        string   `json:"name"`
+	URL         string   `json:"url,omitempty"`
+	Image       string   `json:"image,omitempty"`
+	Description string   `json:"description,omitempty"`
+	SameAs      []string `json:"sameAs,omitempty"`
+	KnowsAbout  []string `json:"knowsAbout,omitempty"`
+}
+
+// ldProfilePage halaman profil author (kartu #64): ProfilePage
+// dengan mainEntity Person dari data profil nyata.
+type ldProfilePage struct {
+	Context     string         `json:"@context"`
+	Type        string         `json:"@type"`
+	Name        string         `json:"name"`
+	Description string         `json:"description,omitempty"`
+	URL         string         `json:"url"`
+	InLanguage  string         `json:"inLanguage"`
+	Publisher   ldOrganization `json:"publisher"`
+	MainEntity  *ldPerson      `json:"mainEntity"`
 }
 
 type ldEntryPoint struct {
@@ -200,7 +218,7 @@ func (a *App) homeJSONLDFor(lang string) []template.JS {
 // postJSONLD artikel: BlogPosting + BreadcrumbList (+ FAQPage bila
 // pola tanya-jawab jelas). Halaman (type page): WebPage + breadcrumb
 // (+ FAQPage bila pola jelas).
-func (a *App) postJSONLD(post models.Post, canonical, description string) []template.JS {
+func (a *App) postJSONLD(post models.Post, canonical, description string, author ...*models.User) []template.JS {
 	home := [2]string{labelsFor(post.Lang()).Home, a.Cfg.SiteURL + langPrefix(post.Lang()) + "/"}
 	last := [2]string{post.Title, canonical}
 	var objs []any
@@ -240,11 +258,11 @@ func (a *App) postJSONLD(post models.Post, canonical, description string) []temp
 			bp.DateModified = modified.Format(time.RFC3339)
 		}
 		if post.AuthorName != "" {
-			author := &ldPerson{Type: "Person", Name: post.AuthorName}
-			if post.AuthorSlug != "" {
-				author.URL = a.absURL("/author/" + post.AuthorSlug + "/")
+			var profile *models.User
+			if len(author) > 0 {
+				profile = author[0]
 			}
-			bp.Author = author
+			bp.Author = a.ldPersonFor(post.AuthorName, post.AuthorSlug, post.Lang(), profile)
 		}
 		bp.ArticleSection = post.CategoryName
 		var keywords []string
@@ -293,6 +311,46 @@ func (a *App) archiveJSONLDFor(title, canonical, description, lang string) []tem
 	bc := ldBreadcrumbList([][2]string{
 		{labelsFor(lang).Home, a.Cfg.SiteURL + langPrefix(lang) + "/"},
 		{title, canonical},
+	})
+	return ldScripts(page, bc)
+}
+
+// ldPersonFor schema Person author (kartu #64). URL halaman author
+// sesuai bahasa artikel; @id stabil di URL Indonesia. Image,
+// description (bio), sameAs, dan knowsAbout hanya terisi dari data
+// profil nyata yang diisi admin/author — sameAs persis tautan
+// https valid dari profil, tidak pernah dikarang. Email tidak
+// pernah masuk schema.
+func (a *App) ldPersonFor(name, slug, lang string, profile *models.User) *ldPerson {
+	person := &ldPerson{Type: "Person", Name: name}
+	if slug != "" {
+		person.ID = a.absURL("/author/"+slug+"/") + "#person"
+		person.URL = a.absURL(langPrefix(lang) + "/author/" + slug + "/")
+	}
+	if profile != nil {
+		if profile.AvatarURL != "" {
+			person.Image = a.absURL(profile.AvatarURL)
+		}
+		person.Description = profile.BioFor(lang)
+		person.SameAs = profile.SameAsURLs()
+		person.KnowsAbout = profile.ExpertiseFor(lang)
+	}
+	return person
+}
+
+// authorJSONLD halaman author: ProfilePage (mainEntity Person kaya)
+// + breadcrumb. Dipakai /author/{slug}/ dan /en/author/{slug}/.
+func (a *App) authorJSONLD(author models.User, canonical, description, lang string) []template.JS {
+	lang = models.NormalizeLanguage(lang)
+	page := ldProfilePage{
+		Context: ldContext, Type: "ProfilePage",
+		Name: author.DisplayName, Description: description, URL: canonical,
+		InLanguage: lang, Publisher: a.ldOrganization(),
+		MainEntity: a.ldPersonFor(author.DisplayName, author.Slug, lang, &author),
+	}
+	bc := ldBreadcrumbList([][2]string{
+		{labelsFor(lang).Home, a.Cfg.SiteURL + langPrefix(lang) + "/"},
+		{author.DisplayName, canonical},
 	})
 	return ldScripts(page, bc)
 }

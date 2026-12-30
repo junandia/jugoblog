@@ -19,7 +19,7 @@
         {{range .Users}}
           <tr>
             <td>
-              <span class="user-initial user-initial-sm mr-2">{{inisial .DisplayName}}</span>
+              {{if .AvatarURL}}<img src="{{.AvatarURL}}" alt="{{.AvatarAlt}}" width="26" height="26" class="rounded-circle mr-2" style="object-fit:cover;vertical-align:middle">{{else}}<span class="user-initial user-initial-sm mr-2">{{inisial .DisplayName}}</span>{{end}}
               <strong>{{.DisplayName}}</strong>
               {{if and $.User (eq $.User.ID .ID)}}<span class="badge badge-info">Anda</span>{{end}}
               <br><small class="text-muted">{{.Username}} · /author/{{.Slug}}/</small>
@@ -84,10 +84,6 @@
           <label for="password_confirm">Ulangi password</label>
           <input id="password_confirm" name="password_confirm" type="password" class="form-control" required autocomplete="new-password">
         </div></div>
-        <div class="col-md-8"><div class="form-group">
-          <label for="bio">Bio (opsional)</label>
-          <input id="bio" name="bio" class="form-control" value="{{.Form.Bio}}">
-        </div></div>
         <div class="col-md-4"><div class="form-group">
           <label class="d-none d-md-block">&nbsp;</label>
           <div class="custom-control custom-checkbox mt-2">
@@ -96,6 +92,7 @@
           </div>
         </div></div>
       </div>
+      {{template "author_profile_fields" .ProfileForm}}
       <button type="submit" class="btn btn-junandia"><i class="fas fa-user-plus mr-1"></i>Tambah Pengguna</button>
       <small class="text-muted ml-2">Password disimpan sebagai hash bcrypt dan tidak pernah ditampilkan lagi. Sampaikan ke pemilik akun lewat jalur aman.</small>
     </form>

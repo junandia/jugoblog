@@ -259,6 +259,15 @@ content can be migrated from WordPress with the built-in importer.
   custom CSS/HTML editor like the WordPress Customizer.
 - **Users & Roles (RBAC)** — admin/editor/author enforced server-side;
   authors only touch their own posts/media and only save drafts/pending review.
+- **Author box + E-E-A-T author profiles** — every article shows an
+  author box (media-library avatar or initial fallback, ID/EN bio,
+  expertise, website/social links, more articles by the same author)
+  and rich `/author/{slug}/` + `/en/author/{slug}/` pages with
+  `ProfilePage`/`Person` schema; `sameAs` only contains https links
+  actually entered by an admin/author. Profiles are edited by admins
+  in Users & Roles or by users themselves in Profile & Security
+  (authors only their own profile, never role/email/status). Author
+  email is never shown publicly.
 - **Portable import/export + PWA** — secret-free JSON export (all
   posts), slug+language upsert import, manifest + service worker +
   offline page.

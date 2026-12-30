@@ -238,6 +238,9 @@ func New(app *controllers.App) http.Handler {
 	mux.HandleFunc("POST /admin/users/{id}/password", adminOnly(app.ResetUserPassword))
 	mux.HandleFunc("POST /admin/users/{id}/delete", adminOnly(app.DeleteUser))
 	mux.HandleFunc("GET /admin/profile", admin(app.Profile))
+	// Profil author sendiri (kartu #64): semua role, hanya profil
+	// sendiri; role/email/status tidak bisa diubah dari sini.
+	mux.HandleFunc("POST /admin/profile", admin(app.UpdateOwnProfile))
 	mux.HandleFunc("POST /admin/profile/2fa/start", admin(app.StartTOTPSetup))
 	mux.HandleFunc("POST /admin/profile/2fa/verify", admin(app.VerifyTOTPSetup))
 	mux.HandleFunc("POST /admin/profile/2fa/cancel", admin(app.CancelTOTPSetup))

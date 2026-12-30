@@ -3,8 +3,28 @@
   <div class="main-col">
     <header class="archive-head">
       <p class="breadcrumb"><a href="{{.LangPrefix}}/">{{.Labels.Home}}</a> <span aria-hidden="true">›</span> {{.Labels.Archive}}</p>
+      {{if .Author}}
+      <div class="author-profile-head">
+        {{if .Author.User.AvatarURL}}<img class="author-profile-avatar" src="{{.Author.User.AvatarURL}}" alt="{{.Author.User.AvatarAlt}}" width="112" height="112" loading="lazy">
+        {{else}}<span class="author-profile-avatar author-box-initial" aria-hidden="true">{{inisial .Author.User.DisplayName}}</span>{{end}}
+        <div class="author-profile-body">
+          <h1>{{.Author.User.DisplayName}}</h1>
+          {{if .Author.Bio}}<p class="author-box-bio">{{.Author.Bio}}</p>{{end}}
+          {{if .Author.Expertise}}
+          <p class="author-expertise"><span class="share-label">{{.Labels.Expertise}}:</span>
+            {{range .Author.Expertise}}<span class="tag-chip">{{.}}</span>{{end}}</p>
+          {{end}}
+          {{if .Author.Social}}
+          <p class="author-social"><span class="share-label">{{.Labels.ProfileLinks}}:</span>
+            {{range .Author.Social}}<a href="{{.URL}}" target="_blank" rel="noopener me">{{.Label}}</a>{{end}}</p>
+          {{end}}
+          <p class="meta">{{.ArchiveTitle}} · {{len .Posts}} {{.Labels.Articles}}</p>
+        </div>
+      </div>
+      {{else}}
       <h1>{{.ArchiveTitle}}</h1>
       <p class="meta">{{len .Posts}} {{.Labels.Articles}}</p>
+      {{end}}
       {{if .Series}}
       <p class="series-chips"><span class="share-label">{{.Labels.SeriesInCategory}}:</span>
         {{range .Series}}<a class="tag-chip" href="{{.URLPath}}">{{.Title}}</a>{{end}}

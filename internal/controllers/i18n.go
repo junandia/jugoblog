@@ -17,6 +17,8 @@ type uiLabels struct {
 	AdSlot, MenuAria, TopLinksAria, CatNavAria, Contact   string
 	Series, Part, Of, PrevPart, NextPart, AllParts        string
 	SeriesInCategory                                      string
+	WrittenBy, AboutAuthor, Expertise, ProfileLinks       string
+	MoreFromAuthor, AllArticlesBy, ArticlesBy             string
 }
 
 func labelsFor(lang string) uiLabels {
@@ -41,6 +43,10 @@ func labelsFor(lang string) uiLabels {
 			Series: "Series", Part: "Part", Of: "of",
 			PrevPart: "‹ Previous part", NextPart: "Next part ›",
 			AllParts: "View all parts", SeriesInCategory: "Series in this category",
+			WrittenBy: "Written by", AboutAuthor: "About the author",
+			Expertise: "Expertise", ProfileLinks: "Profile links",
+			MoreFromAuthor: "More from this author",
+			AllArticlesBy:  "View all articles by", ArticlesBy: "Articles by",
 		}
 	}
 	return uiLabels{
@@ -63,6 +69,10 @@ func labelsFor(lang string) uiLabels {
 		Series: "Seri", Part: "Bagian", Of: "dari",
 		PrevPart: "‹ Bagian sebelumnya", NextPart: "Bagian berikutnya ›",
 		AllParts: "Lihat semua bagian", SeriesInCategory: "Seri di kategori ini",
+		WrittenBy: "Ditulis oleh", AboutAuthor: "Tentang penulis",
+		Expertise: "Keahlian", ProfileLinks: "Tautan profil",
+		MoreFromAuthor: "Artikel lain dari penulis ini",
+		AllArticlesBy:  "Lihat semua artikel oleh", ArticlesBy: "Artikel oleh",
 	}
 }
 

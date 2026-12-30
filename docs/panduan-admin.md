@@ -285,13 +285,44 @@ kategori menampilkan tautan seri yang punya artikel terbit di kategori
 itu, dan arsip seri masuk sitemap. Menghapus seri tidak menghapus
 artikelnya; artikel menjadi tanpa seri.
 
+## Kotak author & profil author (E-E-A-T)
+
+Setiap artikel menampilkan **kotak author** di bawah isi: foto/avatar
+(dari Media Library; tanpa foto tampil lingkaran inisial nama), bio,
+keahlian/topik, tautan website/sosial, artikel lain dari author yang
+sama, dan tautan ke halaman author. Halaman author
+`/author/{slug}/` (Inggris: `/en/author/{slug}/`) menampilkan profil
+yang sama secara kaya plus daftar artikelnya, dengan schema
+`ProfilePage` + `Person` (`sameAs` hanya berisi tautan https yang
+benar-benar diisi, `knowsAbout` dari keahlian). **Email author tidak
+pernah ditampilkan publik** maupun masuk schema.
+
+Profil author diisi di dua tempat:
+
+- **Pengguna & Role** (admin): form tambah/edit pengguna, bagian
+  **Profil Author Publik** — avatar (pilih dari Media Library), bio
+  Indonesia + Inggris (Inggris kosong memakai bio Indonesia),
+  keahlian pisah koma per bahasa, dan tautan Website/LinkedIn/
+  GitHub/Instagram/X/YouTube.
+- **Profil & Keamanan** (semua role): bagian **Profil Author
+  Publik** untuk profil sendiri, termasuk nama tampil. Author hanya
+  bisa mengubah profilnya sendiri dan avatar dari media miliknya;
+  role, email, dan status aktif hanya bisa diubah admin.
+
+Semua field opsional: kosong berarti tidak ditampilkan, dan profil
+yang benar-benar kosong tetap rapi (inisial + nama + daftar artikel,
+tanpa `sameAs` karangan). Tautan wajib `https://`; tautan `http://`
+atau bentuk lain ditolak saat simpan. Perubahan profil langsung
+menginvalidasi cache halaman publik. Halaman author masuk sitemap
+hanya untuk bahasa yang authornya punya artikel terbit.
+
 ## Pengguna & Role
 
 Menu **Pengguna & Role** (`/admin/users`, hanya admin) berisi daftar semua
 pengguna — username, nama tampil, email, role, status aktif/nonaktif,
 status 2FA, jumlah artikel, dan terakhir login — plus form **Tambah
 Pengguna** (username, nama, email, role, password minimal 10 karakter).
-Klik **Edit** untuk mengubah nama/email/bio/role/status aktif, **reset
+Klik **Edit** untuk mengubah nama/email/profil author publik/role/status aktif, **reset
 password** (semua sesi user itu langsung dihapus), atau **hapus pengguna**.
 Username dan slug tidak bisa diubah agar URL author tetap stabil. Password
 disimpan sebagai hash bcrypt dan tidak pernah ditampilkan lagi.
@@ -324,6 +355,7 @@ disembunyikan):
 | Pengguna & Role | ya | tidak | tidak |
 | Audit Log | ya | tidak | tidak |
 | Profil & 2FA sendiri | ya | ya | ya |
+| Profil author publik | semua user | sendiri | sendiri (avatar media sendiri) |
 
 Author yang mencoba membuka menu atau artikel/media di luar haknya
 mendapat **403**, dan status disetujui/publish/jadwal yang dipaksakan

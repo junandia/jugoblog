@@ -22,9 +22,10 @@ func (s *Store) UsersAdmin(ctx context.Context) ([]User, error) {
 	rows, err := s.DB.QueryContext(ctx,
 		`SELECT u.id, u.username, u.email, u.display_name, u.slug,
 		        COALESCE(u.bio,''), u.role, u.is_active, u.last_login_at,
-		        u.totp_enabled_at, COUNT(p.id)
-		 FROM users u LEFT JOIN posts p ON p.author_id = u.id
-		 GROUP BY u.id
+		        u.totp_enabled_at,
+		        (SELECT COUNT(*) FROM posts p WHERE p.author_id = u.id), `+
+			authorProfileColumns+`
+		 FROM users u LEFT JOIN media am ON am.id = u.avatar_media_id
 		 ORDER BY FIELD(u.role,'admin','editor','author'), u.display_name`)
 	if err != nil {
 		return nil, err
@@ -35,9 +36,10 @@ func (s *Store) UsersAdmin(ctx context.Context) ([]User, error) {
 		var u User
 		var active int
 		var lastLogin, enabledAt sql.NullTime
-		if err := rows.Scan(&u.ID, &u.Username, &u.Email, &u.DisplayName,
+		dests := []any{&u.ID, &u.Username, &u.Email, &u.DisplayName,
 			&u.Slug, &u.Bio, &u.Role, &active, &lastLogin, &enabledAt,
-			&u.PostCount); err != nil {
+			&u.PostCount}
+		if err := rows.Scan(append(dests, profileScanDests(&u)...)...); err != nil {
 			return nil, err
 		}
 		u.IsActive = active != 0
@@ -69,18 +71,24 @@ func (s *Store) CreateUser(ctx context.Context, u User) (int64, error) {
 	}
 	res, err := s.DB.ExecContext(ctx,
 		`INSERT INTO users
-		   (username, email, password_hash, display_name, slug, bio, role, is_active)
-		 VALUES (?,?,?,?,?,?,?,?)`,
+		   (username, email, password_hash, display_name, slug, bio, bio_en,
+		    avatar_media_id, website_url, linkedin_url, github_url,
+		    instagram_url, x_url, youtube_url, expertise, expertise_en,
+		    role, is_active)
+		 VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
 		u.Username, u.Email, u.PasswordHash, u.DisplayName, u.Slug, u.Bio,
-		u.Role, active)
+		u.BioEN, avatarArg(u.AvatarMediaID), u.WebsiteURL, u.LinkedInURL,
+		u.GitHubURL, u.InstagramURL, u.XURL, u.YouTubeURL, u.Expertise,
+		u.ExpertiseEN, u.Role, active)
 	if err != nil {
 		return 0, err
 	}
 	return res.LastInsertId()
 }
 
-// UpdateUserAdmin mengubah nama tampil, email, bio, role, dan status
-// aktif. Username dan slug tidak diubah (URL author tetap stabil).
+// UpdateUserAdmin mengubah nama tampil, email, bio + profil author
+// kaya (kartu #64), role, dan status aktif. Username dan slug tidak
+// diubah (URL author tetap stabil).
 // Menonaktifkan user sekaligus menghapus semua sesinya.
 func (s *Store) UpdateUserAdmin(ctx context.Context, u User) error {
 	if err := s.requireDB(); err != nil {
@@ -92,9 +100,14 @@ func (s *Store) UpdateUserAdmin(ctx context.Context, u User) error {
 		active = 1
 	}
 	res, err := s.DB.ExecContext(ctx,
-		`UPDATE users SET display_name=?, email=?, bio=?, role=?, is_active=?
+		`UPDATE users SET display_name=?, email=?, bio=?, bio_en=?,
+		        avatar_media_id=?, website_url=?, linkedin_url=?, github_url=?,
+		        instagram_url=?, x_url=?, youtube_url=?, expertise=?,
+		        expertise_en=?, role=?, is_active=?
 		 WHERE id=?`,
-		u.DisplayName, u.Email, u.Bio, u.Role, active, u.ID)
+		u.DisplayName, u.Email, u.Bio, u.BioEN, avatarArg(u.AvatarMediaID),
+		u.WebsiteURL, u.LinkedInURL, u.GitHubURL, u.InstagramURL, u.XURL,
+		u.YouTubeURL, u.Expertise, u.ExpertiseEN, u.Role, active, u.ID)
 	if err != nil {
 		return err
 	}

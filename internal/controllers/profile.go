@@ -38,7 +38,10 @@ const (
 
 type profileData struct {
 	Page
-	ProfileUser   models.User
+	ProfileUser models.User
+	// ProfileForm partial profil author kaya (kartu #64): profil
+	// sendiri + pilihan avatar media library.
+	ProfileForm   authorProfileFormData
 	TOTPEnabled   bool
 	TOTPEnabledAt time.Time
 	PendingSecret string       // hanya saat penyiapan, untuk QR + entri manual
@@ -50,6 +53,14 @@ type profileData struct {
 
 func (a *App) renderProfile(w http.ResponseWriter, r *http.Request, user models.User, flash, errMsg string, recovery []string, status int) {
 	ctx := r.Context()
+	// Profil author segar dari DB (sesi bisa basi setelah admin
+	// mengubah profil); isian form yang gagal validasi (errMsg
+	// terisi dari UpdateOwnProfile) dipertahankan apa adanya.
+	if errMsg == "" {
+		if fresh, err := a.Store.UserByID(ctx, user.ID); err == nil {
+			user = fresh
+		}
+	}
 	state, err := a.Store.TOTPState(ctx, user.ID)
 	if err != nil {
 		a.serverError(w, "profil keamanan", err)
@@ -60,8 +71,10 @@ func (a *App) renderProfile(w http.ResponseWriter, r *http.Request, user models.
 	page.Flash = flash
 	page.Error = errMsg
 	data := profileData{
-		Page:          page,
-		ProfileUser:   user,
+		Page:        page,
+		ProfileUser: user,
+		ProfileForm: authorProfileFormData{User: user,
+			Media: a.avatarMediaOptions(r, user, user)},
 		TOTPEnabled:   state.Enabled(),
 		TOTPEnabledAt: state.EnabledAt,
 		RecoveryCodes: recovery,

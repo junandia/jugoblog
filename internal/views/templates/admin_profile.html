@@ -13,6 +13,26 @@
   </div>
 </div>
 
+<div class="card card-outline card-junandia">
+  <div class="card-header"><h3 class="card-title"><i class="fas fa-id-card mr-1"></i>Profil Author Publik</h3></div>
+  <div class="card-body">
+    <p class="text-muted">Profil ini tampil di kotak author bawah artikel Anda dan halaman
+    <a href="/author/{{.ProfileUser.Slug}}/" target="_blank" rel="noopener">/author/{{.ProfileUser.Slug}}/</a>
+    (+ <a href="/en/author/{{.ProfileUser.Slug}}/" target="_blank" rel="noopener">versi Inggris</a>).
+    Email Anda tidak pernah ditampilkan publik. Role, email, dan status aktif hanya bisa
+    diubah admin lewat menu Pengguna &amp; Role.</p>
+    <form method="post" action="/admin/profile">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <div class="form-group" style="max-width:480px">
+        <label for="display_name">Nama tampil</label>
+        <input id="display_name" name="display_name" class="form-control" value="{{.ProfileUser.DisplayName}}" required maxlength="100">
+      </div>
+      {{template "author_profile_fields" .ProfileForm}}
+      <button type="submit" class="btn btn-junandia"><i class="fas fa-save mr-1"></i>Simpan Profil Author</button>
+    </form>
+  </div>
+</div>
+
 {{if .RecoveryIsNew}}
 <div class="card card-outline card-warning">
   <div class="card-header"><h3 class="card-title"><i class="fas fa-key mr-1"></i>Kode Pemulihan — Simpan Sekarang</h3></div>

@@ -61,6 +61,8 @@ bisa dimigrasi dari WordPress lewat importer bawaan.
   placeholder non-aktif (tanpa kode AdSense live), arsip
   kategori/tag/author, seri artikel dwibahasa (kotak seri
   prev/next + arsip `/seri/{slug}/` dan `/en/series/{slug}/`),
+  kotak author + profil author kaya E-E-A-T (avatar, bio dwibahasa,
+  keahlian, tautan profil, artikel lain author),
   pencarian `/cari/?q=`, footer
   tentang/kontak/privasi/disclaimer, responsif mobile. Mode staging
   (`APP_ENV=staging`) otomatis noindex: meta robots, `X-Robots-Tag`,
@@ -238,6 +240,15 @@ bisa dimigrasi dari WordPress lewat importer bawaan.
   kustom tersanitasi seperti WordPress Customizer.
 - **Pengguna & Role (RBAC)** — admin/editor/author ditegakkan
   server-side; author hanya artikel/media sendiri dan hanya draft/menunggu review.
+- **Kotak author + profil E-E-A-T** — tiap artikel menampilkan kotak
+  author (avatar dari media library atau inisial, bio ID/EN, keahlian,
+  tautan website/sosial, artikel lain author yang sama) dan halaman
+  `/author/{slug}/` + `/en/author/{slug}/` kaya dengan schema
+  `ProfilePage`/`Person`; `sameAs` hanya berisi tautan https yang
+  benar-benar diisi admin/author. Profil diedit admin di Pengguna &
+  Role atau sendiri di Profil & Keamanan (author hanya profil
+  sendiri, tidak bisa mengubah role/email/status). Email author
+  tidak pernah ditampilkan publik.
 - **Import/export portabel + PWA** — export JSON tanpa secret
   (semua artikel), import upsert slug+bahasa, manifest + service
   worker + halaman offline.

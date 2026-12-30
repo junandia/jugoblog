@@ -20,6 +20,9 @@ type usersData struct {
 	Users []models.User
 	// Form tambah user dipertahankan saat validasi gagal.
 	Form models.User
+	// ProfileForm partial profil author kaya (kartu #64) untuk
+	// form tambah user: isian form + pilihan avatar media library.
+	ProfileForm authorProfileFormData
 }
 
 func (a *App) renderUsers(w http.ResponseWriter, r *http.Request, form models.User, errMsg string, status int) {
@@ -28,10 +31,13 @@ func (a *App) renderUsers(w http.ResponseWriter, r *http.Request, form models.Us
 		a.serverError(w, "daftar pengguna", err)
 		return
 	}
+	actor, _ := a.currentUser(r)
 	p := a.page(w, r, "Pengguna & Role — JuGoBlog")
 	p.Active = "users"
 	p.Error = errMsg
-	a.render(w, "admin_users", usersData{Page: p, Users: users, Form: form}, status)
+	a.render(w, "admin_users", usersData{Page: p, Users: users, Form: form,
+		ProfileForm: authorProfileFormData{User: form,
+			Media: a.avatarMediaOptions(r, actor, form)}}, status)
 }
 
 // Users halaman daftar pengguna + form tambah user.
@@ -77,13 +83,22 @@ func (a *App) CreateUser(w http.ResponseWriter, r *http.Request) {
 	if _, ok := a.requireAdmin(w, r); !ok {
 		return
 	}
+	actor, _ := a.currentUser(r)
 	form := models.User{
 		Username:    strings.ToLower(strings.TrimSpace(r.FormValue("username"))),
 		DisplayName: strings.TrimSpace(r.FormValue("display_name")),
 		Email:       strings.TrimSpace(r.FormValue("email")),
-		Bio:         strings.TrimSpace(r.FormValue("bio")),
 		Role:        strings.ToLower(strings.TrimSpace(r.FormValue("role"))),
 		IsActive:    r.FormValue("is_active") != "",
+	}
+	var profileMsg string
+	form, profileMsg = parseAuthorProfileForm(r, form)
+	if profileMsg == "" {
+		profileMsg = a.validateAvatarChoice(r, actor, form, form.AvatarMediaID)
+	}
+	if profileMsg != "" {
+		a.renderUsers(w, r, form, profileMsg, http.StatusUnprocessableEntity)
+		return
 	}
 	password := r.FormValue("password")
 	if msg := validateUserFields(form.Username, form.DisplayName, form.Email, form.Role, true); msg != "" {
@@ -119,6 +134,8 @@ type userFormData struct {
 	Page
 	Target models.User
 	Others []models.User // kandidat penerima pengalihan artikel
+	// ProfileForm partial profil author kaya (kartu #64).
+	ProfileForm authorProfileFormData
 }
 
 func (a *App) renderUserForm(w http.ResponseWriter, r *http.Request, target models.User, errMsg string, status int) {
@@ -129,10 +146,13 @@ func (a *App) renderUserForm(w http.ResponseWriter, r *http.Request, target mode
 			others = append(others, u)
 		}
 	}
+	actor, _ := a.currentUser(r)
 	p := a.page(w, r, "Edit Pengguna — JuGoBlog")
 	p.Active = "users"
 	p.Error = errMsg
-	a.render(w, "admin_user_form", userFormData{Page: p, Target: target, Others: others}, status)
+	a.render(w, "admin_user_form", userFormData{Page: p, Target: target, Others: others,
+		ProfileForm: authorProfileFormData{User: target,
+			Media: a.avatarMediaOptions(r, actor, target)}}, status)
 }
 
 func (a *App) loadTargetUser(w http.ResponseWriter, r *http.Request) (models.User, bool) {
@@ -202,9 +222,17 @@ func (a *App) UpdateUser(w http.ResponseWriter, r *http.Request) {
 	updated := target
 	updated.DisplayName = strings.TrimSpace(r.FormValue("display_name"))
 	updated.Email = strings.TrimSpace(r.FormValue("email"))
-	updated.Bio = strings.TrimSpace(r.FormValue("bio"))
 	updated.Role = strings.ToLower(strings.TrimSpace(r.FormValue("role")))
 	updated.IsActive = r.FormValue("is_active") != ""
+	var profileMsg string
+	updated, profileMsg = parseAuthorProfileForm(r, updated)
+	if profileMsg == "" {
+		profileMsg = a.validateAvatarChoice(r, actor, target, updated.AvatarMediaID)
+	}
+	if profileMsg != "" {
+		a.renderUserForm(w, r, updated, profileMsg, http.StatusUnprocessableEntity)
+		return
+	}
 	if msg := validateUserFields("", updated.DisplayName, updated.Email, updated.Role, false); msg != "" {
 		a.renderUserForm(w, r, updated, msg, http.StatusUnprocessableEntity)
 		return
