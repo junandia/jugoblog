@@ -62,6 +62,8 @@ type App struct {
 	noindexMu      sync.Mutex
 	noindexSetting bool
 	noindexExpiry  time.Time
+	// indexnowMu mencegah dua pengiriman IndexNow bersamaan (#65).
+	indexnowMu sync.Mutex
 	// rate-limit auto-translate per user (translate.go).
 	translateMu   sync.Mutex
 	translateHits map[int64][]time.Time
@@ -90,6 +92,9 @@ func NewApp(v *views.Views, store *models.Store, cfg config.Config) *App {
 	// memakai NewHomeController (dummy) tetap berperilaku seperti dulu
 	// karena main menandai mode installer secara eksplisit.
 	app.installed.Store(store.DB != nil)
+	// Hook IndexNow (#65): semua jalur SavePost/DeletePost lewat
+	// store ini mengantre ping; keputusan aktif/noindex di hook.
+	store.OnPostChange = app.indexNowPostChange
 	return app
 }
 

@@ -74,6 +74,11 @@ type Config struct {
 	// ";" atau newline). Kosong = /ads.txt 404; tidak ada publisher
 	// bawaan supaya instalasi orang lain tidak menyajikan ads.txt salah.
 	AdsTxt string
+	// IndexNowEndpoint endpoint pengiriman IndexNow (kartu #65).
+	// Default resmi https://api.indexnow.org/indexnow; env
+	// INDEXNOW_ENDPOINT hanya untuk test/mock lokal atau mirror
+	// resmi lain. Bukan rahasia, tidak pernah berisi kunci.
+	IndexNowEndpoint string
 }
 
 // FilePath menentukan lokasi file config installer:
@@ -140,6 +145,7 @@ func Load() Config {
 		BackupRetention:     14,
 		BackupScheduleHour:  2,
 		AdsTxt:              get("ADS_TXT", ""),
+		IndexNowEndpoint:    get("INDEXNOW_ENDPOINT", "https://api.indexnow.org/indexnow"),
 	}
 	if v := get("BACKUP_RETENTION_COUNT", ""); v != "" {
 		if n, err := strconv.Atoi(v); err == nil && n > 0 {

@@ -571,6 +571,7 @@ func (a *App) installRun(w http.ResponseWriter, r *http.Request, st *wizardState
 		return
 	}
 	// Tukar state aplikasi tanpa restart, lalu kunci installer.
+	store.OnPostChange = a.indexNowPostChange
 	a.mu.Lock()
 	oldDB := a.Store.DB
 	a.Store = store

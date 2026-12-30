@@ -326,6 +326,7 @@ func (a *App) StartFeatureJobs(ctx context.Context) {
 					a.ProcessDueWebhooks(ctx)
 					a.maybeScheduledBackup(ctx)
 					a.maybeScheduledLinkScan(ctx)
+					a.processIndexNow(ctx)
 				}
 			}
 		}

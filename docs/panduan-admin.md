@@ -501,6 +501,18 @@ Pemindaian broken link berjalan **otomatis mingguan** dan bisa dimulai manual de
 
 Tiap broken link bisa **diperbaiki satu klik**: href di artikel diganti ke tujuan saran (bisa diubah), revisi sebelum perubahan tersimpan, atau — khusus admin dan link internal — dibuatkan redirect 301 dari path yang rusak. Baris juga bisa diabaikan (tidak ditampilkan di daftar terbuka dan tidak ditimpa pindai berikutnya), ditandai selesai, atau dibuka lagi. Log selesai/diabaikan yang lebih tua dari 180 hari dibersihkan otomatis.
 
+## IndexNow
+
+Menu **IndexNow** (`/admin/indexnow`, khusus admin) mengirim ping otomatis ke mesin pencari peserta IndexNow — Bing, Yandex, Seznam, Naver, Yep, dan peserta lain lewat endpoint bersama `api.indexnow.org` — setiap kali artikel/halaman **terbit, berubah, diturunkan dari terbit, atau dihapus**, supaya perubahan lebih cepat diketahui mesin pencari tersebut. **Google tidak mendukung IndexNow**: ping ini tidak mempercepat indeks Google, dan untuk Google tetap gunakan sitemap + Search Console.
+
+Klik **Buat Kunci & Aktifkan** untuk membuat kunci acak sendiri (tidak perlu daftar ke layanan mana pun). Kunci tersimpan di pengaturan situs dan disajikan persis di `/{kunci}.txt` di root situs sebagai bukti kepemilikan host; halaman IndexNow menampilkan kunci dan tautan file kuncinya untuk verifikasi pemilik (karena itu menu ini khusus admin). **Rotasi Kunci** mengganti kunci lama seketika. IndexNow bisa **dinonaktifkan** kapan pun dari halaman yang sama; antrean yang sudah ada tidak dikirim selama nonaktif.
+
+URL yang diping adalah URL kanonis dwibahasa (`/{slug}/` dan `/en/{slug}/` dari `SITE_URL`). Draft, menunggu review, dan disetujui-belum-terbit **tidak pernah diping**; artikel terjadwal diping pada jam terbitnya (bila dibatalkan/dihapus sebelum terbit, antreannya dibatalkan tanpa ping). Mengganti slug/bahasa artikel terbit meming URL lama sebagai terhapus plus URL baru; menurunkan dari terbit atau menghapus artikel terbit meming URL-nya sekali sebagai terhapus. Semua jalur tulis ikut: editor admin, workflow editorial, API, dan MCP.
+
+Pengiriman berjalan lewat antrean database (perubahan beruntun pada URL yang sama ter-deduplikasi) yang dikirim worker tiap menit sebagai batch, atau langsung lewat tombol **Kirim Antrean Sekarang**. Kegagalan jaringan/429/5xx dicoba ulang terbatas (maks 5 percobaan, jeda 1/5/15/60 menit); penolakan permanen 400/403/422 dicatat gagal tanpa retry. Halaman IndexNow menampilkan antrean menunggu (URL, aksi, percobaan, jadwal kirim, error terakhir) dan **log hasil per URL** (waktu, terkirim/gagal, status HTTP, detail ringkas — kunci tidak pernah ikut tertulis; log disimpan 90 hari).
+
+Di mode **staging/noindex IndexNow mati total**: tidak mengantre, tidak mengirim, dan file kunci menjawab 404, apa pun pengaturan adminnya. Hal yang sama berlaku bila kunci belum dibuat, IndexNow dinonaktifkan, atau `SITE_URL` masih host lokal (localhost). Endpoint pengiriman default resmi; env `INDEXNOW_ENDPOINT` hanya untuk test/mock lokal.
+
 ## Newsletter dan share terjadwal
 
 Form newsletter di footer memakai double opt-in: pelanggan baru berstatus pending sampai mengklik tautan konfirmasi email, dan bisa berhenti lewat tautan unsubscribe. Menu **Newsletter / Share** mengatur SMTP (atau env `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`), campaign terjadwal termasuk ringkasan 10 artikel terbaru, dan share media sosial terjadwal lewat webhook milikmu (`SOCIAL_WEBHOOK_URL`, `SOCIAL_WEBHOOK_SECRET`). Tanpa SMTP/webhook, pengiriman berstatus failed dengan alasan jelas — tidak diklaim terkirim. JuGoBlog tidak mendaftarkan akun provider atas namamu.

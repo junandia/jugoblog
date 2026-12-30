@@ -32,6 +32,15 @@ var Jakarta = func() *time.Location {
 type Store struct {
 	DB  *sql.DB
 	Now func() time.Time
+	// OnPostChange dipanggil setelah SavePost/DeletePost berhasil
+	// commit (before nil = artikel baru, after nil = dihapus).
+	// Dipakai IndexNow (kartu #65) supaya SEMUA jalur tulis —
+	// editor admin, workflow editorial, API, MCP, perbaikan link —
+	// ikut terping tanpa hook tersebar di tiap controller. Nil =
+	// tidak ada hook (CLI impor WordPress sengaja tanpa ping
+	// massal). Hook tidak boleh menggagalkan simpan: error di
+	// dalamnya ditangani hook sendiri.
+	OnPostChange func(ctx context.Context, before, after *Post)
 }
 
 func NewStore(db *sql.DB) *Store {
@@ -459,6 +468,15 @@ func (s *Store) SavePost(ctx context.Context, p Post) (int64, error) {
 	if p.OGImageID > 0 {
 		ogID = p.OGImageID
 	}
+	// Keadaan sebelum update untuk hook OnPostChange (IndexNow):
+	// slug/bahasa/status lama menentukan URL lama yang perlu
+	// diping sebagai terhapus bila berubah/diturunkan.
+	var before *Post
+	if p.ID > 0 && s.OnPostChange != nil {
+		if prev, found, err := s.PostVisibilityState(ctx, p.ID); err == nil && found {
+			before = &prev
+		}
+	}
 	tx, err := s.DB.BeginTx(ctx, nil)
 	if err != nil {
 		return 0, err
@@ -609,6 +627,13 @@ func (s *Store) SavePost(ctx context.Context, p Post) (int64, error) {
 	if err := tx.Commit(); err != nil {
 		return 0, err
 	}
+	if s.OnPostChange != nil {
+		after := p
+		if t, ok := published.(time.Time); ok {
+			after.PublishedAt = t
+		}
+		s.OnPostChange(ctx, before, &after)
+	}
 	return p.ID, nil
 }
 
@@ -616,8 +641,19 @@ func (s *Store) DeletePost(ctx context.Context, id int64) error {
 	if err := s.requireDB(); err != nil {
 		return err
 	}
-	_, err := s.DB.ExecContext(ctx, "DELETE FROM posts WHERE id=?", id)
-	return err
+	var before *Post
+	if s.OnPostChange != nil {
+		if prev, found, err := s.PostVisibilityState(ctx, id); err == nil && found {
+			before = &prev
+		}
+	}
+	if _, err := s.DB.ExecContext(ctx, "DELETE FROM posts WHERE id=?", id); err != nil {
+		return err
+	}
+	if s.OnPostChange != nil && before != nil {
+		s.OnPostChange(ctx, before, nil)
+	}
+	return nil
 }
 
 // Categories/Tags/Users untuk admin dan form.

@@ -183,6 +183,14 @@ func (s *Store) RestoreRevision(ctx context.Context, postID, revID, editorID int
 	if err := s.requireDB(); err != nil {
 		return err
 	}
+	// Keadaan sebelum restore untuk hook OnPostChange (IndexNow
+	// #65): restore mengubah isi/status artikel terbit.
+	var before *Post
+	if s.OnPostChange != nil {
+		if prev, found, err := s.PostVisibilityState(ctx, postID); err == nil && found {
+			before = &prev
+		}
+	}
 	tx, err := s.DB.BeginTx(ctx, nil)
 	if err != nil {
 		return err
@@ -239,5 +247,13 @@ func (s *Store) RestoreRevision(ctx context.Context, postID, revID, editorID int
 	if n, _ := res.RowsAffected(); n == 0 {
 		return ErrPostNotFound
 	}
-	return tx.Commit()
+	if err := tx.Commit(); err != nil {
+		return err
+	}
+	if s.OnPostChange != nil {
+		if after, found, err := s.PostVisibilityState(ctx, postID); err == nil && found {
+			s.OnPostChange(ctx, before, &after)
+		}
+	}
+	return nil
 }

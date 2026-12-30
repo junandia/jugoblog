@@ -246,6 +246,12 @@ func New(app *controllers.App) http.Handler {
 	mux.HandleFunc("POST /admin/profile/2fa/cancel", admin(app.CancelTOTPSetup))
 	mux.HandleFunc("POST /admin/profile/2fa/disable", admin(app.DisableTOTP))
 	mux.HandleFunc("POST /admin/profile/2fa/recovery", admin(app.RegenerateRecoveryCodes))
+	// IndexNow (kartu #65): khusus admin (kunci situs tampil di
+	// halaman ini untuk verifikasi pemilik).
+	mux.HandleFunc("GET /admin/indexnow", adminOnly(app.AdminIndexNow))
+	mux.HandleFunc("POST /admin/indexnow/settings", adminOnly(app.AdminIndexNowSettings))
+	mux.HandleFunc("POST /admin/indexnow/generate-key", adminOnly(app.AdminIndexNowGenerateKey))
+	mux.HandleFunc("POST /admin/indexnow/process", adminOnly(app.AdminIndexNowProcess))
 	mux.HandleFunc("GET /admin/redirects", adminOnly(app.Redirects))
 	mux.HandleFunc("POST /admin/redirects", adminOnly(app.SaveRedirect))
 	mux.HandleFunc("GET /admin/redirects/{id}/edit", adminOnly(app.EditRedirectForm))
@@ -317,6 +323,13 @@ func New(app *controllers.App) http.Handler {
 					http.Redirect(w, r, strings.TrimSuffix(r.URL.Path, "/"), http.StatusMovedPermanently)
 					return
 				}
+			}
+			// File kunci IndexNow /{kunci}.txt (kartu #65) sebelum
+			// mux/cache: pola wildcard mux tidak bisa menangkap
+			// segmen bersufiks .txt. Handler menjawab 404 sendiri
+			// saat noindex/nonaktif/kunci salah.
+			if app.IndexNowKeyFile(w, r) {
+				return
 			}
 			// Redirect manager + cache halaman publik membungkus mux;
 			// middleware sendiri mengecualikan admin/install/API/login.

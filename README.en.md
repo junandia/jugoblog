@@ -180,6 +180,18 @@ content can be migrated from WordPress with the built-in importer.
   counts as broken, timeouts/403/429/5xx are recorded as
   unknown), one-click link fixes with a saved revision, and
   ignore/mark-resolved actions (migration 0022).
+- **IndexNow** — the **IndexNow** admin menu (`/admin/indexnow`,
+  admin only): generate your own key in the admin, served verbatim
+  at `/{key}.txt`, with automatic queued pings plus bounded retry
+  (max 5 attempts, backoff) to the official `api.indexnow.org`
+  endpoint when a post/page is published, changed, unpublished, or
+  deleted (bilingual canonical URLs, queue deduplication; drafts/
+  pending/approved are never pinged, scheduled posts ping at their
+  publish time), a per-URL result log in the admin without the key,
+  and fully off on staging/noindex (no queueing, no sending, key
+  file 404). **Google does not support IndexNow** — these pings are
+  for Bing, Yandex, Seznam, Naver, Yep, and other participants; for
+  Google keep using the sitemap + Search Console (migration 0025).
 - **Sitemap, robots, ads, RSS** — `/sitemap.xml` from published
   articles, `/sitemap-news.xml` in Google News format (articles from
   the last 2 days, bilingual), `/robots.txt` announcing all three in

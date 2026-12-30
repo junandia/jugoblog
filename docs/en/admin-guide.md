@@ -498,6 +498,18 @@ Broken-link scanning runs **automatically every week** and can be started manual
 
 Each broken link can be **fixed in one click**: the href in the article is replaced with the suggested target (editable), a pre-change revision is saved, or — admin only, internal links — a 301 redirect is created from the broken path. Rows can also be ignored (hidden from the open list and preserved across scans), marked resolved, or reopened. Resolved/ignored logs older than 180 days are pruned automatically.
 
+## IndexNow
+
+The **IndexNow** menu (`/admin/indexnow`, admin only) automatically pings IndexNow participating search engines — Bing, Yandex, Seznam, Naver, Yep, and others through the shared `api.indexnow.org` endpoint — whenever a post/page is **published, changed, unpublished, or deleted**, so those engines learn about changes sooner. **Google does not support IndexNow**: these pings do not speed up Google indexing; for Google keep using the sitemap + Search Console.
+
+Click **Buat Kunci & Aktifkan** (Create Key & Enable) to generate your own random key (no signup with any service needed). The key is stored in site settings and served verbatim at `/{key}.txt` in the site root as proof of host ownership; the IndexNow page shows the key and its key-file link for owner verification (which is why this menu is admin-only). **Rotasi Kunci** (Rotate Key) replaces the old key immediately. IndexNow can be **disabled** at any time from the same page; queued URLs are not sent while disabled.
+
+Pinged URLs are the bilingual canonical URLs (`/{slug}/` and `/en/{slug}/` from `SITE_URL`). Drafts, pending-review, and approved-but-unpublished posts are **never pinged**; scheduled posts ping at their publish time (if cancelled/deleted before publishing, their queue entry is cancelled without a ping). Changing a published post's slug/language pings the old URL as removed plus the new URL; unpublishing or deleting a published post pings its URL once as removed. Every write path is covered: the admin editor, the editorial workflow, the API, and MCP.
+
+Sending runs through a database queue (rapid changes to the same URL are deduplicated) that a per-minute worker sends as a batch, or immediately via the **Kirim Antrean Sekarang** (Send Queue Now) button. Network/429/5xx failures retry with a bounded backoff (max 5 attempts, 1/5/15/60 minute delays); permanent 400/403/422 rejections are logged as failed without retry. The IndexNow page shows the pending queue (URL, action, attempts, next send time, last error) and a **per-URL result log** (time, sent/failed, HTTP status, short detail — the key is never written there; logs are kept 90 days).
+
+On **staging/noindex IndexNow is fully off**: no queueing, no sending, and the key file answers 404, whatever the admin setting says. The same applies when no key exists yet, IndexNow is disabled, or `SITE_URL` is still a local host (localhost). The sending endpoint defaults to the official one; the `INDEXNOW_ENDPOINT` env is only for local tests/mocks.
+
 ## Newsletter and scheduled sharing
 
 The footer newsletter form uses double opt-in: new subscribers stay pending until they click the email confirmation link, and can leave via the unsubscribe link. **Newsletter / Share** configures SMTP (or `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` env vars), scheduled campaigns including a latest-10-posts digest, and scheduled social shares through your own webhook (`SOCIAL_WEBHOOK_URL`, `SOCIAL_WEBHOOK_SECRET`). Without SMTP/webhook configured, sends are marked failed with a clear reason — never claimed as sent. JuGoBlog does not register provider accounts for you.

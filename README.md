@@ -146,6 +146,18 @@ bisa dimigrasi dari WordPress lewat importer bawaan.
   timeout/403/429/5xx dicatat tidak dapat dipastikan), perbaikan
   link satu klik dengan revisi tersimpan, abaikan/tandai selesai
   (migration 0022).
+- **IndexNow** — menu admin **IndexNow** (`/admin/indexnow`, khusus
+  admin): kunci dibuat sendiri dari admin dan disajikan persis di
+  `/{kunci}.txt`, ping otomatis berantre+retry (maks 5 percobaan,
+  backoff) ke endpoint resmi `api.indexnow.org` saat artikel/
+  halaman terbit, berubah, diturunkan dari terbit, atau dihapus
+  (URL kanonis dwibahasa, deduplikasi antrean; draft/pending/
+  approved tidak diping, terjadwal diping pada jam terbit), log
+  hasil per URL di admin tanpa kunci, dan mati total di
+  staging/noindex (tidak mengantre, tidak mengirim, file kunci
+  404). **Google tidak mendukung IndexNow** — ping ini untuk Bing,
+  Yandex, Seznam, Naver, Yep, dan peserta lain; untuk Google tetap
+  sitemap + Search Console (migration 0025).
 - **Sitemap, robots, ads, RSS** — `/sitemap.xml` dari artikel published,
   `/sitemap-news.xml` format Google News (artikel 2 hari terakhir,
   dwibahasa), `/robots.txt` mengumumkan ketiganya di mode normal,

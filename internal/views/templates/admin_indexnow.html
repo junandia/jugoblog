@@ -1,0 +1,92 @@
+{{define "content"}}
+<div class="content-header px-0 pt-0"><h1 class="m-0">IndexNow</h1></div>
+<p class="text-muted">Ping otomatis ke mesin pencari peserta <strong>IndexNow</strong> (Bing, Yandex, Seznam, Naver, Yep, dan peserta lain lewat endpoint bersama) saat artikel/halaman <strong>terbit, berubah, diturunkan dari terbit, atau dihapus</strong>. <strong>Google tidak mendukung IndexNow</strong> — ping ini tidak mempercepat indeks Google; untuk Google tetap gunakan sitemap dan Search Console.</p>
+
+<div class="row">
+  <div class="col-md-4"><div class="small-box {{if .State.Active}}bg-success{{else}}bg-secondary{{end}}"><div class="inner"><h3>{{if .State.Active}}Aktif{{else}}Tidak aktif{{end}}</h3><p>Status IndexNow{{if .State.Host}} · host {{.State.Host}}{{end}}</p></div></div></div>
+  <div class="col-md-4"><div class="small-box bg-info"><div class="inner"><h3>{{.QueueCount}}</h3><p>URL dalam antrean</p></div></div></div>
+  <div class="col-md-4"><div class="small-box bg-warning"><div class="inner"><h3>{{len .Logs}}</h3><p>Log hasil terakhir tampil</p></div></div></div>
+</div>
+
+{{if not .State.Active}}<div class="alert alert-warning"><i class="fas fa-exclamation-triangle mr-1"></i>{{.State.Reason}}</div>{{end}}
+
+<div class="card card-outline card-junandia">
+  <div class="card-header"><h3 class="card-title"><i class="fas fa-key mr-1"></i>Kunci &amp; Pengaturan</h3></div>
+  <div class="card-body">
+    {{if .State.Key}}
+    <p class="mb-1">Kunci IndexNow situs ini (hanya admin yang bisa melihat halaman ini):</p>
+    <p><code>{{.State.Key}}</code></p>
+    <p class="mb-3">File kunci: <a href="{{.KeyFileURL}}" target="_blank" rel="noopener"><code>{{.KeyFileURL}}</code></a><br>
+    <small class="text-muted">File itu berisi kunci persis sebagai bukti kepemilikan host. Di mode noindex/staging file kunci menjawab 404 dan tidak ada ping yang dikirim.</small></p>
+    {{else}}
+    <p>Belum ada kunci. Buat kunci acak sendiri di sini — tidak perlu daftar ke layanan mana pun.</p>
+    {{end}}
+    <p class="text-muted mb-3">Endpoint pengiriman: <code>{{.Endpoint}}</code></p>
+    <div class="d-flex flex-wrap">
+      <form method="post" action="/admin/indexnow/generate-key" class="mr-2 mb-2"{{if .State.Key}} data-confirm="Buat kunci baru? Kunci lama dan file kuncinya langsung tidak berlaku."{{end}}>
+        <input type="hidden" name="csrf" value="{{.CSRF}}">
+        <button type="submit" class="btn btn-junandia"><i class="fas fa-key mr-1"></i>{{if .State.Key}}Rotasi Kunci{{else}}Buat Kunci &amp; Aktifkan{{end}}</button>
+      </form>
+      <form method="post" action="/admin/indexnow/settings" class="mr-2 mb-2">
+        <input type="hidden" name="csrf" value="{{.CSRF}}">
+        {{if .State.Enabled}}
+        <input type="hidden" name="enabled" value="0">
+        <button type="submit" class="btn btn-outline-danger"><i class="fas fa-pause mr-1"></i>Nonaktifkan</button>
+        {{else}}
+        <input type="hidden" name="enabled" value="1">
+        <button type="submit" class="btn btn-outline-success"><i class="fas fa-play mr-1"></i>Aktifkan</button>
+        {{end}}
+      </form>
+      <form method="post" action="/admin/indexnow/process" class="mb-2">
+        <input type="hidden" name="csrf" value="{{.CSRF}}">
+        <button type="submit" class="btn btn-outline-primary"><i class="fas fa-paper-plane mr-1"></i>Kirim Antrean Sekarang</button>
+      </form>
+    </div>
+    <small class="text-muted">Antrean juga dikirim otomatis tiap menit. Draft, menunggu review, dan disetujui-belum-terbit tidak pernah diping; artikel terjadwal diping pada jam terbitnya. Kegagalan jaringan/5xx/429 dicoba ulang terbatas (maks 5 kali, jeda membesar).</small>
+  </div>
+</div>
+
+<div class="card card-outline card-junandia">
+  <div class="card-header"><h3 class="card-title"><i class="fas fa-list mr-1"></i>Antrean Menunggu ({{.QueueCount}})</h3></div>
+  <div class="card-body p-0 table-responsive">
+    <table class="table table-striped mb-0">
+      <thead><tr><th>URL</th><th>Aksi</th><th>Percobaan</th><th>Kirim berikutnya</th><th>Error terakhir</th></tr></thead>
+      <tbody>
+      {{range .Queue}}
+      <tr>
+        <td><code>{{.URLPath}}</code></td>
+        <td>{{if eq .Action "removed"}}<span class="badge badge-danger">dihapus/diturunkan</span>{{else}}<span class="badge badge-success">terbit/berubah</span>{{end}}</td>
+        <td>{{.Attempts}}</td>
+        <td class="text-nowrap">{{tanggalWaktu .NextAttemptAt}}</td>
+        <td>{{if .LastError}}<small class="text-danger">{{.LastError}}</small>{{else}}<span class="text-muted">—</span>{{end}}</td>
+      </tr>
+      {{else}}
+      <tr><td colspan="5" class="text-muted">Antrean kosong.</td></tr>
+      {{end}}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card card-outline card-junandia">
+  <div class="card-header"><h3 class="card-title"><i class="fas fa-history mr-1"></i>Log Hasil Pengiriman</h3></div>
+  <div class="card-body p-0 table-responsive">
+    <table class="table table-striped mb-0">
+      <thead><tr><th>Waktu</th><th>URL</th><th>Aksi</th><th>Hasil</th><th>Detail</th></tr></thead>
+      <tbody>
+      {{range .Logs}}
+      <tr>
+        <td class="text-nowrap">{{tanggalWaktu .CreatedAt}}</td>
+        <td><code>{{.URLPath}}</code></td>
+        <td>{{if eq .Action "removed"}}<span class="badge badge-danger">dihapus/diturunkan</span>{{else}}<span class="badge badge-success">terbit/berubah</span>{{end}}</td>
+        <td>{{if eq .Status "sent"}}<span class="badge badge-success">terkirim{{if .HTTPStatus}} {{.HTTPStatus}}{{end}}</span>{{else}}<span class="badge badge-danger">gagal{{if .HTTPStatus}} {{.HTTPStatus}}{{end}}</span>{{end}}{{if gt .Attempts 1}}<br><small class="text-muted">{{.Attempts}}× percobaan</small>{{end}}</td>
+        <td><small>{{.Detail}}</small></td>
+      </tr>
+      {{else}}
+      <tr><td colspan="5" class="text-muted">Belum ada pengiriman tercatat.</td></tr>
+      {{end}}
+      </tbody>
+    </table>
+  </div>
+</div>
+{{end}}
