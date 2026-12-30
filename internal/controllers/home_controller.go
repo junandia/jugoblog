@@ -84,6 +84,11 @@ type App struct {
 	searchMu   sync.Mutex
 	searchHits map[string][]time.Time
 	searchSeen map[string]time.Time
+	// tautan afiliasi (affiliate.go, kartu #68): dedupe +
+	// rate-limit pencatatan klik per hash IP di memori saja.
+	affiliateMu   sync.Mutex
+	affiliateHits map[string][]time.Time
+	affiliateSeen map[string]time.Time
 }
 
 // HomeController adalah nama lama App (kompatibilitas test Sprint 2).
@@ -248,7 +253,7 @@ var reservedSlugs = map[string]bool{
 	"static": true, "uploads": true, "healthz": true, "feed": true, "api": true, "mcp": true,
 	"newsletter": true, "membership": true, "kontak": true, "contact": true, "form": true, "offline": true, "produk": true, "donasi": true, "sitemap.xml": true, "sitemap-images.xml": true, "sitemap-news.xml": true, "robots.txt": true, "ads.txt": true,
 	"wp-admin": true, "wp-login.php": true, "cari": true, "install": true, "en": true,
-	"seri": true, "series": true, "og": true,
+	"seri": true, "series": true, "og": true, "go": true,
 }
 
 type categorySection struct {
@@ -372,6 +377,11 @@ type postData struct {
 	Latest    []models.Post
 	SeriesBox *seriesBox // kotak seri (kartu #63), nil bila tanpa seri
 	AuthorBox *authorBox // kotak author (kartu #64), nil untuk halaman statis
+	// AffiliateDisclosure teks pengungkapan afiliasi dwibahasa
+	// (kartu #68); kosong kecuali fitur ON dan artikel memuat
+	// tautan afiliasi aktif. Selama fitur OFF selalu kosong dan
+	// anchor /go/... disembunyikan dari isi tampil.
+	AffiliateDisclosure string
 }
 
 func (a *App) ShowPost(w http.ResponseWriter, r *http.Request) { a.ShowPostLang("id")(w, r) }
@@ -501,12 +511,18 @@ func (a *App) ShowPostLang(lang string) http.HandlerFunc {
 			p.PreloadSizes = contentImageSizes
 		}
 		post.ContentHTML = a.enrichContentImages(r.Context(), post.ContentHTML)
+		// Afiliasi (kartu #68): saat fitur OFF anchor /go/...
+		// disembunyikan + tanpa disclosure; saat ON rel sponsored
+		// dipaksakan + disclosure dwibahasa bila ada tautan aktif.
+		affiliateDisclosure := ""
+		post.ContentHTML, affiliateDisclosure = a.applyAffiliateRendering(r.Context(), lang, post.ContentHTML)
 		related, _ := a.Store.RelatedPosts(r.Context(), post, 4)
 		comments, _ := a.Store.ApprovedComments(r.Context(), post.ID)
 		a.render(w, "post", postData{
 			Page: p, Post: post, Comments: comments, TOC: toc, Related: a.filterPostsForSite(r, related),
 			Latest: a.latestPostsLang(r, post.Slug, 5, lang), SeriesBox: a.buildSeriesBox(r, post),
-			AuthorBox: a.buildAuthorBox(r, post, authorProfile),
+			AuthorBox:           a.buildAuthorBox(r, post, authorProfile),
+			AffiliateDisclosure: affiliateDisclosure,
 		}, http.StatusOK)
 	}
 }

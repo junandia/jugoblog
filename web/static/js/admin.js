@@ -241,6 +241,26 @@
     });
   });
 
+  // Sisip tautan afiliasi (kartu #68): anchor shortlink
+  // /go/{slug}/ ber-rel sponsored nofollow noopener di posisi
+  // kursor; teks terblok jadi teks tautan, kosong = label.
+  // Selama fitur mati tautan ini tidak tampil publik (server
+  // menyembunyikannya saat render) — panel editor memperingatkan.
+  var affiliateBtn = document.getElementById("btn-affiliate-insert");
+  var affiliateSelect = document.getElementById("affiliate-select");
+  if (affiliateBtn && affiliateSelect) affiliateBtn.addEventListener("click", function () {
+    var opt = affiliateSelect.options[affiliateSelect.selectedIndex];
+    if (!opt || opt.disabled) return;
+    var slug = opt.value;
+    if (!/^[a-z0-9][a-z0-9-]*$/.test(slug)) return;
+    var s = ta.selectionStart, e = ta.selectionEnd;
+    var sel = ta.value.slice(s, e).trim();
+    var text = sel || opt.getAttribute("data-label") || slug;
+    ta.setRangeText('<a href="/go/' + slug + '/" target="_blank" rel="sponsored nofollow noopener">' +
+      escHtmlText(text) + "</a>", s, e, "end");
+    ta.focus(); count();
+  });
+
   // Pratinjau blok: render isi editor dengan blocks.css per tema.
   // HTML penulis dibersihkan dulu di klien (tag/atribut berbahaya
   // dibuang) sebelum masuk DOM admin; sanitizer server tetap

@@ -509,6 +509,18 @@ Halaman ini menampilkan ringkasan, daftar **Pencarian Hasil Kosong — Celah Kon
 
 Pencatatan bisa **dimatikan** kapan pun dari halaman yang sama (data lama tetap tampil). **Retensi** default 90 hari (bisa diatur 7–730 hari): kata kunci yang terakhir dicari lewat retensi dihapus otomatis berkala, atau langsung lewat tombol **Purge Lewat Retensi Sekarang**; tiap baris bisa dihapus sendiri, dan **Hapus Semua Data** mengosongkan seluruh laporan.
 
+## Tautan afiliasi + disclosure otomatis
+
+> **Peringatan mode pemulihan AdSense:** fitur ini **DEFAULT MATI TOTAL** dan harus tetap mati selama situs dalam pemulihan/peninjauan AdSense. Menampilkan tautan afiliasi pada masa itu berisiko memperburuk penilaian konten dan menunda pemulihan. Bila ragu, biarkan mati.
+
+Menu **Tautan Afiliasi** (`/admin/affiliate`) mengelola shortlink `/go/{slug}/` ke URL tujuan afiliasi. Peran: **admin mengelola** (tambah/edit/hapus tautan, aktif/nonaktif per tautan, menyalakan/mematikan fitur, ekspor CSV, cek URL tujuan manual), **editor melihat daftar dan menyisipkan** tautan dari panel Tautan Afiliasi di editor artikel, **author ditolak** (403, picker tidak tampil).
+
+Selama fitur **mati** (keadaan awal, tanpa setting apa pun): `/go/{slug}/` menjawab **404** (tidak redirect, aturan Redirect Manager tidak bisa menghidupkannya), blok disclosure **tidak tampil**, dan anchor `/go/...` di isi artikel **tidak ditampilkan sebagai tautan** (hanya teksnya; isi tersimpan tidak diubah). Daftar tautan boleh disiapkan admin selama mati — tidak ada tautan afiliasi yang tampil publik. Menyalakan fitur hanya bisa admin secara manual dengan **konfirmasi eksplisit**: mencentang pernyataan pemulihan AdSense **dan** mengetik teks konfirmasi persis yang ditampilkan; tanpa keduanya server menolak dan fitur tetap mati. Mematikan kembali berlaku seketika.
+
+Saat fitur **menyala**: shortlink tautan aktif redirect **302** (bukan 301, tujuan bisa diubah/dimatikan kapan pun) ke URL tujuan yang wajib **https** ber-host publik — skema `http`/`javascript:`/`data:`, URL berkredensial, dan host lokal/privat ditolak saat simpan. Klik dicatat **teragregasi per tautan per hari** (Asia/Jakarta) **tanpa IP mentah/user agent**; klik bot dan pengguna login tidak dihitung, refresh berulang dari pengunjung yang sama dalam semenit dihitung sekali. Artikel yang memuat tautan afiliasi aktif otomatis mendapat `rel="sponsored nofollow noopener"` pada anchor-nya dan **blok disclosure dwibahasa** di atas isi artikel (Indonesia/Inggris mengikuti bahasa artikel). Tautan nonaktif atau slug tidak dikenal tetap 404 dan tidak tampil sebagai tautan di artikel.
+
+URL tujuan ikut **dipindai monitor broken link** (mingguan + tombol Cek URL Tujuan Sekarang) dengan pemeriksa anti-SSRF yang sama: hanya 404/410 yang disebut rusak, sisanya tidak dapat dipastikan; status cek terakhir tampil di daftar afiliasi dan ringkasan pindai. Anchor `/go/...` di artikel yang tidak aktif (fitur mati/tautan nonaktif/slug asing) dilaporkan monitor sebagai tautan bermasalah. **Ekspor CSV** (khusus admin) berisi slug, shortlink, label, URL tujuan, status aktif, klik total/hari ini, status cek terakhir, dan catatan.
+
 ## IndexNow
 
 Menu **IndexNow** (`/admin/indexnow`, khusus admin) mengirim ping otomatis ke mesin pencari peserta IndexNow — Bing, Yandex, Seznam, Naver, Yep, dan peserta lain lewat endpoint bersama `api.indexnow.org` — setiap kali artikel/halaman **terbit, berubah, diturunkan dari terbit, atau dihapus**, supaya perubahan lebih cepat diketahui mesin pencari tersebut. **Google tidak mendukung IndexNow**: ping ini tidak mempercepat indeks Google, dan untuk Google tetap gunakan sitemap + Search Console.

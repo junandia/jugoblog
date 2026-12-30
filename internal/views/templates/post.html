@@ -62,6 +62,10 @@
     </nav>
     {{end}}
 
+    {{if .AffiliateDisclosure}}
+    <aside class="affiliate-disclosure" role="note"><p>{{.AffiliateDisclosure}}</p></aside>
+    {{end}}
+
     {{if .Post.ContentHTML}}
     <div class="post-content">{{safeHTML .Post.ContentHTML}}</div>
     {{else}}

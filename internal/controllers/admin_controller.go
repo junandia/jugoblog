@@ -208,6 +208,12 @@ type postFormData struct {
 	Reviewers         []models.User
 	CanManage         bool
 	SeriesOptions     []models.Series // pilihan seri artikel (kartu #63)
+	// Tautan afiliasi (kartu #68): picker sisip hanya untuk
+	// admin/editor (author tidak mengelola afiliasi); kosong
+	// untuk author. AffiliateEnabled untuk peringatan panel:
+	// selama fitur mati tautan tersisip tidak tampil publik.
+	AffiliateLinks   []models.AffiliateLink
+	AffiliateEnabled bool
 }
 
 func (a *App) renderPostForm(w http.ResponseWriter, r *http.Request, post models.Post, errMsg string, status int) {
@@ -220,6 +226,10 @@ func (a *App) renderPostForm(w http.ResponseWriter, r *http.Request, post models
 	cats, _ := a.Store.Categories(r.Context())
 	tags, _ := a.Store.Tags(r.Context())
 	seriesOptions, _ := a.Store.ListSeries(r.Context(), "")
+	var affiliateLinks []models.AffiliateLink
+	if canManageContent(current) {
+		affiliateLinks, _ = a.Store.ListAffiliateLinks(r.Context())
+	}
 	media, _ := a.Store.ListMedia(r.Context(), 100)
 	if !canManageContent(current) {
 		own := media[:0]
@@ -273,6 +283,7 @@ func (a *App) renderPostForm(w http.ResponseWriter, r *http.Request, post models
 		TranslationOptions: translationOptions, TranslationOfID: translationOfID,
 		EditorialComments: editorialComments, Reviewers: reviewerOptions,
 		CanManage: canManageContent(current), SeriesOptions: seriesOptions,
+		AffiliateLinks: affiliateLinks, AffiliateEnabled: a.affiliateEnabled(r.Context()),
 	}, status)
 }
 

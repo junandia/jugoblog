@@ -161,6 +161,22 @@ bisa dimigrasi dari WordPress lewat importer bawaan.
   langsung ke editor), bisa dimatikan, retensi default 90 hari
   (7–730) di-purge otomatis berkala + hapus per baris/semua data
   (migration 0026).
+- **Manajer tautan afiliasi + disclosure otomatis** — menu admin
+  **Tautan Afiliasi** (`/admin/affiliate`): shortlink
+  `/go/{slug}/` redirect 302 ke URL tujuan https tervalidasi
+  (http/javascript/data/kredensial/host lokal ditolak), klik
+  teragregasi per hari tanpa IP mentah (bot/login tidak
+  dihitung, refresh semenit ter-deduplikasi),
+  `rel="sponsored nofollow noopener"` otomatis + blok disclosure
+  dwibahasa pada artikel yang memuat tautan aktif, picker sisip
+  di editor artikel, ekspor CSV, dan URL tujuan ikut dipindai
+  monitor broken link (status cek terakhir di daftar). RBAC:
+  admin mengelola, editor melihat/menyisipkan, author ditolak.
+  **DEFAULT MATI TOTAL demi pemulihan AdSense**: selama mati
+  shortlink 404, disclosure tidak tampil, dan tautan afiliasi
+  tidak ditampilkan publik; menyalakan hanya manual oleh admin
+  dengan checkbox pernyataan pemulihan AdSense + teks konfirmasi
+  persis (migration 0027).
 - **IndexNow** — menu admin **IndexNow** (`/admin/indexnow`, khusus
   admin): kunci dibuat sendiri dari admin dan disajikan persis di
   `/{kunci}.txt`, ping otomatis berantre+retry (maks 5 percobaan,

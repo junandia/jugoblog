@@ -82,6 +82,25 @@
             <textarea id="content" name="content" class="form-control editor" rows="24" spellcheck="false">{{.Post.ContentHTML}}</textarea>
             <small class="form-text text-muted">HTML bersih: &lt;p&gt;, &lt;h2&gt;, &lt;ul&gt;, &lt;a&gt;, &lt;img&gt;. Blok teks lalu klik toolbar untuk membungkus tag. Tombol <strong>Blok Tutorial</strong> menyisipkan template siap edit (kode, callout, langkah, tabel, checklist, CTA, YouTube lite); script/event handler/iframe non-video tetap dibuang sanitizer saat simpan.</small>
           </div>
+          {{if .CanManage}}
+          <div class="form-group mb-1" id="affiliate-picker">
+            <label for="affiliate-select"><i class="fas fa-hand-holding-usd mr-1"></i>Tautan Afiliasi</label>
+            {{if .AffiliateLinks}}
+            <div class="input-group">
+              <select id="affiliate-select" class="form-control">
+                {{range .AffiliateLinks}}<option value="{{.Slug}}" data-label="{{.Label}}"{{if not .IsActive}} disabled{{end}}>{{.Label}} — /go/{{.Slug}}/{{if not .IsActive}} (nonaktif){{end}}</option>{{end}}
+              </select>
+              <div class="input-group-append">
+                <button type="button" class="btn btn-outline-warning" id="btn-affiliate-insert">Sisipkan ke Artikel</button>
+              </div>
+            </div>
+            <small class="form-text text-muted">Menyisipkan anchor <code>/go/{slug}/</code> ber-<code>rel="sponsored nofollow noopener"</code> di posisi kursor (teks terblok dipakai sebagai teks tautan). Disclosure otomatis tampil di atas isi artikel saat fitur aktif.
+            {{if not .AffiliateEnabled}}<strong class="text-danger">Fitur afiliasi sedang MATI</strong> (default aman pemulihan AdSense): tautan tersisip tidak tampil publik dan shortlink 404 sampai admin mengaktifkan manual di menu Tautan Afiliasi.{{end}}</small>
+            {{else}}
+            <small class="form-text text-muted d-block">Belum ada tautan afiliasi terdaftar. Admin menambahkannya di menu <a href="/admin/affiliate">Tautan Afiliasi</a>. Fitur default mati selama pemulihan AdSense.</small>
+            {{end}}
+          </div>
+          {{end}}
         </div>
       </div>
 

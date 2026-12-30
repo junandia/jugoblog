@@ -167,11 +167,18 @@ type linkScanSummary struct {
 	Posts, Links, Internal, External int
 	Broken, Unknown, Resolved        int
 	SkippedExternal                  int // melewati batas per pindai
+	// Tujuan afiliasi (kartu #68) yang ikut diperiksa pindai ini.
+	AffiliateChecked, AffiliateBroken, AffiliateUnknown int
 }
 
 func (s linkScanSummary) String() string {
-	return fmt.Sprintf("%d artikel, %d tautan (%d internal, %d eksternal): %d rusak, %d tidak dapat dipastikan, %d kembali sehat",
+	out := fmt.Sprintf("%d artikel, %d tautan (%d internal, %d eksternal): %d rusak, %d tidak dapat dipastikan, %d kembali sehat",
 		s.Posts, s.Links, s.Internal, s.External, s.Broken, s.Unknown, s.Resolved)
+	if s.AffiliateChecked > 0 {
+		out += fmt.Sprintf("; afiliasi: %d tujuan diperiksa, %d rusak, %d tidak dapat dipastikan",
+			s.AffiliateChecked, s.AffiliateBroken, s.AffiliateUnknown)
+	}
+	return out
 }
 
 const (
@@ -210,6 +217,15 @@ func (a *App) runLinkScan(ctx context.Context) (linkScanSummary, error) {
 		return sum, err
 	}
 	siteHost := a.siteHost()
+	// Afiliasi (kartu #68): anchor /go/{slug}/ hanya sehat bila
+	// fitur ON + tautan aktif; selain itu dilaporkan bermasalah
+	// (tidak tampil publik / shortlink 404). URL tujuannya
+	// diperiksa terpisah di bawah dengan checker yang sama.
+	affiliateOn := a.affiliateEnabled(ctx)
+	var affiliateActive map[string]bool
+	if affiliateOn {
+		affiliateActive, _ = a.Store.ActiveAffiliateSlugs(ctx)
+	}
 
 	type pendingExternal struct {
 		postID int64
@@ -233,6 +249,23 @@ func (a *App) runLinkScan(ctx context.Context) (linkScanSummary, error) {
 			occ := linkmonitor.CountOccurrences(content, link.Href)
 			if kind == linkmonitor.KindInternal {
 				sum.Internal++
+				if slug := a.affiliateSlugFromHref(link.Href); slug != "" {
+					if affiliateOn && affiliateActive[slug] {
+						continue // sehat; tujuan dicek di bawah
+					}
+					detail := "tautan afiliasi /go/" + slug + "/ tidak tampil publik (fitur afiliasi mati)"
+					if affiliateOn {
+						detail = "tautan afiliasi /go/" + slug + "/ nonaktif/tidak terdaftar (shortlink 404)"
+					}
+					findings = append(findings, models.BrokenLinkFinding{
+						PostID: p.ID, URL: link.Href, Kind: "internal",
+						Result: "broken", HTTPStatus: 404,
+						Detail:      detail,
+						AnchorText:  link.AnchorText,
+						Occurrences: occ,
+					})
+					continue
+				}
 				path := linkmonitor.CanonicalPath(normalized)
 				if known[path] || known[normalized] {
 					continue
@@ -295,6 +328,18 @@ func (a *App) runLinkScan(ctx context.Context) (linkScanSummary, error) {
 			Detail: r.detail, AnchorText: pe.link.AnchorText,
 			Occurrences: pe.occ,
 		})
+	}
+
+	// Tujuan afiliasi ikut dipindai (kartu #68) dengan checker
+	// anti-SSRF yang sama; status terakhir tersimpan per tautan
+	// dan tampil di /admin/affiliate. Gagal cek afiliasi tidak
+	// menggagalkan pemindaian artikel.
+	if checked, brokenAff, unknownAff, err := a.checkAffiliateTargets(ctx); err != nil {
+		log.Printf("cek tujuan afiliasi saat pindai broken link gagal: %v", err)
+	} else {
+		sum.AffiliateChecked = checked
+		sum.AffiliateBroken = brokenAff
+		sum.AffiliateUnknown = unknownAff
 	}
 
 	resolved, err := a.Store.SaveBrokenLinkFindings(ctx, findings, scannedIDs)

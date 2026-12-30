@@ -73,6 +73,11 @@ func New(app *controllers.App) http.Handler {
 	mux.HandleFunc("POST /kontak/{$}", app.RequireCSRF(app.SubmitContactForm("id")))
 	mux.HandleFunc("GET /en/contact/{$}", app.ContactPage("en"))
 	mux.HandleFunc("POST /en/contact/{$}", app.RequireCSRF(app.SubmitContactForm("en")))
+	// Shortlink afiliasi (kartu #68): DEFAULT OFF TOTAL — handler
+	// menjawab 404 selama fitur mati/tautan nonaktif, 302 hanya
+	// bila admin mengaktifkan manual dengan konfirmasi AdSense.
+	mux.HandleFunc("GET /go/{slug}/{$}", app.AffiliateRedirect)
+	mux.HandleFunc("GET /go/{slug}", app.AffiliateRedirect)
 	mux.HandleFunc("GET /form/{slug}/{$}", app.PublicFormPage)
 	mux.HandleFunc("POST /form/{slug}/{$}", app.RequireCSRF(app.SubmitPublicForm))
 	mux.HandleFunc("GET /membership", app.MembershipPage)
@@ -180,6 +185,19 @@ func New(app *controllers.App) http.Handler {
 	mux.HandleFunc("POST /admin/search-insights/purge", contentManager(app.AdminSearchInsightsPurge))
 	mux.HandleFunc("POST /admin/search-insights/{id}/draft", contentManager(app.AdminSearchInsightDraft))
 	mux.HandleFunc("POST /admin/search-insights/{id}/delete", contentManager(app.AdminSearchInsightDelete))
+	// Tautan afiliasi (kartu #68): admin mengelola (CRUD, toggle
+	// fitur berkonfirmasi AdSense, ekspor, cek tujuan), editor
+	// hanya melihat daftar + menyisipkan dari editor artikel,
+	// author 403 total.
+	mux.HandleFunc("GET /admin/affiliate", contentManager(app.AdminAffiliate))
+	mux.HandleFunc("POST /admin/affiliate/settings", adminOnly(app.AdminAffiliateSettings))
+	mux.HandleFunc("POST /admin/affiliate", adminOnly(app.AdminAffiliateCreate))
+	mux.HandleFunc("GET /admin/affiliate/export", adminOnly(app.AdminAffiliateExport))
+	mux.HandleFunc("POST /admin/affiliate/check", adminOnly(app.AdminAffiliateCheck))
+	mux.HandleFunc("GET /admin/affiliate/{id}/edit", adminOnly(app.AdminAffiliateEdit))
+	mux.HandleFunc("POST /admin/affiliate/{id}", adminOnly(app.AdminAffiliateSave))
+	mux.HandleFunc("POST /admin/affiliate/{id}/toggle", adminOnly(app.AdminAffiliateToggle))
+	mux.HandleFunc("POST /admin/affiliate/{id}/delete", adminOnly(app.AdminAffiliateDelete))
 	mux.HandleFunc("POST /admin/analytics/ab", contentManager(app.AdminCreateABTest))
 	mux.HandleFunc("POST /admin/analytics/ab/{id}/finish", contentManager(app.AdminFinishABTest))
 	// Formulir/kontak: kiriman berisi data pribadi pengirim,

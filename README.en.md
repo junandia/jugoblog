@@ -196,6 +196,22 @@ content can be migrated from WordPress with the built-in importer.
   on/off toggle, and 90-day default retention (7–730) purged
   automatically on a schedule plus per-row/delete-all actions
   (migration 0026).
+- **Affiliate link manager + automatic disclosure** — the
+  **Tautan Afiliasi** admin menu (`/admin/affiliate`):
+  `/go/{slug}/` shortlinks redirecting 302 to validated https
+  target URLs (http/javascript/data/credential/local-host URLs
+  rejected), clicks aggregated per day with no raw IPs (bots and
+  logged-in users not counted, one-minute refresh deduplication),
+  automatic `rel="sponsored nofollow noopener"` plus a bilingual
+  disclosure block on articles containing an active link, an
+  insert picker in the post editor, CSV export, and target URLs
+  scanned by the broken link monitor (last check status in the
+  list). RBAC: admins manage, editors view/insert, authors are
+  refused. **FULLY OFF BY DEFAULT for AdSense recovery**: while
+  off, shortlinks 404, no disclosure is shown, and no affiliate
+  link is displayed publicly; turning it on is a manual admin
+  action requiring the AdSense-recovery checkbox plus the exact
+  confirmation text (migration 0027).
 - **IndexNow** — the **IndexNow** admin menu (`/admin/indexnow`,
   admin only): generate your own key in the admin, served verbatim
   at `/{key}.txt`, with automatic queued pings plus bounded retry

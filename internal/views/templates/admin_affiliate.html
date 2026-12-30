@@ -1,0 +1,148 @@
+{{define "content"}}
+<div class="content-header px-0 pt-0"><h1 class="m-0">Manajer Tautan Afiliasi</h1></div>
+<p class="text-muted">Shortlink <code>/go/{slug}/</code> (redirect 302, klik teragregasi per hari <strong>tanpa IP mentah</strong>) dengan <code>rel="sponsored nofollow noopener"</code> otomatis dan blok disclosure dwibahasa pada artikel yang memuat tautan afiliasi aktif. URL tujuan ikut dipindai monitor broken link; status cek terakhir tampil di daftar ini.</p>
+
+{{if .Enabled}}
+<div class="alert alert-success"><i class="fas fa-check-circle mr-1"></i>Fitur tautan afiliasi <strong>AKTIF</strong>{{if .AckAt}} (diaktifkan {{.AckAt}}{{if .AckBy}} oleh {{.AckBy}}{{end}} dengan konfirmasi pemulihan AdSense){{end}}. Shortlink tautan aktif redirect 302 dan disclosure tampil pada artikel terkait.</div>
+{{else}}
+<div class="alert alert-danger"><i class="fas fa-shield-alt mr-1"></i>Fitur tautan afiliasi <strong>MATI TOTAL</strong> (default aman). Selama mati: <code>/go/{slug}/</code> menjawab <strong>404</strong> (tidak redirect), blok disclosure <strong>tidak tampil</strong>, dan tautan afiliasi di artikel <strong>tidak ditampilkan sebagai tautan</strong>. Daftar di bawah hanya persiapan admin — tidak ada tautan afiliasi yang tampil publik.</div>
+{{end}}
+
+<div class="card card-outline card-warning">
+  <div class="card-header"><h3 class="card-title"><i class="fas fa-exclamation-triangle mr-1"></i>Peringatan Mode Pemulihan AdSense</h3></div>
+  <div class="card-body">
+    <p class="mb-2"><strong>Selama situs dalam mode pemulihan AdSense, tautan afiliasi harus tetap MATI.</strong> Menampilkan tautan afiliasi saat peninjauan/pemulihan AdSense berjalan berisiko memperburuk penilaian konten dan menunda pemulihan. Fitur ini sengaja default mati dan hanya bisa dinyalakan manual oleh admin dengan konfirmasi eksplisit di bawah ini. Bila ragu, biarkan mati.</p>
+    {{if .IsAdmin}}
+    {{if .Enabled}}
+    <form method="post" action="/admin/affiliate/settings">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <button type="submit" name="enabled" value="0" class="btn btn-danger"><i class="fas fa-power-off mr-1"></i>Matikan Fitur Afiliasi Sekarang</button>
+      <small class="text-muted ml-2">Mematikan berlaku seketika: semua shortlink 404, disclosure hilang, tautan afiliasi tidak tampil publik.</small>
+    </form>
+    {{else}}
+    <form method="post" action="/admin/affiliate/settings">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <input type="hidden" name="enabled" value="1">
+      <div class="form-group form-check">
+        <input type="checkbox" class="form-check-input" id="aff-confirm" name="confirm_adsense" value="1" required>
+        <label class="form-check-label" for="aff-confirm">Saya paham peringatan mode pemulihan AdSense di atas dan menyatakan situs <strong>tidak sedang</strong> dalam pemulihan/peninjauan AdSense, atau saya menerima risiko mengaktifkan tautan afiliasi sekarang.</label>
+      </div>
+      <div class="form-group">
+        <label for="aff-confirm-text">Ketik persis <code>{{.ConfirmTx}}</code> untuk mengonfirmasi</label>
+        <input id="aff-confirm-text" name="confirm_text" class="form-control" autocomplete="off" placeholder="{{.ConfirmTx}}" required>
+      </div>
+      <button type="submit" class="btn btn-warning"><i class="fas fa-power-off mr-1"></i>Aktifkan Fitur Afiliasi</button>
+      <small class="text-muted ml-2">Tanpa centang pernyataan DAN teks persis, aktivasi ditolak server dan fitur tetap mati.</small>
+    </form>
+    {{end}}
+    {{else}}
+    <p class="text-muted mb-0">Anda masuk sebagai editor: daftar tautan bisa dilihat dan disisipkan dari editor artikel, tetapi menyalakan/mematikan fitur dan mengelola tautan hanya bisa admin.</p>
+    {{end}}
+  </div>
+</div>
+
+{{if .IsAdmin}}
+<div class="card card-outline card-junandia">
+  <div class="card-header"><h3 class="card-title"><i class="fas fa-link mr-1"></i>{{if .Editing}}Edit Tautan /go/{{.Editing.Slug}}/{{else}}Tambah Tautan Afiliasi{{end}}</h3></div>
+  <div class="card-body">
+    <form method="post" action="{{if .Editing}}/admin/affiliate/{{.Editing.ID}}{{else}}/admin/affiliate{{end}}">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <div class="form-row">
+        <div class="form-group col-md-3">
+          <label for="aff-slug">Slug shortlink</label>
+          <div class="input-group"><div class="input-group-prepend"><span class="input-group-text">/go/</span></div>
+          <input id="aff-slug" name="slug" class="form-control" maxlength="80" pattern="[a-z0-9][a-z0-9-]*" required
+            value="{{if .Editing}}{{.Editing.Slug}}{{end}}" placeholder="contoh-produk">
+          <div class="input-group-append"><span class="input-group-text">/</span></div></div>
+          <small class="form-text text-muted">Huruf kecil, angka, strip.</small>
+        </div>
+        <div class="form-group col-md-5">
+          <label for="aff-target">URL tujuan (wajib https)</label>
+          <input id="aff-target" name="target_url" type="url" class="form-control" maxlength="2000" required
+            value="{{if .Editing}}{{.Editing.TargetURL}}{{end}}" placeholder="https://toko.contoh/produk?ref=...">
+          <small class="form-text text-muted">Hanya https ber-host publik; http/javascript/data dan URL berkredensial ditolak.</small>
+        </div>
+        <div class="form-group col-md-4">
+          <label for="aff-label">Label</label>
+          <input id="aff-label" name="label" class="form-control" maxlength="255"
+            value="{{if .Editing}}{{.Editing.Label}}{{end}}" placeholder="Nama produk / program">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group col-md-9">
+          <label for="aff-note">Catatan internal</label>
+          <input id="aff-note" name="note" class="form-control" maxlength="500"
+            value="{{if .Editing}}{{.Editing.Note}}{{end}}" placeholder="Program, komisi, masa berlaku — hanya admin">
+        </div>
+        <div class="form-group col-md-3 d-flex align-items-end">
+          <div class="custom-control custom-switch">
+            <input type="checkbox" class="custom-control-input" id="aff-active" name="is_active" value="1"{{if or (not .Editing) .Editing.IsActive}} checked{{end}}>
+            <label class="custom-control-label" for="aff-active">Aktif per tautan</label>
+          </div>
+        </div>
+      </div>
+      <button type="submit" class="btn btn-junandia">{{if .Editing}}Simpan Perubahan{{else}}Tambah Tautan{{end}}</button>
+      {{if .Editing}}<a href="/admin/affiliate" class="btn btn-outline-secondary ml-1">Batal edit</a>{{end}}
+      <small class="text-muted ml-2">Menambah/mengubah tautan tidak menyalakan fitur; selama fitur mati tautan tetap 404 dan tidak tampil publik.</small>
+    </form>
+  </div>
+</div>
+{{end}}
+
+<div class="card card-outline card-junandia">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <h3 class="card-title"><i class="fas fa-list mr-1"></i>Daftar Tautan Afiliasi ({{len .Links}})</h3>
+    {{if .IsAdmin}}
+    <span>
+      <form method="post" action="/admin/affiliate/check" class="d-inline">
+        <input type="hidden" name="csrf" value="{{.CSRF}}">
+        <button type="submit" class="btn btn-sm btn-outline-primary"><i class="fas fa-heartbeat mr-1"></i>Cek URL Tujuan Sekarang</button>
+      </form>
+      <a href="/admin/affiliate/export" class="btn btn-sm btn-outline-secondary ml-1"><i class="fas fa-file-csv mr-1"></i>Ekspor CSV</a>
+    </span>
+    {{end}}
+  </div>
+  <div class="card-body p-0 table-responsive">
+    <table class="table table-striped mb-0">
+      <thead><tr><th>Shortlink</th><th>Label / Tujuan</th><th>Status</th><th>Klik</th><th>Cek tujuan terakhir</th>{{if .IsAdmin}}<th style="min-width:230px">Tindak</th>{{end}}</tr></thead>
+      <tbody>
+      {{range .Links}}
+      <tr>
+        <td><code>{{.ShortPath}}</code>{{if .Note}}<br><small class="text-muted">{{.Note}}</small>{{end}}</td>
+        <td><strong>{{.Label}}</strong><br><small class="text-muted text-break">{{.TargetURL}}</small></td>
+        <td>{{if .IsActive}}<span class="badge badge-success">aktif per tautan</span>{{else}}<span class="badge badge-secondary">nonaktif</span>{{end}}
+          {{if not $.Enabled}}<br><small class="text-danger">fitur mati — tidak tampil publik</small>{{end}}</td>
+        <td><strong>{{.ClicksTotal}}×</strong><br><small class="text-muted">hari ini {{.ClicksToday}}×</small></td>
+        <td>
+          {{if eq .CheckResult "ok"}}<span class="badge badge-success">sehat{{if .CheckStatus}} ({{.CheckStatus}}){{end}}</span>
+          {{else if eq .CheckResult "broken"}}<span class="badge badge-danger">rusak{{if .CheckStatus}} ({{.CheckStatus}}){{end}}</span>
+          {{else if eq .CheckResult "unknown"}}<span class="badge badge-warning">tidak dapat dipastikan{{if .CheckStatus}} ({{.CheckStatus}}){{end}}</span>
+          {{else}}<span class="badge badge-light">belum diperiksa</span>{{end}}
+          {{if .CheckDetail}}<br><small class="text-muted">{{.CheckDetail}}</small>{{end}}
+          {{if not .LastChecked.IsZero}}<br><small class="text-muted">{{tanggalWaktu .LastChecked}}</small>{{end}}
+        </td>
+        {{if $.IsAdmin}}
+        <td>
+          <a href="/admin/affiliate/{{.ID}}/edit" class="btn btn-sm btn-outline-primary">Edit</a>
+          <form method="post" action="/admin/affiliate/{{.ID}}/toggle" class="d-inline">
+            <input type="hidden" name="csrf" value="{{$.CSRF}}">
+            <button type="submit" class="btn btn-sm btn-outline-secondary">{{if .IsActive}}Nonaktifkan{{else}}Aktifkan{{end}}</button>
+          </form>
+          <form method="post" action="/admin/affiliate/{{.ID}}/delete" class="d-inline" data-confirm="Hapus tautan afiliasi /go/{{.Slug}}/ beserta statistik kliknya?">
+            <input type="hidden" name="csrf" value="{{$.CSRF}}">
+            <button type="submit" class="btn btn-sm btn-outline-danger">Hapus</button>
+          </form>
+        </td>
+        {{end}}
+      </tr>
+      {{else}}
+      <tr><td colspan="{{if .IsAdmin}}6{{else}}5{{end}}" class="text-muted">Belum ada tautan afiliasi terdaftar.{{if .IsAdmin}} Tambahkan lewat form di atas — tautan baru tetap tidak tampil publik selama fitur mati.{{end}}</td></tr>
+      {{end}}
+      </tbody>
+    </table>
+  </div>
+  <div class="card-footer text-muted small">
+    Sisipkan tautan dari editor artikel (admin/editor): pilih tautan pada panel <strong>Tautan Afiliasi</strong> di form artikel, anchor tersisip dengan <code>rel="sponsored nofollow noopener"</code>; disclosure otomatis tampil di atas isi artikel hanya saat fitur aktif dan artikel memuat tautan aktif. Klik bot dan pengguna login tidak dihitung; refresh berulang dari IP sama dihitung sekali per menit. URL tujuan diperiksa monitor broken link berkala (anti-SSRF, hanya 404/410 yang disebut rusak).
+  </div>
+</div>
+{{end}}

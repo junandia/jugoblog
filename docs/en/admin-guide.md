@@ -506,6 +506,18 @@ The page shows a summary, a **Pencarian Hasil Kosong — Celah Konten** (zero-re
 
 Recording can be **turned off** at any time from the same page (existing data stays visible). **Retention** defaults to 90 days (adjustable 7–730 days): keywords last searched beyond the retention are deleted automatically on a schedule, or immediately via **Purge Lewat Retensi Sekarang**; each row can be deleted individually, and **Hapus Semua Data** clears the whole report.
 
+## Affiliate links + automatic disclosure
+
+> **AdSense recovery warning:** this feature is **FULLY OFF BY DEFAULT** and must stay off while the site is in AdSense recovery/review. Showing affiliate links during that period risks worsening the content assessment and delaying recovery. When in doubt, leave it off.
+
+The **Tautan Afiliasi** (Affiliate Links) menu (`/admin/affiliate`) manages `/go/{slug}/` shortlinks to affiliate target URLs. Roles: **admins manage** (create/edit/delete links, per-link active toggle, turning the feature on/off, CSV export, manual target checks), **editors view the list and insert** links from the Affiliate Links panel in the post editor, **authors are refused** (403, no picker).
+
+While the feature is **off** (the initial state, with no setting stored): `/go/{slug}/` answers **404** (no redirect, and Redirect Manager rules cannot revive it), the disclosure block **is not shown**, and `/go/...` anchors in article bodies **are not displayed as links** (anchor text only; stored content is unchanged). Admins may prepare the link list while it is off — no affiliate link is shown publicly. Turning the feature on is a manual admin action requiring **explicit confirmation**: ticking the AdSense-recovery statement **and** typing the exact confirmation text shown; without both, the server refuses and the feature stays off. Turning it off again takes effect immediately.
+
+While the feature is **on**: active shortlinks redirect with **302** (not 301, so targets can be changed/disabled any time) to a target URL that must be **https** on a public host — `http`/`javascript:`/`data:` schemes, credential-bearing URLs, and local/private hosts are rejected on save. Clicks are recorded **aggregated per link per day** (Asia/Jakarta) with **no raw IPs/user agents**; bot and logged-in clicks are not counted, and repeated refreshes from the same visitor within a minute count once. Articles containing an active affiliate link automatically get `rel="sponsored nofollow noopener"` on the anchor and a **bilingual disclosure block** above the article body (Indonesian/English following the article language). Inactive links and unknown slugs still 404 and are not displayed as links in articles.
+
+Target URLs are also **scanned by the broken link monitor** (weekly + the Check Target URLs Now button) with the same SSRF-guarded checker: only 404/410 counts as broken, everything else is unknown; the last check status is shown in the affiliate list and the scan summary. `/go/...` anchors in articles that are not active (feature off/inactive link/unknown slug) are reported by the monitor as problem links. The **CSV export** (admin only) contains slug, shortlink, label, target URL, active status, total/today clicks, last check status, and note.
+
 ## IndexNow
 
 The **IndexNow** menu (`/admin/indexnow`, admin only) automatically pings IndexNow participating search engines — Bing, Yandex, Seznam, Naver, Yep, and others through the shared `api.indexnow.org` endpoint — whenever a post/page is **published, changed, unpublished, or deleted**, so those engines learn about changes sooner. **Google does not support IndexNow**: these pings do not speed up Google indexing; for Google keep using the sitemap + Search Console.

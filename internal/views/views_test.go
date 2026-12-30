@@ -69,6 +69,8 @@ func TestRenderSemuaTemplateAdmin(t *testing.T) {
 			Reviewers          []models.User
 			CanManage          bool
 			SeriesOptions      []models.Series
+			AffiliateLinks     []models.AffiliateLink
+			AffiliateEnabled   bool
 		}{b, post, []models.User{*user}, b.Categories,
 			[]models.Tag{{ID: 2, Slug: "go", Name: "Go"}},
 			map[int64]bool{2: true}, "2026-12-17T20:00",
@@ -83,7 +85,22 @@ func TestRenderSemuaTemplateAdmin(t *testing.T) {
 				UserRole: "editor", Body: "Catatan internal tes",
 				CreatedAt: time.Date(2026, 12, 17, 19, 0, 0, 0, time.UTC)}},
 			[]models.User{*user}, true,
-			[]models.Series{{ID: 9, Slug: "belajar-go", Language: "id", Title: "Belajar Go"}}},
+			[]models.Series{{ID: 9, Slug: "belajar-go", Language: "id", Title: "Belajar Go"}},
+			[]models.AffiliateLink{{ID: 4, Slug: "uji", TargetURL: "https://toko.contoh/uji",
+				Label: "Uji", IsActive: true}}, false},
+		"admin_affiliate": struct {
+			base
+			Enabled   bool
+			IsAdmin   bool
+			Links     []models.AffiliateLink
+			Editing   *models.AffiliateLink
+			AckAt     string
+			AckBy     string
+			ConfirmTx string
+		}{b, false, true,
+			[]models.AffiliateLink{{ID: 4, Slug: "uji", TargetURL: "https://toko.contoh/uji",
+				Label: "Uji", IsActive: true, CheckResult: "broken", CheckStatus: 404}},
+			nil, "", "", "AKTIFKAN AFILIASI"},
 		"admin_media": struct {
 			base
 			Media  []models.Media
