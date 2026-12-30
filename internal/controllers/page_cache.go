@@ -197,9 +197,9 @@ func redirectExcludedPath(path string) bool {
 }
 
 // cacheablePublicPath hanya homepage, artikel/halaman /{slug}/, dan
-// arsip /kategori|tag|author/{slug}/, termasuk padanan Inggrisnya
-// /en/, /en/{slug}/, /en/category|tag|author/{slug}/ (audit
-// 26 Des 2026: halaman EN sebelumnya tidak pernah masuk cache).
+// arsip /kategori|tag|author|seri/{slug}/, termasuk padanan
+// Inggrisnya /en/, /en/{slug}/, /en/category|tag|author|series/{slug}/
+// (audit 26 Des 2026: halaman EN sebelumnya tidak pernah masuk cache).
 func cacheablePublicPath(path string) bool {
 	if path == "/" || path == "/en/" {
 		return true
@@ -215,13 +215,13 @@ func cacheablePublicPath(path string) bool {
 		if parts[0] == "en" {
 			// Artikel Inggris; slug sistem EN bukan artikel.
 			return parts[1] != "" && !reservedSlugs[parts[1]] &&
-				parts[1] != "category"
+				parts[1] != "category" && parts[1] != "series"
 		}
-		return (parts[0] == "kategori" || parts[0] == "tag" || parts[0] == "author") &&
+		return (parts[0] == "kategori" || parts[0] == "tag" || parts[0] == "author" || parts[0] == "seri") &&
 			parts[1] != ""
 	case len(parts) == 3:
 		return parts[0] == "en" &&
-			(parts[1] == "category" || parts[1] == "tag" || parts[1] == "author") &&
+			(parts[1] == "category" || parts[1] == "tag" || parts[1] == "author" || parts[1] == "series") &&
 			parts[2] != ""
 	}
 	return false

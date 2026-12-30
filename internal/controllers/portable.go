@@ -19,6 +19,7 @@ type portableExport struct {
 	SiteTitle  string           `json:"site_title"`
 	Categories []map[string]any `json:"categories"`
 	Tags       []map[string]any `json:"tags"`
+	Series     []map[string]any `json:"series,omitempty"` // seri artikel (kartu #63)
 	Posts      []map[string]any `json:"posts"`
 }
 
@@ -38,6 +39,14 @@ func (a *App) buildExport(r *http.Request) (portableExport, error) {
 	}
 	for _, t := range tags {
 		exp.Tags = append(exp.Tags, map[string]any{"slug": t.Slug, "name": t.Name})
+	}
+	if seriesList, err := a.Store.ListSeries(r.Context(), ""); err == nil {
+		for _, sr := range seriesList {
+			exp.Series = append(exp.Series, map[string]any{
+				"slug": sr.Slug, "language": sr.Lang(), "title": sr.Title,
+				"description": sr.Description,
+			})
+		}
 	}
 	posts, err := a.Store.ListAllPostsAdmin(r.Context())
 	if err != nil {
@@ -59,6 +68,7 @@ func (a *App) buildExport(r *http.Request) (portableExport, error) {
 			"featured_image_url": full.FeaturedImageURL, "featured_alt": full.FeaturedImageAlt,
 			"meta_title": full.MetaTitle, "meta_description": full.MetaDescription,
 			"focus_keyword": full.FocusKeyword, "canonical_url": full.CanonicalURL,
+			"series_slug": full.SeriesSlug, "series_order": full.SeriesOrder,
 			"published_at": full.PublishedAt.Format(time.RFC3339),
 		})
 	}
@@ -125,6 +135,22 @@ func (a *App) AdminImport(w http.ResponseWriter, r *http.Request) {
 			catIDs[c.Slug] = c.ID
 		}
 	}
+	// Seri dahulu (kartu #63): buat bila belum ada per slug+bahasa.
+	for _, sr := range exp.Series {
+		slug, _ := sr["slug"].(string)
+		title, _ := sr["title"].(string)
+		desc, _ := sr["description"].(string)
+		lang, _ := sr["language"].(string)
+		if slug == "" || title == "" {
+			continue
+		}
+		if _, err := a.Store.SeriesBySlugLang(r.Context(), slug, lang); err != nil {
+			_, _ = a.Store.SaveSeries(r.Context(), models.Series{
+				Slug: slug, Title: title, Description: desc,
+				Language: models.NormalizeLanguage(lang),
+			})
+		}
+	}
 	for _, t := range exp.Tags {
 		slug, _ := t["slug"].(string)
 		name, _ := t["name"].(string)
@@ -169,6 +195,21 @@ func (a *App) AdminImport(w http.ResponseWriter, r *http.Request) {
 					if tag, err := a.Store.EnsureTagWithSlug(r.Context(), ts, ts); err == nil {
 						post.Tags = append(post.Tags, tag)
 					}
+				}
+			}
+		}
+		// Seri artikel: hanya bila ekspor memuat kuncinya (ekspor lama
+		// tanpa seri tidak melepas relasi seri yang sudah ada).
+		if rawSlug, ok := rawPost["series_slug"]; ok {
+			post.SeriesSet = true
+			if order, ok := rawPost["series_order"].(float64); ok {
+				post.SeriesOrder = int(order)
+			}
+			if slugStr, ok := rawSlug.(string); ok && slugStr != "" {
+				if sr, err := a.Store.SeriesBySlugLang(r.Context(), slugStr, lang); err == nil {
+					post.SeriesID = sr.ID
+				} else {
+					post.SeriesSet = false // seri tak dikenal: jangan lepas relasi lama
 				}
 			}
 		}

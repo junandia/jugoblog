@@ -60,6 +60,8 @@ var postInputProps = map[string]any{
 	"focus_keyword": prop("string", "Focus keyphrase SEO"), "canonical_url": prop("string", "Canonical URL"),
 	"language":          propEnum("id (utama) atau en (prefix /en/)", "id", "en"),
 	"translation_of_id": prop("integer", "ID artikel pasangan bahasa lain"),
+	"series_slug":       prop("string", "Slug seri artikel bahasa yang sama (kosong = lepas dari seri; seri dibuat lewat series_create)"),
+	"series_order":      prop("integer", "Nomor bagian dalam seri; 0 = bagian berikutnya di akhir seri"),
 }
 
 func mcpTools() []mcpTool {
@@ -86,6 +88,12 @@ func mcpTools() []mcpTool {
 		{"tags_list", "Daftar tag", "Semua tag. Scope posts:read.", "posts:read", true, false, schema(map[string]any{})},
 		{"tags_create", "Buat tag", "Buat tag (admin/editor). Scope taxonomy:write.", "taxonomy:write", false, false, schema(map[string]any{
 			"name": prop("string", "Nama tag"), "slug": prop("string", "Slug; kosong dari nama")}, "name")},
+		{"series_list", "Daftar seri artikel", "Semua seri artikel/jalur belajar dwibahasa. Scope posts:read.", "posts:read", true, false, schema(map[string]any{
+			"language": propEnum("Filter bahasa", "id", "en")})},
+		{"series_create", "Buat seri artikel", "Buat seri artikel/jalur belajar (admin/editor). Tetapkan artikel lewat series_slug+series_order di posts_create/posts_update. Scope taxonomy:write.", "taxonomy:write", false, false, schema(map[string]any{
+			"title": prop("string", "Judul seri"), "slug": prop("string", "Slug; kosong dari judul"),
+			"language":    propEnum("id (utama, /seri/) atau en (/en/series/)", "id", "en"),
+			"description": prop("string", "Deskripsi seri untuk arsip publik")}, "title")},
 		{"media_list", "Daftar media", "Daftar gambar media library (author hanya upload sendiri). Scope media:read.", "media:read", true, false, schema(map[string]any{
 			"limit": prop("integer", "Maks 100, default 50")})},
 		{"media_upload", "Upload gambar", "Upload gambar base64 jpg/png/webp/gif maks 5 MB; WebP lossy/lossless cerdas + varian responsif 320/640/960/1280 + thumbnail dibuat otomatis. Scope media:write.", "media:write", false, false, schema(map[string]any{
@@ -229,7 +237,7 @@ func (a *App) execMCPTool(ctx context.Context, p mcpPrincipal, tool mcpTool, arg
 	case "posts_list", "posts_search", "posts_get", "posts_create", "posts_update",
 		"posts_publish", "posts_schedule", "posts_unpublish", "posts_delete":
 		return a.mcpPosts(ctx, p, tool.Name, args)
-	case "categories_list", "categories_create", "tags_list", "tags_create":
+	case "categories_list", "categories_create", "tags_list", "tags_create", "series_list", "series_create":
 		return a.mcpTaxonomy(ctx, p, tool.Name, args)
 	case "media_list", "media_upload", "media_update_alt", "media_delete":
 		return a.mcpMedia(ctx, p, tool.Name, args)
@@ -401,6 +409,24 @@ func (a *App) applyPostArgs(ctx context.Context, p mcpPrincipal, post *models.Po
 		}
 		if !found {
 			return fmt.Errorf("category_slug tidak dikenal")
+		}
+	}
+	if args.has("series_slug") || args.has("series_order") {
+		post.SeriesSet = true
+		if args.has("series_order") {
+			post.SeriesOrder = int(args.num("series_order"))
+		}
+		if args.has("series_slug") {
+			slug := models.Slugify(args.str("series_slug"))
+			if slug == "" {
+				post.SeriesID, post.SeriesSlug, post.SeriesTitle = 0, "", ""
+			} else {
+				sr, err := a.Store.SeriesBySlugLang(ctx, slug, post.Lang())
+				if err != nil {
+					return fmt.Errorf("series_slug tidak dikenal untuk bahasa artikel ini")
+				}
+				post.SeriesID, post.SeriesSlug, post.SeriesTitle = sr.ID, sr.Slug, sr.Title
+			}
 		}
 	}
 	if args.has("tags") {
@@ -669,6 +695,42 @@ func (a *App) mcpTaxonomy(ctx context.Context, p mcpPrincipal, name string, args
 			return toolErr("gagal menyimpan tag: %s", err.Error()), "tag", 0, args.str("name")
 		}
 		return toolOK(map[string]any{"data": map[string]any{"id": tag.ID, "slug": tag.Slug, "name": tag.Name}}), "tag", tag.ID, tag.Name
+	case "series_list":
+		lang := args.str("language")
+		if lang != "id" && lang != "en" {
+			lang = ""
+		}
+		list, err := a.Store.ListSeries(ctx, lang)
+		if err != nil {
+			return toolErr("gagal membaca seri"), "series", 0, ""
+		}
+		out := []map[string]any{}
+		for _, sr := range list {
+			out = append(out, map[string]any{"id": sr.ID, "slug": sr.Slug, "language": sr.Lang(),
+				"title": sr.Title, "description": sr.Description, "post_count": sr.PostCount,
+				"url": a.absURL(sr.URLPath())})
+		}
+		return toolOK(map[string]any{"data": out}), "series", 0, ""
+	case "series_create":
+		if !canManageContent(p.User) {
+			return toolErr("seri hanya admin/editor"), "series", 0, ""
+		}
+		sr := models.Series{
+			Title: strings.TrimSpace(args.str("title")), Slug: models.Slugify(args.str("slug")),
+			Language: models.NormalizeLanguage(args.str("language")), Description: args.str("description"),
+		}
+		if sr.Title == "" {
+			return toolErr("title wajib"), "series", 0, ""
+		}
+		id, err := a.Store.SaveSeries(ctx, sr)
+		if err != nil {
+			return toolErr("gagal menyimpan seri: %s", err.Error()), "series", 0, sr.Title
+		}
+		a.InvalidatePageCache()
+		saved, _ := a.Store.GetSeriesAdmin(ctx, id)
+		return toolOK(map[string]any{"data": map[string]any{"id": saved.ID, "slug": saved.Slug,
+			"language": saved.Lang(), "title": saved.Title, "description": saved.Description,
+			"url": a.absURL(saved.URLPath())}}), "series", saved.ID, saved.Title
 	}
 	return toolErr("tool tidak dikenal"), "taxonomy", 0, ""
 }

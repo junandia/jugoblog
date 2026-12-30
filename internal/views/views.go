@@ -76,6 +76,7 @@ func HariTanggalID(t time.Time) string {
 func New() (*Views, error) {
 	pages := map[string]string{ // halaman -> file layout
 		"home": "layout", "post": "layout", "archive": "layout",
+		"series_archive":         "layout",
 		"notfound":               "layout",
 		"search":                 "layout",
 		"login":                  "login_layout",
@@ -86,6 +87,8 @@ func New() (*Views, error) {
 		"admin_post_form":        "admin_layout",
 		"admin_post_delete":      "admin_layout",
 		"admin_taxonomy":         "admin_layout",
+		"admin_series":           "admin_layout",
+		"admin_series_edit":      "admin_layout",
 		"admin_system":           "admin_layout",
 		"admin_media":            "admin_layout",
 		"admin_revision":         "admin_layout",

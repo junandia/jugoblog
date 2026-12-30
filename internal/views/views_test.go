@@ -68,6 +68,7 @@ func TestRenderSemuaTemplateAdmin(t *testing.T) {
 			EditorialComments  []models.EditorialComment
 			Reviewers          []models.User
 			CanManage          bool
+			SeriesOptions      []models.Series
 		}{b, post, []models.User{*user}, b.Categories,
 			[]models.Tag{{ID: 2, Slug: "go", Name: "Go"}},
 			map[int64]bool{2: true}, "2026-12-17T20:00",
@@ -81,7 +82,8 @@ func TestRenderSemuaTemplateAdmin(t *testing.T) {
 			[]models.EditorialComment{{ID: 1, PostID: 7, UserName: "Editor Tes",
 				UserRole: "editor", Body: "Catatan internal tes",
 				CreatedAt: time.Date(2026, 12, 17, 19, 0, 0, 0, time.UTC)}},
-			[]models.User{*user}, true},
+			[]models.User{*user}, true,
+			[]models.Series{{ID: 9, Slug: "belajar-go", Language: "id", Title: "Belajar Go"}}},
 		"admin_media": struct {
 			base
 			Media  []models.Media
@@ -155,6 +157,18 @@ func TestRenderSemuaTemplateAdmin(t *testing.T) {
 					SizeKB            int64
 				}
 			}{Configured: true, HasKey: true, Bucket: "b", Prefix: "jugoblog/", Retention: 14, ScheduleHour: 2}},
+		"admin_series": struct {
+			base
+			Series []models.Series
+		}{b, []models.Series{{ID: 9, Slug: "belajar-go", Language: "id",
+			Title: "Belajar Go", Description: "Jalur belajar Go", PostCount: 3}}},
+		"admin_series_edit": struct {
+			base
+			Series  models.Series
+			Members []models.Post
+		}{b, models.Series{ID: 9, Slug: "belajar-go", Language: "id",
+			Title: "Belajar Go", Description: "Jalur belajar Go"},
+			[]models.Post{post}},
 		"admin_taxonomy": struct {
 			base
 			Categories []models.Category

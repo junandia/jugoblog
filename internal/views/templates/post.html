@@ -38,6 +38,20 @@
 
     {{template "adslot" .}}
 
+    {{if .SeriesBox}}
+    <nav class="series-box" aria-label="{{.Labels.Series}}: {{.SeriesBox.Series.Title}}">
+      <p class="series-box-title">{{.Labels.Series}}: <a href="{{.SeriesBox.Series.URLPath}}">{{.SeriesBox.Series.Title}}</a>
+        <span class="series-box-pos">{{.Labels.Part}} {{.SeriesBox.Position}} {{.Labels.Of}} {{len .SeriesBox.Parts}}</span></p>
+      <ol class="series-box-list">
+        {{range $i, $part := .SeriesBox.Parts}}
+        {{if eq $part.ID $.Post.ID}}<li class="series-box-item is-current" aria-current="page"><span class="series-part-num" aria-hidden="true">{{$part.SeriesOrder}}</span> {{$part.Title}}</li>
+        {{else}}<li class="series-box-item"><span class="series-part-num" aria-hidden="true">{{$part.SeriesOrder}}</span> <a href="{{$part.URLPath}}">{{$part.Title}}</a></li>{{end}}
+        {{end}}
+      </ol>
+      <p class="series-box-all"><a href="{{.SeriesBox.Series.URLPath}}">{{.Labels.AllParts}} →</a></p>
+    </nav>
+    {{end}}
+
     {{if .TOC}}
     <nav class="toc" aria-label="{{.Labels.Contents}}">
       <p class="toc-title">{{.Labels.Contents}}</p>
@@ -52,6 +66,13 @@
     <div class="post-content">{{safeHTML .Post.ContentHTML}}</div>
     {{else}}
     <div class="post-content">{{range .Post.Content}}<p>{{.}}</p>{{end}}</div>
+    {{end}}
+
+    {{if .SeriesBox}}
+    <nav class="series-nav" aria-label="{{.Labels.Series}}: {{.SeriesBox.Series.Title}}">
+      {{if .SeriesBox.Prev}}<a class="series-nav-prev" href="{{.SeriesBox.Prev.URLPath}}"><span>{{.Labels.PrevPart}}</span><strong>{{.SeriesBox.Prev.Title}}</strong></a>{{else}}<span></span>{{end}}
+      {{if .SeriesBox.Next}}<a class="series-nav-next" href="{{.SeriesBox.Next.URLPath}}"><span>{{.Labels.NextPart}}</span><strong>{{.SeriesBox.Next.Title}}</strong></a>{{end}}
+    </nav>
     {{end}}
 
     {{if .Post.Tags}}

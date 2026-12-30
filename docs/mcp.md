@@ -21,10 +21,10 @@ Buat token di admin **API / MCP / Webhook**:
 | Scope | Tool |
 |---|---|
 | `site:read` | `site_info`, resource `jugoblog://site` |
-| `posts:read` | `posts_list`, `posts_search`, `posts_get`, `categories_list`, `tags_list` |
+| `posts:read` | `posts_list`, `posts_search`, `posts_get`, `categories_list`, `tags_list`, `series_list` |
 | `posts:write` | `posts_create`, `posts_update`, `posts_publish`, `posts_schedule`, `posts_unpublish` |
 | `posts:delete` | `posts_delete` (destruktif) |
-| `taxonomy:write` | `categories_create`, `tags_create` |
+| `taxonomy:write` | `categories_create`, `tags_create`, `series_create` |
 | `media:read/write/delete` | `media_list`, `media_upload`, `media_update_alt`, `media_delete` |
 | `comments:read/write/delete` | `comments_list`, `comments_moderate`, `comments_reply`, `comments_delete` |
 | `analytics:read` | `analytics_summary` |
@@ -95,9 +95,10 @@ log ke stderr.
 
 ## Tools, resources, prompts
 
-Tools (27): `site_info`; artikel `posts_list/search/get/create/
-update/publish/schedule/unpublish/delete`; taksonomi
-`categories_list/create`, `tags_list/create`; media
+Tools (29): `site_info`; artikel `posts_list/search/get/create/
+update/publish/schedule/unpublish/delete` (termasuk `series_slug` +
+`series_order` untuk seri artikel); taksonomi
+`categories_list/create`, `tags_list/create`, `series_list/create`; media
 `media_list/upload` (base64 jpg/png/webp/gif maks 5 MB, WebP +
 thumbnail otomatis), `media_update_alt/delete`; komentar
 `comments_list/moderate/reply/delete`; `analytics_summary`;

@@ -230,6 +230,7 @@ var reservedSlugs = map[string]bool{
 	"static": true, "uploads": true, "healthz": true, "feed": true, "api": true, "mcp": true,
 	"newsletter": true, "membership": true, "kontak": true, "contact": true, "form": true, "offline": true, "produk": true, "donasi": true, "sitemap.xml": true, "sitemap-images.xml": true, "sitemap-news.xml": true, "robots.txt": true, "ads.txt": true,
 	"wp-admin": true, "wp-login.php": true, "cari": true, "install": true, "en": true,
+	"seri": true, "series": true,
 }
 
 type categorySection struct {
@@ -346,11 +347,12 @@ func (a *App) latestPostsLang(r *http.Request, excludeSlug string, limit int, la
 
 type postData struct {
 	Page
-	Post     models.Post
-	Comments []models.Comment
-	TOC      []tocEntry // terisi hanya bila heading h2/h3 >= 3
-	Related  []models.Post
-	Latest   []models.Post
+	Post      models.Post
+	Comments  []models.Comment
+	TOC       []tocEntry // terisi hanya bila heading h2/h3 >= 3
+	Related   []models.Post
+	Latest    []models.Post
+	SeriesBox *seriesBox // kotak seri (kartu #63), nil bila tanpa seri
 }
 
 func (a *App) ShowPost(w http.ResponseWriter, r *http.Request) { a.ShowPostLang("id")(w, r) }
@@ -466,7 +468,7 @@ func (a *App) ShowPostLang(lang string) http.HandlerFunc {
 		comments, _ := a.Store.ApprovedComments(r.Context(), post.ID)
 		a.render(w, "post", postData{
 			Page: p, Post: post, Comments: comments, TOC: toc, Related: a.filterPostsForSite(r, related),
-			Latest: a.latestPostsLang(r, post.Slug, 5, lang),
+			Latest: a.latestPostsLang(r, post.Slug, 5, lang), SeriesBox: a.buildSeriesBox(r, post),
 		}, http.StatusOK)
 	}
 }
@@ -477,6 +479,7 @@ type archiveData struct {
 	Kind         string
 	Posts        []models.Post
 	Latest       []models.Post
+	Series       []models.Series // seri terkait (arsip kategori saja, kartu #63)
 }
 
 func (a *App) Archive(kind string) http.HandlerFunc { return a.ArchiveLang(kind, "id") }
@@ -509,9 +512,14 @@ func (a *App) ArchiveLang(kind, lang string) http.HandlerFunc {
 		p.SwitchID = archivePath("id", kind, slug)
 		p.SwitchEN = archivePath("en", kind, slug)
 		p.JSONLD = a.archiveJSONLDFor(title, p.Canonical, p.MetaDescription, lang)
+		var relatedSeries []models.Series
+		if kind == "kategori" {
+			relatedSeries, _ = a.Store.SeriesForCategory(r.Context(), slug, lang)
+		}
 		a.render(w, "archive", archiveData{
 			Page: p, ArchiveTitle: label + ": " + title, Kind: kind,
 			Posts: a.filterPostsForSite(r, posts), Latest: a.latestPostsLang(r, "", 5, lang),
+			Series: relatedSeries,
 		}, http.StatusOK)
 	}
 }
@@ -665,6 +673,15 @@ func (a *App) Sitemap(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		set.URLs = append(set.URLs, e)
+	}
+	if seriesList, err := a.Store.PublicSeries(r.Context()); err == nil {
+		for _, sr := range seriesList {
+			e := urlEntry{Loc: a.absURL(sr.URLPath())}
+			if !sr.UpdatedAt.IsZero() {
+				e.LastMod = sr.UpdatedAt.Format("2006-01-02")
+			}
+			set.URLs = append(set.URLs, e)
+		}
 	}
 	if cats, err := a.Store.Categories(r.Context()); err == nil {
 		for _, c := range cats {

@@ -59,7 +59,9 @@ bisa dimigrasi dari WordPress lewat importer bawaan.
   author/tanggal/kategori, featured image + alt/caption, share
   WhatsApp/Telegram/Facebook/X/salin link, artikel terkait, slot iklan
   placeholder non-aktif (tanpa kode AdSense live), arsip
-  kategori/tag/author, pencarian `/cari/?q=`, footer
+  kategori/tag/author, seri artikel dwibahasa (kotak seri
+  prev/next + arsip `/seri/{slug}/` dan `/en/series/{slug}/`),
+  pencarian `/cari/?q=`, footer
   tentang/kontak/privasi/disclaimer, responsif mobile. Mode staging
   (`APP_ENV=staging`) otomatis noindex: meta robots, `X-Robots-Tag`,
   dan robots.txt disallow.
@@ -70,8 +72,8 @@ bisa dimigrasi dari WordPress lewat importer bawaan.
   ke `web/static/adminlte/`, ter-embed ke binary, tanpa CDN; lihat
   `web/static/adminlte/README.md` untuk versi & lisensi): login, dashboard
   statistik + artikel terbaru, daftar artikel badge status, form artikel
-  (editor, SEO, featured image + alt, kategori/tag/author, jadwal),
-  CRUD kategori/tag, sidebar + topbar responsif. Login bcrypt + session,
+  (editor, SEO, featured image + alt, kategori/tag/author, seri +
+  nomor bagian, jadwal), CRUD kategori/tag/seri, sidebar + topbar responsif. Login bcrypt + session,
   CRUD artikel (draft / menunggu review / disetujui / terjadwal / terbit,
   slug unik, konfirmasi
   hapus), editor HTML dengan toolbar dan hitung kata, upload featured
@@ -184,8 +186,8 @@ bisa dimigrasi dari WordPress lewat importer bawaan.
   draft/pending/approved/scheduled/published dari pipeline otomatis
   (author hanya draft/pending); token salah ditolak.
 - **MCP untuk agent AI** — server Model Context Protocol resmi
-  (Streamable HTTP `POST /mcp` + stdio `jugoblog mcp`) dengan 27 tools:
-  artikel (buat/edit/publish/jadwal/hapus), kategori/tag, media,
+  (Streamable HTTP `POST /mcp` + stdio `jugoblog mcp`) dengan 29 tools:
+  artikel (buat/edit/publish/jadwal/hapus), kategori/tag/seri, media,
   komentar, analytics, redirect, newsletter, plus resources + prompts.
   Token ber-scope terikat user pemilik (RBAC author/editor/admin),
   HTML disanitasi, semua aksi diaudit. Panduan: [docs/mcp.md](docs/mcp.md).

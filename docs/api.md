@@ -36,6 +36,8 @@ menyimpan hash SHA-256 token.
 | `meta_title`, `meta_description`, `focus_keyword`, `canonical_url` | tidak | Field SEO |
 | `language` | tidak | `id` (default, path biasa) atau `en` (prefix `/en/`) |
 | `translation_of_id` | tidak | ID artikel pasangan bahasa lain yang ditautkan sebagai terjemahan |
+| `series_slug` | tidak | Slug seri artikel bahasa yang sama (seri harus sudah ada); `""` pada update = lepas dari seri, field absen = tidak diubah |
+| `series_order` | tidak | Nomor bagian dalam seri; `0`/absen = bagian berikutnya di akhir seri |
 
 Contoh:
 
@@ -78,7 +80,7 @@ sampai dijadwalkan/diterbitkan editor/admin.
 
 ## REST API v1 dan webhook
 
-Token dibuat di admin **API / Webhook** dengan scope `posts:read`, `posts:write`, `posts:delete` (token tampil sekali, bisa dicabut seketika). Endpoint: `GET /api/v1/posts`, `GET /api/v1/posts/{slug}`, `POST /api/v1/posts`, `PUT /api/v1/posts/{id}`, `DELETE /api/v1/posts/{id}`, `GET /api/v1/categories`, `GET /api/v1/tags` dengan `Authorization: Bearer TOKEN`. Webhook `post.published`/`post.updated`/`post.deleted` dikirim JSON dengan header `X-JuGoBlog-Signature: sha256=HMAC` dan retry maks 5x; webhook yang dimatikan berhenti seketika termasuk antreannya. Plugin eksternal hanya lewat API/webhook berizin terbatas ini.
+Token dibuat di admin **API / Webhook** dengan scope `posts:read`, `posts:write`, `posts:delete` (token tampil sekali, bisa dicabut seketika). Endpoint: `GET /api/v1/posts`, `GET /api/v1/posts/{slug}`, `POST /api/v1/posts`, `PUT /api/v1/posts/{id}`, `DELETE /api/v1/posts/{id}`, `GET /api/v1/categories`, `GET /api/v1/tags`, `GET /api/v1/series` (opsional `?lang=id|en`) dengan `Authorization: Bearer TOKEN`. Webhook `post.published`/`post.updated`/`post.deleted` dikirim JSON dengan header `X-JuGoBlog-Signature: sha256=HMAC` dan retry maks 5x; webhook yang dimatikan berhenti seketika termasuk antreannya. Plugin eksternal hanya lewat API/webhook berizin terbatas ini.
 
 RBAC token sama dengan web UI/MCP: token terikat user pemiliknya. Token author hanya bisa membuat/mengubah/menghapus artikel miliknya sendiri dan artikelnya hanya boleh `draft`/`pending` (menunggu review; permintaan `approved`/`published`/`scheduled`/`page`/`author_slug` dipaksa draft/post/dirinya); mengubah atau menghapus artikel user lain ditolak `403`. Token editor/admin mengelola konten semua user dan boleh approve/publish serta menentukan `author_slug`. Transisi ke `approved`/`scheduled`/`published` untuk artikel yang belum terbit wajib lolos checklist pra-terbit SEO (tanpa cek berstatus gagal di SEO checker; halaman dikecualikan, artikel yang sudah terbit tidak diblokir retroaktif) — gagal dibalas `422` menyebut item yang harus diperbaiki. `canonical_url` hanya boleh `http`/`https` atau path relatif.
 

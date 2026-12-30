@@ -1,0 +1,54 @@
+{{define "content"}}
+<div class="content-header px-0 pt-0"><h1 class="m-0">Edit Seri: {{.Series.Title}}</h1></div>
+<div class="row">
+  <div class="col-lg-5">
+    <div class="card card-outline card-junandia">
+      <div class="card-header"><h3 class="card-title"><i class="fas fa-pen mr-1"></i>Detail Seri</h3></div>
+      <div class="card-body">
+        <form method="post" action="/admin/series/{{.Series.ID}}">
+          <input type="hidden" name="csrf" value="{{.CSRF}}">
+          <div class="form-group"><label>Judul seri</label><input name="title" class="form-control" required value="{{.Series.Title}}"></div>
+          <div class="form-group"><label>Slug</label><input name="slug" class="form-control" value="{{.Series.Slug}}">
+            <small class="form-text text-muted">Arsip publik: <code>{{.Series.URLPath}}</code>. Mengganti slug mengubah URL arsip.</small></div>
+          <div class="form-group"><label>Bahasa</label>
+            <select name="language" class="form-control">
+              <option value="id" {{if eq .Series.Lang "id"}}selected{{end}}>Indonesia (/seri/…/)</option>
+              <option value="en" {{if eq .Series.Lang "en"}}selected{{end}}>English (/en/series/…/)</option>
+            </select></div>
+          <div class="form-group"><label>Deskripsi</label><textarea name="description" class="form-control" rows="4">{{.Series.Description}}</textarea></div>
+          <button type="submit" class="btn btn-junandia"><i class="fas fa-save mr-1"></i>Simpan Seri</button>
+          <a href="/admin/series" class="btn btn-outline-secondary">Kembali</a>
+        </form>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-7">
+    <div class="card card-outline card-junandia">
+      <div class="card-header"><h3 class="card-title"><i class="fas fa-sort-numeric-down mr-1"></i>Urutan Bagian ({{len .Members}} artikel)</h3></div>
+      <div class="card-body">
+        {{if .Members}}
+        <p class="text-muted small">Nomor bagian menentukan urutan di kotak seri + arsip seri. Nomor sama diperbolehkan; urutan lalu ditentukan tanggal terbit. Bagian draft/belum terbit tidak tampil publik sampai terbit. Artikel ditambah/dilepas dari seri lewat form artikel.</p>
+        <form method="post" action="/admin/series/{{.Series.ID}}/order">
+          <input type="hidden" name="csrf" value="{{.CSRF}}">
+          <table class="table table-sm">
+            <thead><tr><th style="width:110px">Bagian</th><th>Artikel</th><th>Status</th></tr></thead>
+            <tbody>
+            {{range .Members}}
+              <tr>
+                <td><input type="number" name="order_{{.ID}}" class="form-control form-control-sm" value="{{.SeriesOrder}}" min="0"></td>
+                <td><a href="/admin/posts/{{.ID}}/edit">{{.Title}}</a><br><small class="text-muted">{{.URLPath}}</small></td>
+                <td><span class="badge {{statusClass .Status}}">{{statusLabel .Status}}</span></td>
+              </tr>
+            {{end}}
+            </tbody>
+          </table>
+          <button type="submit" class="btn btn-junandia"><i class="fas fa-save mr-1"></i>Simpan Urutan</button>
+        </form>
+        {{else}}
+        <p class="text-muted mb-0">Belum ada artikel anggota. Buka form artikel, pilih seri ini di kolom <strong>Seri Artikel</strong>, isi nomor bagian, lalu simpan.</p>
+        {{end}}
+      </div>
+    </div>
+  </div>
+</div>
+{{end}}

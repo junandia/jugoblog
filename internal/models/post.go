@@ -208,6 +208,17 @@ type Post struct {
 	OGImageID        int64
 	OGImageURL       string
 	Tags             []Tag
+	// Seri artikel (kartu #63): terisi dari post_series+series bila
+	// artikel bagian dari seri; SeriesID 0 = tanpa seri.
+	SeriesID    int64
+	SeriesSlug  string
+	SeriesTitle string
+	SeriesOrder int // nomor bagian dalam seri
+	// SeriesSet transient input: true = SavePost menerapkan
+	// penetapan seri (SeriesID 0 berarti lepas dari seri). False
+	// (default jalur workflow/translate/impor) = relasi seri lama
+	// dipertahankan, tidak tertimpa.
+	SeriesSet bool
 	// Snippet potongan hasil pencarian: HTML aman (teks ter-escape +
 	// <mark> kata cocok), hanya terisi pada hasil SearchPostsPage.
 	Snippet   string

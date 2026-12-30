@@ -336,3 +336,23 @@ body.theme-gelap .ad-slot{background:#1e293b;color:#94a3b8;border-color:#334155}
 .jb-form .cf-turnstile{margin:0 0 14px}
 body.theme-gelap .jb-form{background:#1e293b}
 body.theme-gelap .jb-form .field textarea,body.theme-gelap .jb-form .field select{background:#0f172a;color:var(--ink);border-color:var(--line)}
+
+/* Seri artikel / jalur belajar (kartu #63) */
+.series-box { background: #eff6ff; border: 1px solid #bfdbfe; border-radius: var(--radius); padding: 14px 18px; margin: 0 0 20px; }
+.series-box-title { margin: 0 0 8px; font-weight: 700; color: var(--navy); }
+.series-box-pos { font-weight: 400; color: #475569; margin-left: .5rem; font-size: .92rem; }
+.series-box-list { margin: 0; padding: 0; list-style: none; }
+.series-box-item { padding: .3rem 0; }
+.series-box-item.is-current { font-weight: 700; color: var(--navy); }
+.series-part-num { display: inline-flex; align-items: center; justify-content: center; min-width: 1.6rem; height: 1.6rem; padding: 0 .3rem; margin-right: .45rem; border-radius: 999px; background: var(--navy); color: #fff; font-size: .85rem; font-weight: 700; vertical-align: middle; }
+.series-box-all { margin: 8px 0 0; }
+.series-nav { display: flex; justify-content: space-between; gap: 1rem; margin: 24px 0; }
+.series-nav a { display: flex; flex-direction: column; gap: .15rem; max-width: 48%; padding: 12px 16px; border: 1px solid #e2e8f0; border-radius: var(--radius); text-decoration: none; }
+.series-nav a span { font-size: .85rem; color: #475569; }
+.series-nav-next { margin-left: auto; text-align: right; }
+.series-parts { margin: 0; padding: 0; list-style: none; }
+.series-part { display: flex; gap: .6rem; align-items: flex-start; padding: 14px 0; border-bottom: 1px solid #e2e8f0; }
+.series-part-body { display: flex; flex-direction: column; gap: .2rem; }
+.series-part-body > a { font-weight: 700; font-size: 1.05rem; }
+.series-part-excerpt { color: #475569; }
+.series-chips { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }

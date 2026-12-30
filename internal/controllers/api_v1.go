@@ -41,8 +41,16 @@ func postJSON(a *App, p models.Post) map[string]any {
 	for _, t := range p.Tags {
 		tags = append(tags, t.Slug)
 	}
+	var series any
+	if p.SeriesID > 0 {
+		series = map[string]any{
+			"id": p.SeriesID, "slug": p.SeriesSlug, "title": p.SeriesTitle,
+			"order": p.SeriesOrder, "url": a.absURL(p.SeriesURLPath()),
+		}
+	}
 	return map[string]any{
 		"id": p.ID, "title": p.Title, "slug": p.Slug, "excerpt": p.Excerpt,
+		"series":  series,
 		"content": p.ContentHTML, "status": p.Status, "type": p.Type,
 		"language": p.Lang(), "url": a.absURL(p.URLPath()),
 		"author": p.AuthorSlug, "category": p.CategorySlug, "tags": tags,
@@ -159,6 +167,10 @@ func (a *App) APIv1UpdatePost(w http.ResponseWriter, r *http.Request) {
 		post.FeaturedImageURL = media.FilePath
 		post.FeaturedImageAlt = media.AltText
 	}
+	if err := a.applySeriesRequest(r, &post, req); err != nil {
+		writeJSON(w, 422, map[string]string{"error": err.Error()})
+		return
+	}
 	if post.Status == "scheduled" && post.PublishedAt.IsZero() {
 		writeJSON(w, 422, map[string]string{"error": "scheduled wajib published_at"})
 		return
@@ -227,6 +239,33 @@ func (a *App) APIv1Tags(w http.ResponseWriter, r *http.Request) {
 	out := []map[string]any{}
 	for _, t := range tags {
 		out = append(out, map[string]any{"id": t.ID, "slug": t.Slug, "name": t.Name})
+	}
+	writeJSON(w, 200, map[string]any{"data": out})
+}
+
+// APIv1Series daftar seri artikel (scope posts:read); ?lang=id|en
+// memfilter bahasa. Penetapan seri lewat series_slug saat
+// membuat/mengedit artikel.
+func (a *App) APIv1Series(w http.ResponseWriter, r *http.Request) {
+	if !a.requireScope(w, r, "posts:read") {
+		return
+	}
+	lang := r.URL.Query().Get("lang")
+	if lang != "id" && lang != "en" {
+		lang = ""
+	}
+	list, err := a.Store.ListSeries(r.Context(), lang)
+	if err != nil {
+		writeJSON(w, 500, map[string]string{"error": "gagal membaca seri"})
+		return
+	}
+	out := []map[string]any{}
+	for _, sr := range list {
+		out = append(out, map[string]any{
+			"id": sr.ID, "slug": sr.Slug, "language": sr.Lang(),
+			"title": sr.Title, "description": sr.Description,
+			"post_count": sr.PostCount, "url": a.absURL(sr.URLPath()),
+		})
 	}
 	writeJSON(w, 200, map[string]any{"data": out})
 }

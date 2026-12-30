@@ -266,6 +266,25 @@ Author dipilih per artikel di form; akun pengguna dikelola di menu
 menentukan URL arsip `/author/{slug}/`, kategori `/kategori/{slug}/`, tag
 `/tag/{slug}/`.
 
+## Seri artikel / jalur belajar
+
+Menu **Seri Artikel** (admin/editor): buat seri tutorial berurutan
+(judul, slug, bahasa, deskripsi). Tetapkan artikel ke seri dari form
+artikel (kolom **Seri Artikel** + **Nomor Bagian**; kosong/0 = bagian
+berikutnya di akhir seri). Satu artikel maksimal satu seri dan boleh
+tanpa seri; bahasa seri harus sama dengan bahasa artikel. Author boleh
+menetapkan seri yang sudah ada ke artikelnya sendiri, tetapi membuat
+seri baru khusus admin/editor.
+
+Pembaca melihat kotak seri di artikel (daftar bagian, posisi
+"Bagian X dari Y", tautan bagian sebelumnya/berikutnya) dan arsip seri
+`/seri/{slug}/` (Inggris: `/en/series/{slug}/`) yang urut nomor bagian.
+Bagian draft/belum terbit tidak tampil di kotak maupun arsip sampai
+terbit. Urutan bagian bisa diatur massal di halaman edit seri. Arsip
+kategori menampilkan tautan seri yang punya artikel terbit di kategori
+itu, dan arsip seri masuk sitemap. Menghapus seri tidak menghapus
+artikelnya; artikel menjadi tanpa seri.
+
 ## Pengguna & Role
 
 Menu **Pengguna & Role** (`/admin/users`, hanya admin) berisi daftar semua

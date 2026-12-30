@@ -21,10 +21,10 @@ Create a token in admin **API / MCP / Webhook**:
 | Scope | Tools |
 |---|---|
 | `site:read` | `site_info`, resource `jugoblog://site` |
-| `posts:read` | `posts_list`, `posts_search`, `posts_get`, `categories_list`, `tags_list` |
+| `posts:read` | `posts_list`, `posts_search`, `posts_get`, `categories_list`, `tags_list`, `series_list` |
 | `posts:write` | `posts_create`, `posts_update`, `posts_publish`, `posts_schedule`, `posts_unpublish` |
 | `posts:delete` | `posts_delete` (destructive) |
-| `taxonomy:write` | `categories_create`, `tags_create` |
+| `taxonomy:write` | `categories_create`, `tags_create`, `series_create` |
 | `media:read/write/delete` | `media_list`, `media_upload`, `media_update_alt`, `media_delete` |
 | `comments:read/write/delete` | `comments_list`, `comments_moderate`, `comments_reply`, `comments_delete` |
 | `analytics:read` | `analytics_summary` |
@@ -95,9 +95,10 @@ logs go to stderr.
 
 ## Tools, resources, prompts
 
-Tools (27): `site_info`; posts `posts_list/search/get/create/update/
-publish/schedule/unpublish/delete`; taxonomy `categories_list/create`,
-`tags_list/create`; media `media_list/upload` (base64
+Tools (29): `site_info`; posts `posts_list/search/get/create/update/
+publish/schedule/unpublish/delete` (including `series_slug` +
+`series_order` for article series); taxonomy `categories_list/create`,
+`tags_list/create`, `series_list/create`; media `media_list/upload` (base64
 jpg/png/webp/gif up to 5 MB, WebP + thumbnail generated),
 `media_update_alt/delete`; comments
 `comments_list/moderate/reply/delete`; `analytics_summary`;

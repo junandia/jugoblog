@@ -239,6 +239,10 @@ func (s *Store) redirectConflictSlug(ctx context.Context, source string) error {
 		return check("SELECT COUNT(*) FROM tags WHERE slug=?", parts[1], "slug tag")
 	case len(parts) == 2 && parts[0] == "author":
 		return check("SELECT COUNT(*) FROM users WHERE slug=?", parts[1], "slug author")
+	case len(parts) == 2 && parts[0] == "seri":
+		return check("SELECT COUNT(*) FROM series WHERE slug=? AND language='id'", parts[1], "slug seri")
+	case len(parts) == 3 && parts[0] == "en" && parts[1] == "series":
+		return check("SELECT COUNT(*) FROM series WHERE slug=? AND language='en'", parts[2], "slug seri")
 	}
 	return nil
 }

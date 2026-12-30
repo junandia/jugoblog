@@ -249,6 +249,26 @@ are managed in the **Users & Roles** menu (admin-only, next section).
 The author slug determines the archive URL `/author/{slug}/`,
 categories `/kategori/{slug}/`, tags `/tag/{slug}/`.
 
+## Article series / learning paths
+
+The **Seri Artikel** (article series) menu (admin/editor) creates an
+ordered tutorial series (title, slug, language, description). Assign
+an article to a series from the article form (**Seri Artikel** +
+**Nomor Bagian** / part number; empty/0 appends it as the next part).
+An article belongs to at most one series and may have none; the series
+language must match the article language. Authors may assign an
+existing series to their own articles, but only admin/editor can create
+a series.
+
+Readers see a series box on the article (part list, "Part X of Y"
+position, previous/next part links) and the series archive
+`/seri/{slug}/` (English: `/en/series/{slug}/`) ordered by part number.
+Draft/unpublished parts stay hidden from the box and archive until they
+publish. Part order can be adjusted in bulk on the series edit page.
+Category archives link to series with published articles in that
+category, and series archives are included in the sitemap. Deleting a
+series keeps its articles; they simply become series-less.
+
 ## Users & Roles
 
 The **Users & Roles** menu (`/admin/users`, admin-only) lists every

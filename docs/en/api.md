@@ -37,6 +37,8 @@ database only stores the token's SHA-256 hash.
 | `meta_title`, `meta_description`, `focus_keyword`, `canonical_url` | no | SEO fields |
 | `language` | no | `id` (Indonesian, the default) or `en` (English) |
 | `translation_of_id` | no | ID of the article this one is the translation of — pairs the two language versions |
+| `series_slug` | no | Slug of an existing article series in the same language; `""` on update removes the article from its series, absent leaves it unchanged |
+| `series_order` | no | Part number within the series; `0`/absent appends as the next part |
 
 ### Bilingual publishing
 
@@ -116,7 +118,7 @@ draft while its Indonesian original is already live.
 
 ## REST API v1 and webhooks
 
-Create tokens in the admin **API / Webhook** page with `posts:read`, `posts:write`, `posts:delete` scopes (shown once, revocable instantly). Endpoints: `GET /api/v1/posts`, `GET /api/v1/posts/{slug}`, `POST /api/v1/posts`, `PUT /api/v1/posts/{id}`, `DELETE /api/v1/posts/{id}`, `GET /api/v1/categories`, `GET /api/v1/tags` with `Authorization: Bearer TOKEN`. `post.published`/`post.updated`/`post.deleted` webhooks are JSON with an `X-JuGoBlog-Signature: sha256=HMAC` header and up to 5 retries; disabling a webhook stops it instantly, including its queue. External plugins only use this scoped API/webhook surface.
+Create tokens in the admin **API / Webhook** page with `posts:read`, `posts:write`, `posts:delete` scopes (shown once, revocable instantly). Endpoints: `GET /api/v1/posts`, `GET /api/v1/posts/{slug}`, `POST /api/v1/posts`, `PUT /api/v1/posts/{id}`, `DELETE /api/v1/posts/{id}`, `GET /api/v1/categories`, `GET /api/v1/tags`, `GET /api/v1/series` (optional `?lang=id|en`) with `Authorization: Bearer TOKEN`. `post.published`/`post.updated`/`post.deleted` webhooks are JSON with an `X-JuGoBlog-Signature: sha256=HMAC` header and up to 5 retries; disabling a webhook stops it instantly, including its queue. External plugins only use this scoped API/webhook surface.
 
 Token RBAC matches the web UI/MCP: a token is bound to its owner. An author token can only create/update/delete its own posts and its posts are always stored as `draft` (`published`/`scheduled`/`page`/`author_slug` in the request are ignored); updating or deleting another user's post is rejected with `403`. Editor/admin tokens manage all users' content and may publish and set `author_slug`. `canonical_url` must be `http`/`https` or a relative path.
 

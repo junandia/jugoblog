@@ -59,14 +59,18 @@ const postColumns = `p.id, p.author_id, u.display_name, u.slug,
 	COALESCE(p.meta_title,''), COALESCE(p.meta_description,''),
 	COALESCE(p.focus_keyword,''), COALESCE(p.canonical_url,''),
 	COALESCE(p.og_image_id,0), COALESCE(om.file_path,''),
-	p.created_at, p.updated_at`
+	p.created_at, p.updated_at,
+	COALESCE(pse.series_id,0), COALESCE(sr.slug,''), COALESCE(sr.title,''),
+	COALESCE(pse.sort_order,0)`
 
 const postJoins = `FROM posts p
 	JOIN users u ON u.id = p.author_id
 	LEFT JOIN users ru ON ru.id = p.reviewer_id
 	LEFT JOIN categories c ON c.id = p.category_id
 	LEFT JOIN media fm ON fm.id = p.featured_image_id
-	LEFT JOIN media om ON om.id = p.og_image_id`
+	LEFT JOIN media om ON om.id = p.og_image_id
+	LEFT JOIN post_series pse ON pse.post_id = p.id
+	LEFT JOIN series sr ON sr.id = pse.series_id`
 
 // visibleWhere adalah syarat artikel tampil publik (termasuk scheduled
 // yang jamnya sudah tiba). Dua parameter: now, now.
@@ -87,7 +91,8 @@ func scanPost(rows interface{ Scan(...any) error }, extra ...any) (Post, error) 
 		&p.FeaturedImageWebPURL, &p.FeaturedImageThumbURL, &p.FeaturedImageAlt,
 		&p.FeaturedImageWidth, &p.FeaturedImageHeight, &variantsRaw,
 		&p.MetaTitle, &p.MetaDescription, &p.FocusKeyword, &p.CanonicalURL,
-		&p.OGImageID, &p.OGImageURL, &p.CreatedAt, &p.UpdatedAt}
+		&p.OGImageID, &p.OGImageURL, &p.CreatedAt, &p.UpdatedAt,
+		&p.SeriesID, &p.SeriesSlug, &p.SeriesTitle, &p.SeriesOrder}
 	err := rows.Scan(append(dests, extra...)...)
 	p.FeaturedVariants = parseVariants(variantsRaw)
 	if published.Valid {
@@ -554,6 +559,48 @@ func (s *Store) SavePost(ctx context.Context, p Post) (int64, error) {
 		if _, err := tx.ExecContext(ctx,
 			"INSERT IGNORE INTO post_tags (post_id, tag_id) VALUES (?,?)", p.ID, t.ID); err != nil {
 			return 0, err
+		}
+	}
+	// Seri artikel (kartu #63): hanya diterapkan bila pemanggil
+	// eksplisit mengisi SeriesSet (editor admin/API/MCP). Jalur lain
+	// (workflow, translate, impor) mempertahankan relasi lama.
+	// SeriesID 0 = lepas dari seri; artikel boleh tanpa seri.
+	if p.SeriesSet {
+		if _, err := tx.ExecContext(ctx,
+			"DELETE FROM post_series WHERE post_id=?", p.ID); err != nil {
+			return 0, err
+		}
+		if p.SeriesID > 0 {
+			if p.Type != "post" {
+				return 0, errors.New("hanya artikel yang bisa masuk seri, bukan halaman")
+			}
+			var seriesLang string
+			err := tx.QueryRowContext(ctx,
+				"SELECT COALESCE(language,'id') FROM series WHERE id=?",
+				p.SeriesID).Scan(&seriesLang)
+			if errors.Is(err, sql.ErrNoRows) {
+				return 0, errors.New("seri tidak ditemukan")
+			}
+			if err != nil {
+				return 0, err
+			}
+			if NormalizeLanguage(seriesLang) != p.Language {
+				return 0, errors.New("bahasa seri harus sama dengan bahasa artikel")
+			}
+			order := p.SeriesOrder
+			if order <= 0 {
+				// Tanpa nomor: bagian berikutnya di akhir seri.
+				if err := tx.QueryRowContext(ctx,
+					`SELECT COALESCE(MAX(sort_order),0)+1 FROM post_series
+					 WHERE series_id=?`, p.SeriesID).Scan(&order); err != nil {
+					return 0, err
+				}
+			}
+			if _, err := tx.ExecContext(ctx,
+				"INSERT INTO post_series (post_id, series_id, sort_order) VALUES (?,?,?)",
+				p.ID, p.SeriesID, order); err != nil {
+				return 0, err
+			}
 		}
 	}
 	if err := tx.Commit(); err != nil {

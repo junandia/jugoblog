@@ -35,6 +35,49 @@ type apiPostRequest struct {
 	FeaturedImageID int64    `json:"featured_image_id"` // media featured image (wajib lolos SEO untuk approve/jadwal/terbit)
 	Language        string   `json:"language"`          // id (default) atau en
 	TranslationOfID int64    `json:"translation_of_id"` // id artikel pasangan bahasa lain
+	// Seri artikel (kartu #63): pointer supaya update bisa membedakan
+	// "tidak diubah" (field absen) vs "lepas dari seri" (slug "").
+	SeriesSlug  *string `json:"series_slug"`  // slug seri bahasa artikel; "" = tanpa seri
+	SeriesOrder *int    `json:"series_order"` // nomor bagian; 0/absen = akhir seri
+}
+
+// applySeriesRequest menerapkan series_slug/series_order request API
+// ke post. Slug tak dikenal dalam bahasa artikel = error (seri
+// dibuat dulu lewat admin/MCP series_create, pola category_slug).
+func (a *App) applySeriesRequest(r *http.Request, post *models.Post, req apiPostRequest) error {
+	if req.SeriesSlug == nil && req.SeriesOrder == nil {
+		return nil
+	}
+	post.SeriesSet = true
+	if req.SeriesOrder != nil {
+		post.SeriesOrder = *req.SeriesOrder
+	}
+	if req.SeriesSlug == nil {
+		return nil // hanya nomor bagian diubah, seri tetap
+	}
+	slug := models.Slugify(*req.SeriesSlug)
+	if slug == "" {
+		post.SeriesID = 0
+		post.SeriesSlug = ""
+		post.SeriesTitle = ""
+		return nil
+	}
+	sr, err := a.Store.SeriesBySlugLang(r.Context(), slug, post.Lang())
+	if err != nil {
+		return errSeriesSlugUnknown
+	}
+	post.SeriesID = sr.ID
+	post.SeriesSlug = sr.Slug
+	post.SeriesTitle = sr.Title
+	return nil
+}
+
+var errSeriesSlugUnknown = seriesSlugError{}
+
+type seriesSlugError struct{}
+
+func (seriesSlugError) Error() string {
+	return "series_slug tidak dikenal untuk bahasa artikel ini"
 }
 
 // APICreatePost: POST /api/posts (dan /api/v1/posts) dengan header
@@ -170,6 +213,10 @@ func (a *App) APICreatePost(w http.ResponseWriter, r *http.Request) {
 		if t, err := a.Store.EnsureTag(r.Context(), name); err == nil {
 			post.Tags = append(post.Tags, t)
 		}
+	}
+	if err := a.applySeriesRequest(r, &post, req); err != nil {
+		writeJSON(w, http.StatusUnprocessableEntity, map[string]string{"error": err.Error()})
+		return
 	}
 	id, err := a.Store.SavePost(r.Context(), post)
 	if err != nil {

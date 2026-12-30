@@ -1,0 +1,29 @@
+{{define "content"}}
+<div class="layout-2col">
+  <div class="main-col">
+    <header class="archive-head">
+      <p class="breadcrumb"><a href="{{.LangPrefix}}/">{{.Labels.Home}}</a> <span aria-hidden="true">›</span> {{.Labels.Series}}</p>
+      <h1>{{.Labels.Series}}: {{.Series.Title}}</h1>
+      {{if .Series.Description}}<p class="post-lead">{{.Series.Description}}</p>{{end}}
+      <p class="meta">{{len .Posts}} {{.Labels.Articles}}</p>
+    </header>
+    {{if .Posts}}
+    <ol class="series-parts">
+      {{range $i, $p := .Posts}}
+      <li class="series-part">
+        <span class="series-part-num" aria-hidden="true">{{$p.SeriesOrder}}</span>
+        <span class="series-part-body">
+          <a href="{{$p.URLPath}}">{{$p.Title}}</a>
+          {{if $p.Excerpt}}<span class="series-part-excerpt">{{$p.Excerpt}}</span>{{end}}
+          <span class="meta">{{$.Labels.Part}} {{$p.SeriesOrder}} {{$.Labels.Of}} {{len $.Posts}} · {{tanggalWaktuLang $.Lang $p.PublishedAt}}</span>
+        </span>
+      </li>
+      {{end}}
+    </ol>
+    {{else}}
+    <p class="empty">{{.Labels.EmptyArchive}}</p>
+    {{end}}
+  </div>
+  {{template "sidebar" .}}
+</div>
+{{end}}

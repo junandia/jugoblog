@@ -207,6 +207,7 @@ type postFormData struct {
 	EditorialComments []models.EditorialComment
 	Reviewers         []models.User
 	CanManage         bool
+	SeriesOptions     []models.Series // pilihan seri artikel (kartu #63)
 }
 
 func (a *App) renderPostForm(w http.ResponseWriter, r *http.Request, post models.Post, errMsg string, status int) {
@@ -218,6 +219,7 @@ func (a *App) renderPostForm(w http.ResponseWriter, r *http.Request, post models
 	}
 	cats, _ := a.Store.Categories(r.Context())
 	tags, _ := a.Store.Tags(r.Context())
+	seriesOptions, _ := a.Store.ListSeries(r.Context(), "")
 	media, _ := a.Store.ListMedia(r.Context(), 100)
 	if !canManageContent(current) {
 		own := media[:0]
@@ -270,7 +272,7 @@ func (a *App) renderPostForm(w http.ResponseWriter, r *http.Request, post models
 		SEO: seocheck.Analyze(a.seoInputFromPost(post)), SiteHost: a.siteHost(),
 		TranslationOptions: translationOptions, TranslationOfID: translationOfID,
 		EditorialComments: editorialComments, Reviewers: reviewerOptions,
-		CanManage: canManageContent(current),
+		CanManage: canManageContent(current), SeriesOptions: seriesOptions,
 	}, status)
 }
 
@@ -376,6 +378,13 @@ func (a *App) SavePost(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	post.CategoryID, _ = strconv.ParseInt(r.FormValue("category_id"), 10, 64)
+	// Seri artikel (kartu #63): editor selalu menerapkan pilihan
+	// form (0 = tanpa seri). Bahasa seri divalidasi SavePost sama
+	// dengan bahasa artikel; author boleh menetapkan seri yang
+	// sudah ada, membuat seri baru khusus admin/editor.
+	post.SeriesSet = true
+	post.SeriesID, _ = strconv.ParseInt(r.FormValue("series_id"), 10, 64)
+	post.SeriesOrder, _ = strconv.Atoi(strings.TrimSpace(r.FormValue("series_order")))
 	post.MetaTitle = strings.TrimSpace(r.FormValue("meta_title"))
 	post.MetaDescription = strings.TrimSpace(r.FormValue("meta_description"))
 	post.FocusKeyword = strings.TrimSpace(r.FormValue("focus_keyword"))
